@@ -5,29 +5,30 @@ réelle, servie par `npm run dev`, en est l'implémentation fidèle. Aucun outil
 graphique n'a été utilisé : les écrans ont été conçus directement en HTML/CSS à partir de la
 charte ci-dessous.
 
-## 1. Identité visuelle — « zellige éditorial »
+## 1. Identité visuelle — « nova »
 
-L'interface emprunte au zellige marocain sa géométrie — un **treillis d'octogones et de petits
-carrés** (pavage 4.8.8), sans aucune étoile — et à l'édition sa typographie (titres serif, texte
-sans-serif), sur un fond papier sable volontairement neutre.
+L'interface adopte une identité nette et contemporaine : surfaces ardoise, accent indigo,
+coins arrondis et ombres discrètes. Le motif d'octogones reste en filigrane dans la barre
+latérale et le fond de contenu, à très faible opacité.
 
 ### Couleurs
 
 | Jeton | Valeur | Usage |
 | --- | --- | --- |
-| `--pine-800` | `#0f3d2e` | couleur primaire, en-tête, boutons principaux |
-| `--pine-900` | `#0a2a1e` | barre latérale, titres sur fond clair |
-| `--clay` | `#c25b3a` | alertes, accents, refus |
-| `--amber` | `#d9a441` | mise en avant, badges, motif |
-| `--sand-50` | `#fcf9f1` | fond général |
-| `--sand-100` | `#f5efe1` | surfaces secondaires |
-| `--ink` | `#15201a` | texte principal |
-| `--muted` | `#78826f` | texte secondaire |
+| `--pine-700` | `#4f46e5` | couleur primaire, boutons, navigation active |
+| `--pine-900` | `#0f172a` | barre latérale, titres |
+| `--pine-800` | `#1e293b` | dégradés, surfaces sombres |
+| `--clay` | `#e11d48` | alertes, refus |
+| `--amber` | `#f59e0b` | mise en avant, badges |
+| `--sky` | `#0284c7` | informations |
+| `--sand-50` | `#f8fafc` | fond général |
+| `--sand-100` | `#f1f5f9` | surfaces secondaires |
+| `--ink` | `#0f172a` | texte principal |
+| `--muted` | `#64748b` | texte secondaire |
 
 ### Typographie
 
-- Titres : **Fraunces** (serif variable), 600/700, interlettrage serré.
-- Interface : **Instrument Sans**, 400/500/600.
+- Titres et interface : **Segoe UI** puis `system-ui`, 400/500/600/700.
 - Chiffres alignés : `font-variant-numeric: tabular-nums` sur les colonnes numériques.
 
 ### Motif

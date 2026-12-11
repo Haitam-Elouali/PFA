@@ -19,7 +19,7 @@ import { api, errorMessage, isAdmin } from './api'
 import { Card, CardHead, Chip, Empty, Stat } from './ui'
 import type { ViewProps } from './shell'
 
-const CHART_COLORS = ['#0f3d2e', '#c25b3a', '#d9a441', '#3f6d5c', '#8a5a44', '#a9b3a0']
+const CHART_COLORS = ['#1f4d41', '#b0442f', '#c08b1c', '#2b5d70', '#6d7568', '#8a3323']
 
 /** Short axis labels so every category fits horizontally, without rotation. */
 const SHORT_LABELS: Record<string, string> = {
@@ -119,23 +119,24 @@ export function DashboardView({ user, tick, notify }: ViewProps) {
                 <BarChart data={chartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
                   <XAxis
                     dataKey="name"
-                    tick={{ fontSize: 10.5, fill: '#6b7269' }}
+                    tick={{ fontSize: 10.5, fill: '#6d7568' }}
                     tickLine={false}
-                    axisLine={{ stroke: '#e4ddcd' }}
+                    axisLine={{ stroke: '#d9cfb8' }}
                     interval={0}
                     height={30}
                     textAnchor="middle"
                   />
                   <YAxis
-                    tick={{ fontSize: 11, fill: '#6b7269' }}
+                    tick={{ fontSize: 11, fill: '#6d7568' }}
                     tickLine={false}
                     axisLine={false}
                   />
                   <Tooltip
                     cursor={{ fill: 'rgba(15, 61, 46, 0.05)' }}
                     contentStyle={{
-                      borderRadius: 12,
-                      border: '1px solid #e4ddcd',
+                      borderRadius: 2,
+                      border: '1px solid #d9cfb8',
+                      background: '#fbf7ec',
                       fontSize: 12,
                       fontFamily: 'inherit',
                     }}

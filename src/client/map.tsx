@@ -24,9 +24,9 @@ function coverage(entry: MapRegion): number {
 
 function tone(entry: MapRegion): { className: string; color: string; label: string } {
   const rate = coverage(entry)
-  if (rate >= 60) return { className: 'legend--ok', color: '#0f3d2e', label: 'Couverture solide' }
-  if (rate >= 25) return { className: 'legend--wait', color: '#d9a441', label: 'Couverture partielle' }
-  return { className: 'legend--low', color: '#c25b3a', label: 'Couverture faible' }
+  if (rate >= 60) return { className: 'legend--ok', color: '#1f4d41', label: 'Couverture solide' }
+  if (rate >= 25) return { className: 'legend--wait', color: '#c08b1c', label: 'Couverture partielle' }
+  return { className: 'legend--low', color: '#b0442f', label: 'Couverture faible' }
 }
 
 export function MapView({ tick, notify }: ViewProps) {

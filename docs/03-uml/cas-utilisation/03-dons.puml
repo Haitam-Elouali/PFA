@@ -26,5 +26,6 @@ rectangle "Plateforme MadrassaSolidarité" {
 
 Donateur --> UC_Proposer
 Structure --> UC_Accepter
+Admin --> UC_Accepter
 
 @enduml

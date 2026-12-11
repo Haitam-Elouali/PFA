@@ -7,8 +7,9 @@ hide circle
 hide empty members
 
 class Utilisateur {
-  - identifiant : UUID
+  - identifiant : BigInt
   - nom : String
+  - organisation : String
   - courriel : String
   - motDePasseChiffre : String
   - telephone : String
@@ -51,13 +52,13 @@ class Administrateur {
 }
 
 class Categorie {
-  - identifiant : UUID
+  - identifiant : String
   - nom : String
   - description : String
 }
 
 class Besoin {
-  - identifiant : UUID
+  - identifiant : BigInt
   - titre : String
   - description : String
   - quantiteDemandee : Integer
@@ -73,10 +74,9 @@ class Besoin {
 }
 
 class Don {
-  - identifiant : UUID
+  - identifiant : BigInt
   - article : String
-  - quantiteProposee : Integer
-  - quantiteAcceptee : Integer
+  - quantite : Integer
   - statut : String
   - note : String
   - dateReception : Date
@@ -87,7 +87,7 @@ class Don {
 }
 
 class Operation {
-  - identifiant : UUID
+  - identifiant : BigInt
   - type : String
   - lieu : String
   - note : String
@@ -110,7 +110,7 @@ class Recommandation {
 }
 
 class Notification {
-  - identifiant : UUID
+  - identifiant : BigInt
   - titre : String
   - message : String
   - lien : String

@@ -36,6 +36,9 @@ ces diagrammes. La syntaxe employée reste volontairement simple (`usecase`, `cl
   module. Chaque fonctionnalité complémentaire a son propre diagramme, son propre titre et
   ses propres cas d'utilisation.
 - Les flèches vont toujours de l'acteur vers le cas d'utilisation.
+- L'administrateur peut exécuter toutes les étapes d'un don (acceptation, collecte, distribution,
+  réception), modifier l'état d'une demande, télécharger un reçu et exporter un rapport : il est
+  relié à ces cas, comme le prévoit le contrôle de rôle du serveur.
 - L'acteur `Utilisateur` est déclaré en premier et se place en haut à gauche de la colonne des
   acteurs, avant les acteurs qui héritent de lui (`Donateur`, `Structure`, `Administrateur`).
 - Chaque cas d'utilisation correspond à une interface (un écran) de l'application : les actions

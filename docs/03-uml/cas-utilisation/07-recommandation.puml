@@ -24,5 +24,7 @@ rectangle "Plateforme MadrassaSolidarité" {
 }
 
 Donateur --> UC_Recommandation
+Structure --> UC_Recommandation
+Admin --> UC_Recommandation
 
 @enduml

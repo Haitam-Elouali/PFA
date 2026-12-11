@@ -25,6 +25,7 @@ rectangle "Plateforme MadrassaSolidarité" {
 }
 
 Structure --> UC_Gerer
+Admin --> UC_Gerer
 Donateur --> UC_Consulter
 Structure --> UC_Consulter
 Admin --> UC_Consulter

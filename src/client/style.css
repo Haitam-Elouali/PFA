@@ -1,6 +1,6 @@
 /* ==========================================================================
-   MadrassaSolidarité — identité « zellige éditorial »
-   Pin profond, terre cuite, papier sable, titres Fraunces (serif), UI sans.
+   MadrassaSolidarité — identité « registre »
+   Papier chaud, encre verte, safran et garance ; titres Fraunces, interface Inter.
    ========================================================================== */
 
 :root {
@@ -865,7 +865,7 @@ textarea.input {
   flex-direction: column;
   gap: 1.1rem;
   min-width: 0;
-  /* Texture discrète du contenu : treillis d'octogones, pas d'étoile. */
+  /* Texture discrète du contenu : étoile khatam, trait d'encre à 3,5 %. */
   background-image: var(--pattern-faint);
   background-size: 56px 56px;
 }

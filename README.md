@@ -30,7 +30,7 @@ notifications, reçus et rapports, PWA installable, optimisation de l'affectatio
 | Cartographie | **Leaflet + OpenStreetMap** | Cartographie interactive sans clé d'API ni service payant |
 | Documents | **pdf-lib** | Reçus et synthèses PDF sans binaire système (pas de navigateur headless) |
 | Composants d'interaction | **Radix Dialog**, **lucide-react** | Accessibilité clavier/focus garantie, icônes cohérentes |
-| Styles | **CSS maison** (variables, grille, responsive) | Thème ardoise/indigo, motif discret, aucun framework utilitaire à surcharger |
+| Styles | **CSS maison** (variables, grille, responsive) | Identité « registre » (papier, encre, safran), polices Fraunces et Inter auto-hébergées, aucun framework utilitaire à surcharger |
 | PWA | Manifeste + service worker maison | Installation mobile, coquille hors ligne, sans outil de build supplémentaire |
 
 Détail et alternatives étudiées : [`docs/02-conception-architecture.md`](docs/02-conception-architecture.md).

@@ -3,3 +3,9 @@ public/build/
 .env
 .env.local
 .DS_Store
+
+# LaTeX build byproducts (keep the .tex source and the exported .pdf).
+docs/*.aux
+docs/*.log
+docs/*.out
+docs/*.toc

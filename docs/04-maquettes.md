@@ -5,46 +5,60 @@ réelle, servie par `npm run dev`, en est l'implémentation fidèle. Aucun outil
 graphique n'a été utilisé : les écrans ont été conçus directement en HTML/CSS à partir de la
 charte ci-dessous.
 
-## 1. Identité visuelle — « nova »
+## 1. Identité visuelle — « registre »
 
-L'interface adopte une identité nette et contemporaine : surfaces ardoise, accent indigo,
-coins arrondis et ombres discrètes. Le motif d'octogones reste en filigrane dans la barre
-latérale et le fond de contenu, à très faible opacité.
+L'interface prend l'apparence d'un registre imprimé : papier chaud, encre verte presque noire,
+filets d'un pixel, angles presque droits et aucune ombre. Le safran signale l'action, la
+garance les alertes. Les grands chiffres du tableau de bord sont composés en serif, comme un
+relevé comptable.
 
 ### Couleurs
 
 | Jeton | Valeur | Usage |
 | --- | --- | --- |
-| `--pine-700` | `#4f46e5` | couleur primaire, boutons, navigation active |
-| `--pine-900` | `#0f172a` | barre latérale, titres |
-| `--pine-800` | `#1e293b` | dégradés, surfaces sombres |
-| `--clay` | `#e11d48` | alertes, refus |
-| `--amber` | `#f59e0b` | mise en avant, badges |
-| `--sky` | `#0284c7` | informations |
-| `--sand-50` | `#f8fafc` | fond général |
-| `--sand-100` | `#f1f5f9` | surfaces secondaires |
-| `--ink` | `#0f172a` | texte principal |
-| `--muted` | `#64748b` | texte secondaire |
+| `--paper` | `#fbf7ec` | cartes, panneaux, champs |
+| `--sand-50` | `#f5f0e2` | fond général |
+| `--sand-100` | `#efe7d5` | surfaces secondaires, survols |
+| `--sand-200` | `#e2d8c0` | séparateurs pleins |
+| `--sand-300` | `#cfc2a4` | filets pâles, chiffres secondaires |
+| `--ink` | `#17211c` | texte principal, filets forts |
+| `--ink-soft` | `#36443c` | texte courant atténué |
+| `--muted` | `#6d7568` | légendes, texte secondaire |
+| `--pine-950` | `#0c1613` | bas de la barre latérale |
+| `--pine-900` | `#12211c` | barre latérale, panneaux sombres |
+| `--pine-800` | `#1b332b` | surfaces sombres secondaires |
+| `--pine-700` | `#1f4d41` | couleur primaire, boutons, éléments actifs |
+| `--pine-100` | `#dbe7de` | fonds d'état favorable |
+| `--clay` | `#b0442f` | refus, alertes, troisième série du graphique |
+| `--clay-dark` | `#8a3323` | survol des actions destructrices |
+| `--amber` | `#c08b1c` | mise en avant, accent du motif |
+| `--sky` | `#2b5d70` | informations |
+
+Rayons : `--radius-xl: 6px`, `--radius: 4px`, `--radius-sm: 3px`. Les ombres sont réduites à
+un filet d'un pixel (`--shadow-sm`) ou supprimées ; la hiérarchie vient des filets et du papier.
 
 ### Typographie
 
-- Titres et interface : **Segoe UI** puis `system-ui`, 400/500/600/700.
+- Titres, chiffres et date : **Fraunces** (variable, graisses 400 à 600), italique pour la date.
+- Interface et texte courant : **Inter** (variable, 400 à 600).
+- Les deux polices sont installées avec npm (`@fontsource-variable/fraunces`,
+  `@fontsource-variable/inter`) et servies par le build : la typographie ne dépend d'aucun
+  réseau au chargement.
 - Chiffres alignés : `font-variant-numeric: tabular-nums` sur les colonnes numériques.
 
 ### Motif
 
-Le treillis d'octogones est répété en SVG (data-URI) à faible opacité, uniquement dans deux
-zones :
+Une étoile à huit branches (khatam) est tracée en SVG (data-URI), en deux versions :
 
-- **barre latérale** : trait sable à 16 % d'opacité sur le fond pin (motif `--pattern`) ;
-- **zone de contenu** : trait pin à 5 % d'opacité sur le papier sable, tuile de 56 px
-  (`--pattern-faint`).
+- **barre latérale** : trait safran (18 %) posé en filigrane à 50 % sur le fond pin, tuile de
+  48 px (`--pattern`) ;
+- **zone de contenu** : trait encre à 3,5 % d'opacité, tuile de 56 px (`--pattern-faint`).
 
-Le bandeau du tableau de bord et le panneau de connexion réutilisent le motif clair, avec un
-masque dégradé pour rester discrets. Le fond de page, lui, ne porte aucun motif.
+Le panneau de connexion et le bloc d'accueil reprennent le motif sombre, adouci par un masque.
+Le fond de page, lui, ne porte aucun motif.
 
-L'icône PWA reprend un octogone régulier et un carré ambre, sans étoile ; elle est générée par
-`scripts/make-icons.ts` (`npm run icons`).
+L'icône PWA garde un octogone régulier et un carré ambre, généré par `scripts/make-icons.ts`
+(`npm run icons`).
 
 ### Composants du design system
 
@@ -67,9 +81,10 @@ L'icône PWA reprend un octogone régulier et un carré ambre, sans étoile ; el
 └────────────┴──────────────────────────────────────────────────────────┘
 ```
 
-- Barre latérale fixe de 250 px, fond pin profond, motif zellige.
+- Barre latérale fixe de 262 px, fond pin profond, motif khatam.
 - Barre supérieure : contexte (kicker), titre de page et cloche de notifications — rien d'autre.
-- Contenu centré, largeur maximale 1200 px, espacement vertical 20 px.
+- Contenu pleine largeur, marges latérales de 1,2 à 2,8 rem selon l'écran, espacement vertical
+  de 1,1 rem.
 - Toast en bas à droite pour chaque confirmation ou erreur.
 
 **Principe de sobriété** : un écran = une intention. Pas de bandeau décoratif, pas d'indicateur
@@ -176,9 +191,9 @@ lignes : rôle, adresse e-mail, statut.
 
 | Largeur | Adaptation |
 | --- | --- |
-| ≥ 1180 px | barre latérale fixe, kanban 4 colonnes, grilles 2 colonnes |
+| ≥ 1180 px | barre latérale fixe de 262 px, kanban 4 colonnes, grilles 2 colonnes |
 | 960 – 1179 px | kanban 2 colonnes |
-| ≤ 960 px | barre latérale horizontale en haut, grilles sur une colonne, héro empilé |
+| ≤ 960 px | barre latérale repliée en bandeau en haut, navigation qui passe à la ligne, grilles sur une colonne, héro empilé |
 | ≤ 720 px | kanban et cartes sur une colonne, carte 340 px, onglets de navigation défilants, marges réduites, `safe-area-inset` respecté |
 | PWA installée | affichage `standalone`, thème pin, icône masquable |
 

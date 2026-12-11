@@ -1,0 +1,31 @@
+@startuml Sequence-don
+title MadrassaSolidarité — scénario simple : de la proposition à la réception d'un don
+autonumber
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam sequenceMessageAlign center
+
+actor "Donateur" as Donateur
+actor "Structure" as Structure
+participant "MadrassaSolidarité" as App
+database "Base de données" as Base
+
+Donateur -> App : proposer un don pour un besoin
+App -> Base : enregistrer le don
+Base --> App : don enregistré
+App --> Structure : signaler la proposition
+
+Structure -> App : accepter le don
+App -> Base : changer l'état du don
+Base --> App : état enregistré
+App --> Donateur : informer de l'acceptation
+
+Donateur -> App : remettre le matériel
+App -> Base : enregistrer la remise
+
+Structure -> App : confirmer la réception
+App -> Base : clôturer le don et mettre à jour le besoin
+Base --> App : mise à jour faite
+App --> Donateur : confirmer la réception
+
+@enduml

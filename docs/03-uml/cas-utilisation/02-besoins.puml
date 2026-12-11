@@ -1,0 +1,32 @@
+@startuml Cas-utilisation-besoins
+title MadrassaSolidarité — cas d'utilisation : Besoins
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam usecaseFontSize 12
+
+actor "Utilisateur" as Utilisateur
+actor "Donateur" as Donateur
+actor "Structure\nbénéficiaire" as Structure
+actor "Administrateur" as Admin
+
+Donateur --|> Utilisateur
+Structure --|> Utilisateur
+Admin --|> Utilisateur
+
+Utilisateur -[hidden]down- Donateur
+Donateur -[hidden]down- Structure
+Structure -[hidden]down- Admin
+
+rectangle "Plateforme MadrassaSolidarité" {
+  usecase "Gérer les demandes (publier, modifier, statut)" as UC_Gerer
+  usecase "Consulter et filtrer les besoins" as UC_Consulter
+}
+
+Structure --> UC_Gerer
+Donateur --> UC_Consulter
+Structure --> UC_Consulter
+Admin --> UC_Consulter
+
+@enduml

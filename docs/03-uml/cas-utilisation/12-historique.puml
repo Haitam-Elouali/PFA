@@ -1,0 +1,30 @@
+@startuml Cas-utilisation-historique
+title MadrassaSolidarité — cas d'utilisation : Historique des opérations
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam usecaseFontSize 12
+
+actor "Utilisateur" as Utilisateur
+actor "Donateur" as Donateur
+actor "Structure\nbénéficiaire" as Structure
+actor "Administrateur" as Admin
+
+Donateur --|> Utilisateur
+Structure --|> Utilisateur
+Admin --|> Utilisateur
+
+Utilisateur -[hidden]down- Donateur
+Donateur -[hidden]down- Structure
+Structure -[hidden]down- Admin
+
+rectangle "Plateforme MadrassaSolidarité" {
+  usecase "Consulter l'historique des opérations" as UC_Historique
+}
+
+Donateur --> UC_Historique
+Structure --> UC_Historique
+Admin --> UC_Historique
+
+@enduml

@@ -1,0 +1,937 @@
+% =====================================================================
+%  MadrassaSolidarité — Cahier des charges
+%  Projet de Fin d'Année — 5IIR DDSI
+%  Compilation : pdflatex -interaction=nonstopmode 01-cahier-des-charges.tex
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.5cm,headheight=22pt]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{rotating}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds}
+\usepackage{needspace}
+
+% ---------- Pagination ----------
+% Un paragraphe ne se coupe pas et un tableau ne se coupe pas d'une page a l'autre.
+\widowpenalty=10000
+\clubpenalty=10000
+\displaywidowpenalty=10000
+\interlinepenalty=9999
+\raggedbottom
+\setlength{\emergencystretch}{1.5em}
+
+% ---------- Palette ----------
+\definecolor{primary}{HTML}{0B4F4A}
+\definecolor{accent}{HTML}{B8860B}
+\definecolor{positive}{HTML}{1E6B3A}
+\definecolor{warn}{HTML}{8A5A00}
+\definecolor{negative}{HTML}{9B2226}
+\definecolor{lightrow}{HTML}{F2F4F3}
+\definecolor{rulegray}{HTML}{9AA5A3}
+
+% ---------- Réglages ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.28}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{2}
+
+\titleformat{\section}
+  {\Large\bfseries\color{primary}}{\thesection}{0.7em}{}
+  [\vspace{2pt}{\color{primary!35}\titlerule[0.8pt]}]
+\titleformat{\subsection}
+  {\large\bfseries\color{primary!85}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{16pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{primary!80}MadrassaSolidarité --- Cahier des charges}
+\fancyhead[R]{\footnotesize\color{primary!80}Version 3.1}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+
+\captionsetup{font=small,labelfont={bf,color=primary},skip=4pt}
+\hypersetup{
+  pdftitle={Cahier des charges — MadrassaSolidarité},
+  pdfsubject={Plateforme numérique de gestion et de distribution des dons de matériel scolaire},
+  pdfauthor={Équipe projet PFA — 5IIR DDSI},
+  pdfkeywords={dons, matériel scolaire, Maroc, plateforme, traçabilité, PostgreSQL}
+}
+
+% ---------- Raccourcis ----------
+\newcommand{\oui}{\textcolor{positive}{\textbf{Oui}}}
+\newcommand{\partiel}{\textcolor{warn}{\textbf{Partiel}}}
+\newcommand{\non}{\textcolor{negative}{\textbf{Non}}}
+\newcommand{\must}{\textsc{must}}
+\newcommand{\should}{\textsc{should}}
+\newcommand{\could}{\textsc{could}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% =====================================================================
+%  PAGE DE GARDE
+% =====================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{1.2cm}
+{\small\color{primary!80}\textsc{Projet de fin d'année --- filière 5IIR}}\\[2pt]
+{\small\color{primary!80}\textsc{Développement digital et systèmes d'information}}\\[1.8cm]
+
+{\color{primary}\rule{\textwidth}{1.2pt}}\\[0.5cm]
+{\fontsize{34}{40}\selectfont\bfseries\color{primary} Cahier des charges\par}
+\vspace{0.6cm}
+{\Large\bfseries MadrassaSolidarité\par}
+\vspace{0.35cm}
+{\large Plateforme numérique de gestion et de distribution\\[2pt]
+des dons de matériel scolaire\par}
+\vspace{0.5cm}
+{\color{primary}\rule{\textwidth}{1.2pt}}
+
+\vspace{1.6cm}
+\begin{tabular}{@{}r@{\hspace{14pt}}l@{}}
+\textbf{Version} & 3.1 --- décembre 2026 \\[3pt]
+\textbf{Filière} & 5IIR --- Développement Digital \& Systèmes d'Information \\[3pt]
+\textbf{Encadrante} & Dr Samiya Qanoune \\[3pt]
+\textbf{Équipe projet} & El Ouali Haitam, El Moutiaf Rihab
+\end{tabular}
+
+\vfill
+\end{center}
+\end{titlepage}
+
+% =====================================================================
+%  RÉSUMÉ
+% =====================================================================
+\section*{Résumé}
+\addcontentsline{toc}{section}{Résumé}
+
+Ce cahier des charges définit la plateforme \textbf{MadrassaSolidarité}, destinée à
+centraliser les besoins en matériel scolaire des établissements et associations, à organiser
+la mise en relation avec les donateurs et à garantir la traçabilité de chaque don jusqu'à sa
+réception. Il situe d'abord le projet par rapport aux solutions existantes : plateformes
+généralistes de dons d'objets, plateformes de financement participatif, campagnes
+caritatives ponctuelles et outils de gestion associative ; il précise ensuite le contexte,
+les objectifs, les acteurs, les exigences fonctionnelles et non fonctionnelles. L'analyse met en évidence cinq
+manques récurrents --- absence de besoins structurés, de validation des bénéficiaires, de
+cycle de vie contrôlé, de journal opposable et de pilotage territorial --- auxquels la
+solution répond. Il présente ensuite ce qui distingue la plateforme des outils existants : une logistique
+collaborative à trois acteurs, un plan d'affectation qui répartit plusieurs dons sur
+plusieurs besoins, et un mode hors-ligne qui laisse l'application utilisable sans réseau. Le document justifie enfin chaque choix
+technologique, détaille la sécurité et la conformité à la loi marocaine 09-08, puis conclut.
+
+% =====================================================================
+%  SOMMAIRE
+% =====================================================================
+\clearpage
+{\setlength{\parskip}{0pt}
+\tableofcontents}
+\clearpage
+
+% =====================================================================
+\section{Contexte et problématique}
+% =====================================================================
+
+\subsection{Contexte}
+
+Au Maroc, la rentrée scolaire reste une période de tension budgétaire pour de nombreuses
+familles, particulièrement en milieu rural et dans les quartiers défavorisés. Les
+établissements scolaires et les associations de terrain constatent chaque année des besoins
+en fournitures, manuels, cartables et matériel informatique qu'ils ne peuvent pas couvrir
+seuls. En parallèle, des particuliers, des entreprises et des associations disposent de
+matériel neuf ou en bon état qu'ils souhaitent donner.
+
+Ces dons circulent aujourd'hui par des canaux informels : appels sur les réseaux sociaux,
+listes échangées par messagerie, collectes organisées dans l'urgence par des caravanes
+solidaires, dons remis directement aux familles. Ces pratiques rendent service, mais elles
+souffrent de trois faiblesses structurelles :
+
+\begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+  \item \textbf{absence de besoins structurés} : les demandes sont reformulées à chaque
+        campagne, sans quantité, sans catégorie ni statut ;
+  \item \textbf{absence de traçabilité} : une fois le carton remis, plus rien ne relie le
+        donateur, le matériel et la structure bénéficiaire ;
+  \item \textbf{absence de pilotage} : personne ne sait quelles régions sont couvertes, quels
+        besoins restent ouverts ni quel volume a réellement été distribué.
+\end{itemize}
+
+Le cadre légal marocain encadre par ailleurs la collecte et le traitement des données
+personnelles (loi 09-08 relative à la protection des personnes physiques à l'égard du
+traitement des données à caractère personnel). Une plateforme qui héberge des comptes,
+des adresses et des coordonnées doit donc intégrer cette exigence dès sa conception.
+
+\subsection{Problématique}
+
+Comment centraliser les besoins en matériel scolaire, faciliter la mise en relation entre
+donateurs et structures bénéficiaires, et garantir la traçabilité des dons jusqu'à leur
+distribution, avec un outil simple à utiliser et raisonnable à exploiter ?
+
+Cette problématique se décompose en trois questions :
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item Comment représenter un besoin de matériel de façon suffisamment précise pour qu'un
+        donateur puisse y répondre sans ambiguïté ?
+  \item Comment contrôler le cycle de vie d'un don --- proposition, acceptation, collecte,
+        distribution, réception --- sans alourdir le parcours des utilisateurs ?
+  \item Comment produire une preuve vérifiable de la distribution et des indicateurs fiables
+        pour les responsables et les partenaires ?
+\end{enumerate}
+
+% =====================================================================
+\section{Étude comparative et valeur ajoutée}
+% =====================================================================
+
+\subsection{Cadre de l'étude}
+
+L'objectif de cette étude est de vérifier que le projet ne duplique pas un outil déjà
+disponible et d'identifier précisément ce qu'il apporte. Neuf critères conditionnent
+l'utilité réelle d'une plateforme de dons matériels : besoins structurés, validation des
+bénéficiaires, appariement entre un don et un besoin, cycle de vie suivi, traçabilité,
+pilotage, documents opposables, coût et accessibilité, adaptation au contexte marocain.
+Cinq familles de solutions ont été examinées à partir de leurs sites publics et de leurs
+documentation, consultés en décembre 2026.
+
+\subsection{Panorama des solutions existantes}
+
+\paragraph{A. Réseaux sociaux, messageries et tableurs.}
+C'est la pratique la plus répandue : une publication Facebook ou WhatsApp, une liste de
+ besoins tenue dans un tableur, un lien de partage. C'est immédiat et gratuit, mais il n'existe
+ ni contrôle d'accès, ni historique fiable, ni protection des données personnelles, ni
+ consolidation des quantités. Un même besoin peut être annoncé deux fois, et rien ne prouve
+ qu'un don annoncé a été remis.
+
+\paragraph{B. Plateformes généralistes de dons d'objets.}
+\textbf{Geev} revendique plus de six millions d'utilisateurs et plus de cinquante millions
+ d'objets publiés ; l'application repose sur la géolocalisation, une messagerie et un système
+ de points \cite{geev}. \textbf{Donnons.org}, créé en 2006, réunit près de deux millions
+ d'utilisateurs et classe les annonces par catégorie et par département \cite{donnons}.
+ Au Maroc, \textbf{Atiyaa} propose le même modèle de don d'objet entre particuliers, avec
+ messagerie et points de générosité \cite{atiyaa}. Ces plateformes excellent dans la mise en
+ relation rapide, mais elles restent centrées sur l'\emph{annonce} : pas de besoin exprimé par
+ une structure, pas de validation du bénéficiaire, pas de suivi de distribution, pas de reçu.
+
+\paragraph{C. Plateformes de financement participatif.}
+\textbf{Kiwi Collecte}, première plateforme marocaine de \emph{crowdfunding} agréée par Bank
+ Al-Maghrib, et \textbf{Akkan} permettent aux associations de collecter des dons financiers
+ \cite{kiwi,akkan}. \textbf{DealKhir} transforme un achat en soutien de projet et affiche un
+ suivi des montants reversés \cite{dealkhir}. Ces outils sont adaptés à l'argent, pas au
+ matériel : ils ne gèrent ni quantités, ni catégories, ni logistique de remise.
+
+\paragraph{D. Campagnes caritatives ponctuelles.}
+Les collectes de rentrée, du type \og Cent enfants, cent cartables \fg{}, ou les caravanes
+ solidaires d'associations comme Enfants du désert, C\oe{}ur de Gazelles ou Al Jisr,
+ organisent l'achat groupé, le tri et la remise aux familles \cite{helloasso,edd,cdg,aljisr}.
+ Elles sont efficaces sur une opération, mais repartent de zéro à chaque campagne : pas de
+ base de besoins permanente, pas de suivi unitaire du don, pas d'historique réutilisable.
+
+\paragraph{E. Logiciels de gestion associative.}
+Les ERP et CRM associatifs couvrent les adhérents, la comptabilité, les reçus fiscaux et les
+ campagnes d'appel à dons. Ils sont puissants mais coûteux, complexes à paramétrer et pensés
+ pour le don financier ; le suivi d'un don en nature, avec quantité, collecte et réception,
+ n'y est pas natif.
+
+\subsection{Synthèse comparative}
+
+Le tableau~\ref{tab:comparatif} reprend les neuf critères pour les cinq familles de
+ solutions et pour la plateforme proposée.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.0}
+\setlength{\tabcolsep}{4pt}
+\caption{Comparaison des solutions existantes sur les neuf critères retenus}\label{tab:comparatif}
+\begin{tabularx}{\textwidth}{@{}L{3.7cm}*{5}{L{1.4cm}}L{3.2cm}@{}}
+\toprule
+\textbf{Critère} & \textbf{Réseaux et tableurs} & \textbf{Geev, Donnons, Atiyaa} & \textbf{Crowd\-funding} & \textbf{Cam\-pagnes} & \textbf{ERP / CRM} & \textbf{MadrassaSolidarité} \\
+\midrule
+Besoins structurés (catégorie, quantité, statut) & \non & \non & \non & \partiel & \partiel & Catégorie, quantité, région, statut \\
+Validation des structures bénéficiaires & \non & \non & \partiel & \oui & \partiel & Compte structure validé par l'administrateur \\
+Appariement entre un don et un besoin & \non & \non & \non & \partiel & \non & Don rattaché, plafonné au reste à couvrir \\
+Cycle de vie du don suivi & \non & \non & \non & \partiel & \partiel & Proposé, accepté, collecte, distribution, réception \\
+Journal d'audit horodaté & \non & \partiel & \partiel & \non & \oui & Acteur, type, lieu, note, date \\
+Pilotage territorial et statistiques & \non & \partiel & \partiel & \non & \oui & 12 régions, catégories, structures \\
+Reçus et rapports exportables & \non & \non & \oui & \partiel & \oui & Reçu PDF, exports CSV et PDF \\
+Coût et accessibilité & \oui & \oui & \partiel & \oui & \non & Logiciel libre, sans clé d'API \\
+Adaptation au contexte marocain & \partiel & \partiel & \oui & \oui & \partiel & Régions, français, loi 09-08 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{2pt}
+\noindent{\footnotesize\oui{} : couvert nativement ; \partiel{} : partiellement ou indirectement ;
+\non{} : absent. La dernière colonne précise la réponse apportée par la plateforme.}
+\end{table}
+
+
+\subsection{Valeur ajoutée : un don suivi de bout en bout}
+
+Le don de matériel scolaire n'est pas un geste isolé. Il part d'une structure qui exprime un
+ besoin, passe par un donateur qui offre un lot, et arrive par un administrateur qui organise
+ la remise. Les outils actuels ne suivent qu'un seul de ces moments : une annonce, une
+ messagerie, un tableur tenu à part. Le fil se casse à chaque passage de relais, et le donateur
+ perd de vue ce qu'est devenu son don.
+
+La plateforme apporte une seule chose : la \textbf{continuité de cette information}. Le besoin
+ exprimé, la promesse du donateur et la réception confirmée restent une même ligne, tenue par
+ les trois acteurs, et lisible sur le terrain, même là où le réseau manque. Chacun voit l'état
+ du don sans le redemander, et la générosité devient vérifiable au lieu d'être supposée.
+
+Cette continuité est ce qui manque au marché. La confiance dans un don dépend de ce que le
+ donateur apprend après son geste \cite{donenconfiance,givelink} ; or les plateformes
+ d'annonces s'arrêtent à la rencontre entre deux personnes \cite{geev,donnons,atiyaa}, et les
+ outils humanitaires qui travaillent hors ligne suivent des bénéficiaires, pas une chaîne de
+ dons de matériel scolaire \cite{avni,kora}. À notre connaissance, aucun outil ne relie les
+ trois acteurs d'une remise scolaire de bout en bout, au Maroc.
+
+\subsection{Positionnement retenu}
+
+MadrassaSolidarité ne concurrence pas les plateformes généralistes de dons d'objets ni les
+ plateformes de financement participatif : elle occupe l'espace laissé vide entre les deux,
+ celui de la \textbf{logistique matérielle traçable au service de structures éducatives
+ vérifiées}. Sa promesse tient en une phrase : \emph{chaque besoin publié est visible, chaque
+ don promis est plafonné, chaque lot reçoit une destination proposée, chaque remise est
+ prouvée, et les trois acteurs travaillent sur la même chaîne, même sans réseau}.
+
+\section{Objectifs}
+% =====================================================================
+
+\subsection{Objectif général}
+
+Concevoir et développer une plateforme collaborative permettant :
+
+\begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+  \item aux \textbf{établissements scolaires et associations} de publier et suivre leurs
+        besoins en matériel ;
+  \item aux \textbf{donateurs} de proposer des contributions ciblées et d'en suivre
+        l'acheminement ;
+  \item aux \textbf{responsables de la plateforme} de valider les structures, de superviser
+        les échanges et de produire des états de synthèse.
+\end{itemize}
+
+La plateforme doit rester \textbf{sobre} : une action principale par écran, un vocabulaire
+métier, aucun champ technique exposé à l'utilisateur, et un coût d'exploitation maîtrisé.
+
+% =====================================================================
+\subsection{Objectifs spécifiques}
+% =====================================================================
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
+  \item Centraliser les demandes de matériel scolaire dans un référentiel unique, avec
+        catégorie, quantité, région et statut.
+  \item Faciliter la mise en relation entre donateurs et structures bénéficiaires, y compris
+        par recommandation géographique.
+  \item Mettre en place un cycle de vie contrôlé du don, de la proposition à la réception.
+  \item Assurer la traçabilité des opérations : acteur, type, lieu, note et horodatage.
+  \item Permettre la consultation des besoins par catégorie, région et structure.
+  \item Produire des tableaux de bord, des cartes et des statistiques adaptés au rôle connecté.
+  \item Garantir la sécurité des données, le cloisonnement des périmètres et la conformité
+        à la loi 09-08.
+  \item Fournir des documents opposables (reçus PDF, exports CSV/PDF) sans dépendance à un
+        service payant.
+\end{enumerate}
+
+% =====================================================================
+\section{Acteurs et rôles}
+% =====================================================================
+
+\subsection{Description des acteurs}
+
+\begin{table}[H]
+\centering
+\caption{Acteurs, responsabilités et droits principaux}
+\begin{tabularx}{\textwidth}{@{}L{2.9cm}YL{4.6cm}@{}}
+\toprule
+\textbf{Acteur} & \textbf{Description} & \textbf{Droits principaux} \\
+\midrule
+Utilisateur & Personne non authentifiée. & Créer un compte donateur, établissement ou
+association ; se connecter. \\
+Donateur & Particulier ou entreprise proposant du matériel. & Publier des propositions,
+organiser la collecte, distribuer, consulter ses reçus et son historique. \\
+Structure bénéficiaire & Établissement scolaire ou association. & Publier et modifier ses
+demandes, accepter des dons, confirmer la réception, suivre ses statistiques. \\
+Administrateur & Responsable de la plateforme. & Valider ou refuser les comptes structures,
+gérer les rôles et les autorisations, superviser les données, lancer l'optimisation des
+affectations, produire des rapports. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Un compte structure est créé avec le statut \textbf{en attente} : il ne peut publier aucune
+demande avant validation par un administrateur. Un compte refusé ne peut ni publier ni
+accepter de don.
+
+\subsection{Règles d'accès transverses}
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item Le rôle et le statut sont vérifiés côté serveur à chaque requête ; l'interface ne
+        fait que masquer les actions non autorisées.
+  \item Un utilisateur n'accède qu'aux données de son périmètre : un donateur à ses dons, une
+        structure à ses demandes et aux dons qui y sont rattachés, un administrateur à
+        l'ensemble.
+  \item Les identifiants techniques ne sont jamais saisis par l'utilisateur : ils proviennent
+        de la session ou d'une sélection dans une liste.
+  \item Une transition du cycle de vie n'est exécutable que par l'acteur désigné par la règle
+        métier, et une seule fois.
+\end{enumerate}
+
+\section{Exigences fonctionnelles}
+% =====================================================================
+
+Les exigences sont numérotées par module et qualifiées selon la méthode MoSCoW :
+\must{} (indispensable), \should{} (important), \could{} (souhaitable).
+
+\subsection{Module 1 --- Gestion des utilisateurs}
+
+\begin{table}[H]
+\centering
+\caption{Exigences du module 1}
+\begin{tabularx}{\textwidth}{@{}L{1.25cm}YL{2.05cm}@{}}
+\toprule
+\textbf{Réf.} & \textbf{Exigence} & \textbf{Priorité} \\
+\midrule
+F1.1 & Inscription d'un donateur, d'un établissement ou d'une association, avec contrôle des
+champs et unicité de l'adresse e-mail. & \must \\
+F1.2 & Authentification par adresse e-mail et mot de passe, session persistante sept jours. & \must \\
+F1.3 & Gestion du profil du donateur, de l'établissement scolaire ou de l'association : nom,
+organisation, téléphone, région, ville. & \must \\
+F1.4 & Gestion des rôles et des autorisations : trois rôles (donateur, structure,
+administrateur) aux droits distincts, fixés à l'inscription et contrôlés côté serveur ;
+l'administrateur consulte les comptes, leur rôle et leur statut, et agit sur l'accès
+(validation, refus). & \must \\
+F1.5 & Validation ou refus d'un compte structure par un administrateur. & \must \\
+F1.6 & Notification du demandeur lors de la décision de validation ou de refus. & \should \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Module 2 --- Gestion des besoins}
+
+\begin{table}[H]
+\centering
+\caption{Exigences du module 2}
+\begin{tabularx}{\textwidth}{@{}L{1.25cm}YL{2.05cm}@{}}
+\toprule
+\textbf{Réf.} & \textbf{Exigence} & \textbf{Priorité} \\
+\midrule
+F2.1 & Publication d'une demande : intitulé, description, type de matériel (catégorie),
+quantité, région et ville. & \must \\
+F2.2 & Modification d'une demande par sa structure propriétaire, dans la limite des
+engagements déjà pris. & \must \\
+F2.3 & Consultation et filtrage par recherche, région, catégorie et statut. & \must \\
+F2.4 & Mise à jour du statut d'une demande par sa structure : \emph{ouverte},
+\emph{satisfaite}, \emph{clôturée} ; passage automatique à \emph{satisfaite} lorsque la
+quantité promise couvre le besoin. & \must \\
+F2.5 & Refus des incohérences : quantité nulle ou négative, quantité inférieure aux
+engagements déjà enregistrés. & \must \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Module 3 --- Gestion des dons}
+
+\begin{table}[H]
+\centering
+\caption{Exigences du module 3}
+\begin{tabularx}{\textwidth}{@{}L{1.25cm}YL{2.05cm}@{}}
+\toprule
+\textbf{Réf.} & \textbf{Exigence} & \textbf{Priorité} \\
+\midrule
+F3.1 & Proposition d'un don : matériel, quantité, catégorie, précisions. & \must \\
+F3.2 & Association facultative d'un don à une demande existante. & \must \\
+F3.3 & Gestion des quantités proposées et acceptées : le donateur fixe la quantité proposée,
+la structure accepte tout ou partie ; refus d'une quantité supérieure au reste à couvrir de
+la demande. & \must \\
+F3.4 & Cycle de vie : proposé, accepté, en cours de collecte, distribué. & \must \\
+F3.5 & Transitions réservées : acceptation par la structure bénéficiaire, collecte et
+distribution par le donateur. & \must \\
+F3.6 & Aucune étape ne peut être sautée ni rejouée. & \must \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Module 4 --- Collecte et distribution}
+
+\begin{table}[H]
+\centering
+\caption{Exigences du module 4}
+\begin{tabularx}{\textwidth}{@{}L{1.25cm}YL{2.05cm}@{}}
+\toprule
+\textbf{Réf.} & \textbf{Exigence} & \textbf{Priorité} \\
+\midrule
+F4.1 & Organisation de la collecte : lieu et commentaire. & \must \\
+F4.2 & Affectation des dons aux structures bénéficiaires. & \must \\
+F4.3 & Confirmation de réception par la structure, horodatée et non répétable. & \must \\
+F4.4 & Conservation de l'historique des opérations : journal en ajout seul avec acteur,
+type, lieu, note et date. & \must \\
+F4.5 & Historique filtrable et cloisonné par périmètre. & \must \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Module 5 --- Tableau de bord et statistiques}
+
+\begin{table}[H]
+\centering
+\caption{Exigences du module 5}
+\begin{tabularx}{\textwidth}{@{}L{1.25cm}YL{2.05cm}@{}}
+\toprule
+\textbf{Réf.} & \textbf{Exigence} & \textbf{Priorité} \\
+\midrule
+F5.1 & Indicateurs : demandes en attente, satisfaites et clôturées. & \must \\
+F5.2 & Volumes demandés, promis et réceptionnés. & \must \\
+F5.3 & Visualisation des dons par catégorie. & \must \\
+F5.4 & Statistiques par région et par structure. & \must \\
+F5.5 & Historique des contributions récentes. & \must \\
+F5.6 & Périmètre des indicateurs adapté au rôle connecté. & \must \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Fonctionnalités complémentaires}
+
+\begin{table}[H]
+\centering
+\caption{Fonctionnalités complémentaires retenues}
+\begin{tabularx}{\textwidth}{@{}L{1.25cm}YL{2.05cm}@{}}
+\toprule
+\textbf{Réf.} & \textbf{Exigence} & \textbf{Priorité} \\
+\midrule
+F6.1 & Cartographie interactive des besoins par région, filtrable par catégorie. & \could \\
+F6.2 & Recommandation de dons selon le besoin et la proximité géographique. & \could \\
+F6.3 & Notifications automatiques à chaque étape du cycle de vie. & \could \\
+F6.4 & Génération de reçus PDF et de rapports CSV ou PDF. & \could \\
+F6.5 & Application mobile installable (PWA) avec coquille hors ligne. & \could \\
+F6.6 & Optimisation de l'affectation des dons (quantités et priorités). & \could \\
+F6.7 & Historique exportable et filtres par type d'opération. & \should \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Règles métier transverses}
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Plafonnement} : la somme des quantités acceptées, collectées et distribuées
+        ne peut dépasser la quantité demandée. Le contrôle est effectué à la proposition puis
+        à l'acceptation, dans une transaction.
+  \item \textbf{Séquence} : une action hors séquence est refusée avec un code 409 et un
+        message rappelant le statut courant.
+  \item \textbf{Propriété} : l'acceptation appartient à la structure propriétaire de la
+        demande ; la collecte et la distribution appartiennent au donateur.
+  \item \textbf{Réception} : possible uniquement après distribution, une seule fois, et
+        horodatée côté serveur.
+  \item \textbf{Traçabilité} : chaque transition écrit une ligne dans le journal des
+        opérations, en ajout seul (\emph{append-only}).
+  \item \textbf{Cohérence des quantités} : les quantités engagées et reçues sont calculées à
+        partir des dons, jamais stockées en double.
+\end{enumerate}
+
+% =====================================================================
+\section{Exigences non fonctionnelles}
+% =====================================================================
+
+Les exigences ci-dessous sont formulées avec un critère vérifiable, afin de pouvoir être
+mesurées en recette. Chaque exigence est mesurée par le critère de la troisième colonne.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{5pt}
+\caption{Exigences non fonctionnelles et critères de vérification}\label{tab:nfr}
+\begin{tabularx}{\textwidth}{@{}L{2.6cm}L{8.6cm}Y@{}}
+\toprule
+\textbf{Domaine} & \textbf{Exigence} & \textbf{Critère vérifiable} \\
+\midrule
+Sécurité & Mots de passe non réversibles ; sessions serveur en cookie
+\texttt{HttpOnly}, \texttt{SameSite=Lax}, expiration sept jours. & Aucun mot de passe en
+clair ; cookie inaccessible au JavaScript ; révocation en base. \\
+Sécurité & Protection CSRF et validation d'origine sur toute mutation. & Requête sans
+\texttt{Origin} ou avec un \texttt{Content-Type} non JSON refusée (403 ou 415). \\
+Sécurité & Requêtes SQL préparées et paramétrées, aucun identifiant client utilisé pour
+l'autorisation. & Revue de code : 100~\% des requêtes paramétrées ; tests de cloisonnement
+entre deux comptes. \\
+Confidentialité & Minimisation des données et information des personnes. & Seuls les champs
+nécessaires sont collectés ; politique de confidentialité accessible. \\
+Performance & Réponse p95 inférieure à 300~ms sur 10\,000 besoins et 50\,000 dons. & Mesure
+sur environnement de recette ; index sur les filtres. \\
+Capacité & 100 utilisateurs simultanés en lecture, 20 mutations par seconde. & Test de charge
+montant ; erreurs inférieures à 1~\%. \\
+Disponibilité & 99~\% sur les heures ouvrées pour la version hébergée. & Supervision et
+historique de disponibilité. \\
+Sauvegarde & Sauvegarde quotidienne ; perte maximale acceptée : 24~h (RPO) ; reprise en 4~h
+(RTO). & Test de restauration documenté. \\
+Ergonomie & Une action principale par écran, libellés métier, aucune saisie d'identifiant
+technique. & Revue des écrans ; parcours de recette sans assistance. \\
+Accessibilité & Navigation clavier complète, focus visible, contrastes conformes, alternatives
+textuelles. & Parcours clavier ; contraste minimum 4,5:1 ; \texttt{aria-*} sur les composants
+interactifs. \\
+Compatibilité & Fonctionnement de 360~px à 1920~px ; navigateurs récents (Chrome, Firefox,
+Edge, Safari). & Tests sur trois largeurs et deux navigateurs. \\
+Maintenabilité & TypeScript strict, séparation client / serveur / partagé, dette documentée. &
+0 erreur de compilation ; revue croisée. \\
+Évolutivité & Ajout d'un module sans réécriture du socle. & Routes et modules serveur
+indépendants ; migrations versionnées. \\
+Portabilité & Exécution en local et sur un serveur Linux ; aucune dépendance à un service
+payant. & Installation documentée ; build reproductible. \\
+Éco-conception & Pages légères, pas de ressource tierce superflue. & Poids initial inférieur à
+1,5~Mo compressé ; moins de 10 requêtes tierces. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Choix technologiques}
+% =====================================================================
+
+\subsection{Choix technologiques et justification}
+
+Neuf technologies suffisent. Les outils de développement et de vérification sont nommés
+ dans la justification, pour éviter d'allonger la liste. Chaque choix est justifié selon quatre
+ critères : performance, sécurité, maintenabilité et évolutivité.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Technologies principales, rôle et justification directe}\label{tab:technos}
+\begin{tabularx}{\textwidth}{@{}L{3.3cm}L{3.5cm}Y@{}}
+\toprule
+\textbf{Technologie} & \textbf{Rôle} & \textbf{Justification} \\
+\midrule
+Node.js 22 LTS & exécute le serveur, les tests et les scripts & version gratuite supportée
+ trois ans ; un seul langage (TypeScript) pour le client et le serveur ; les tests utilisent
+ \texttt{node:test}, déjà inclus dans Node \\
+TypeScript 5 & langage du client et du serveur & contrôle les types avant l'exécution
+ (\texttt{tsc --noEmit}) ; le client et le serveur partagent les mêmes types, donc une erreur
+ de champ se voit à la compilation \\
+Hono 4 & routeur HTTP du serveur & léger et typé ; donne les contrôles nécessaires (session,
+ origine, type de contenu) et sert aussi les fichiers de l'interface ; l'adaptateur
+ \texttt{@hono/node-server} le branche sur Node, sans autre framework \\
+PostgreSQL 16 & base de données & contraintes, index et transactions : le plafonnement des
+ quantités et l'affectation sont sûrs ; verrouillage de ligne pour deux acceptations
+ simultanées ; sauvegarde par \texttt{pg\_dump} ; le pilote \texttt{pg} exécute les requêtes
+ préparées \\
+React 19 & interface utilisateur & rendu déclaratif par composants ; quatre bibliothèques
+ complètent l'interface : Radix UI (fenêtres accessibles), Recharts (graphiques), Leaflet
+ (carte OpenStreetMap, sans clé d'API), lucide-react (icônes) \\
+Vite 6 & build de l'interface & produit un seul JavaScript et un seul CSS minifiés, servis
+ par le serveur ; rechargement à chaud pendant le développement \\
+argon2id & hachage des mots de passe & algorithme recommandé par l'OWASP ; fourni par la
+ bibliothèque \texttt{@node-rs/argon2} avec un binaire prêt à l'emploi, donc aucune
+ compilation \\
+pdf-lib & reçus et rapports PDF & produit les PDF côté serveur en JavaScript : ni service
+ externe, ni binaire système, ni navigateur \emph{headless} \\
+Application installable (PWA) & installation sur mobile et bureau & un manifeste et un
+ service worker suffisent : installation depuis le navigateur et coquille consultable hors
+ ligne, sans store \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Architecture}
+
+L'application tient dans un seul processus : ce processus sert l'interface et l'API. La
+ figure~\ref{fig:architecture} montre trois couches et deux éléments extérieurs.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize, node distance=11mm,
+  b/.style={draw=primary!70, fill=white, rounded corners=2pt, align=left,
+            inner sep=5pt, text width=8.3cm},
+  e/.style={draw=rulegray, fill=lightrow, rounded corners=2pt, align=left,
+            inner sep=5pt, text width=4.3cm, font=\scriptsize},
+  a/.style={-{Latex[length=2mm,width=1.6mm]}, draw=primary!75, line width=0.8pt},
+  ad/.style={dash pattern=on 3pt off 2pt, draw=primary!55,
+             -{Latex[length=2mm,width=1.6mm]}},
+  lbl/.style={font=\scriptsize, text=primary!85, fill=white, inner sep=1.5pt, align=left}
+]
+\node[b, fill=primary!10] (c)
+  {\textbf{1. Navigateur --- poste de l'utilisateur}\\   React 19 : écrans, carte, graphiques\\
+   Service worker : coquille et fichiers mis en cache};
+\node[b, below=of c] (s)
+  {\textbf{2. Serveur --- un processus Node.js 22}\\
+   Hono : routes \texttt{/api} et fichiers statiques\\
+   Contrôles : session, rôle, origine, type de contenu\\
+   Règles : besoins, dons, affectation, reçus PDF};
+\node[b, below=of s] (d)
+  {\textbf{3. Base --- PostgreSQL 16}\\
+   Six tables, contraintes, index, transactions};
+
+\node[e, anchor=north west] (osm) at ([xshift=11mm]c.north east)
+  {\textbf{Hors application}\\ Tuiles OpenStreetMap : le fond de carte, sans clé d'API};
+\node[e, anchor=north west] (bld) at ([xshift=11mm]s.north east)
+  {\textbf{Hors application}\\ Build Vite 6 : \texttt{main.js} et \texttt{main.css},
+   produits avant le démarrage};
+
+\draw[a] (c.south) -- node[lbl, left=3pt] {HTTPS :\\ JSON, cookie\\ PDF, CSV}
+  (s.north);
+\draw[a] (s.south) -- node[lbl, left=3pt] {SQL préparé\\ transactions} (d.north);
+\draw[ad] (c.east) -- node[lbl, above=1pt, font=\tiny] {tuiles} (osm.west);
+\draw[ad] (s.east) -- node[lbl, above=1pt, font=\tiny] {build} (bld.west);
+\end{tikzpicture}
+\caption{Architecture : trois couches et éléments extérieurs}\label{fig:architecture}
+\end{figure}
+
+\paragraph{Le navigateur affiche.}
+ Il ne contient aucune règle métier et n'a aucun accès à la base. Il demande des données au
+ serveur, les affiche et envoie les actions de l'utilisateur. Un seul code sert l'ordinateur,
+ la tablette et le mobile. Le service worker garde une copie de la page : l'application
+ s'installe et s'ouvre hors ligne, mais les données viennent toujours du serveur.
+
+\Needspace{15\baselineskip}
+\paragraph{Le serveur décide.}
+ C'est la seule couche qui connaît les règles : qui a le droit d'agir, quel statut vient
+ après quel autre, quelle quantité reste à couvrir. Pour chaque requête, il vérifie le cookie
+ de session, le rôle et l'origine, applique la règle, puis écrit en base. Il sert les deux
+ fichiers de l'interface et produit les reçus PDF.
+
+\paragraph{La base conserve.}
+ PostgreSQL est la seule source de vérité : comptes, sessions, besoins, dons, journal,
+ notifications. Ses contraintes refusent une donnée impossible et ses transactions écrivent
+ tout ou rien. Les identifiants et les dates viennent de la base, jamais du navigateur.
+
+\paragraph{Les deux éléments extérieurs.}
+ Le build Vite transforme le code de l'interface en deux fichiers, que le serveur sert comme
+ des fichiers ordinaires. Les tuiles OpenStreetMap ne servent qu'à dessiner le fond de carte :
+ sans réseau, la carte disparaît, le reste de l'application fonctionne.
+
+\paragraph{Une action de bout en bout.}
+ Prenons l'acceptation d'un don. (1) Le navigateur envoie une requête JSON au serveur, avec
+ le cookie de session. (2) Le serveur vérifie l'origine, la session et le rôle, puis lit le
+ don en base. (3) Il ouvre une transaction, verrouille la demande concernée, recalcule le
+ reste à couvrir et refuse si la quantité dépasse. (4) Il met le don au statut accepté, écrit
+ une ligne au journal et une notification. (5) Il valide la transaction et renvoie le don à
+ jour ; le navigateur redessine l'écran.
+
+\paragraph{Pourquoi ce découpage.}
+ Chaque couche a une seule responsabilité, donc elle se remplace sans toucher aux autres :
+ l'interface peut changer sans modifier le serveur, et le serveur sans modifier l'interface.
+ Les tests suivent le même chemin : ils appellent l'API et vérifient la base, sans navigateur.
+
+% =====================================================================
+\section{Sécurité, conformité et exploitation}
+% =====================================================================
+
+\subsection{Cadre légal et données personnelles}
+
+La plateforme traite des données à caractère personnel : identité du responsable, adresse
+e-mail, téléphone, organisme, région et ville. Elle relève de la loi marocaine 09-08 et des
+recommandations de la CNDP \cite{cndp}. Quatre principes sont appliqués : finalité déterminée,
+minimisation des champs collectés, limitation de la durée de conservation et restriction des
+accès par rôle.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Données personnelles, finalités et durées de conservation}
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}YL{3.3cm}@{}}
+\toprule
+\textbf{Donnée} & \textbf{Finalité} & \textbf{Conservation} \\
+\midrule
+Nom, organisme & Identifier le responsable et la structure & Durée du compte, puis 12 mois \\
+Adresse e-mail & Authentification, notifications & Durée du compte \\
+Téléphone, région, ville & Mise en relation et proximité & Durée du compte, puis 12 mois \\
+Empreinte du mot de passe & Authentification & Durée du compte \\
+Jetons de session & Maintien de la connexion & 7 jours, puis purge \\
+Besoins, dons, opérations & Traçabilité et statistiques & 5 ans, sous forme pseudonymisée \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Authentification et protection}
+
+\begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+  \item mots de passe hachés avec \textbf{argon2id}, jamais journalisés ni renvoyés par l'API ;
+  \item sessions serveur : jeton aléatoire de 64 caractères, cookie \texttt{HttpOnly},
+        \texttt{SameSite=Lax}, \texttt{Secure} en production, expiration de sept jours et
+        révocation immédiate à la déconnexion ;
+  \item rôle et propriété vérifiés côté serveur sur chaque route : l'autorisation ne dépend
+        jamais d'un identifiant transmis par le client ;
+  \item mutations protégées contre le CSRF par l'en-tête \texttt{Origin} et le type de contenu ;
+  \item requêtes SQL préparées et paramétrées, sans concaténation de valeur ;
+  \item limitation du nombre de tentatives de connexion et temporisation en cas d'échec répété ;
+  \item journal métier en ajout seul, distinct du journal technique conservé douze mois.
+\end{itemize}
+
+\subsection{Sauvegarde et exploitation}
+
+\begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+  \item sauvegarde complète quotidienne (\texttt{pg\_dump}) chiffrée et conservée hors du
+        serveur, avec archivage des journaux pour une restauration à un instant précis ;
+  \item objectifs : perte maximale de 24~h (RPO) et reprise en 4~h (RTO) ; test de restauration
+        trimestriel sur un environnement isolé ;
+  \item trois environnements : développement (PostgreSQL local, données de démonstration),
+        recette (jeu de données anonymisé) et production (HTTPS, sauvegardes, supervision) ;
+  \item rôles PostgreSQL distincts pour l'application, les migrations et la lecture ; jamais de
+        compte superutilisateur ;
+  \item chaîne d'intégration : vérification des types (\texttt{tsc --noEmit}), tests, build du
+        client, puis publication de l'artefact ; aucun secret dans le dépôt.
+\end{itemize}
+
+% =====================================================================
+\Needspace{9cm}
+\section{Conclusion}
+% =====================================================================
+
+Ce cahier des charges fixe le périmètre d'une plateforme de dons de matériel scolaire : des
+besoins structurés, des structures bénéficiaires validées, un cycle de vie contrôlé, un journal
+en ajout seul, un tableau de bord et des documents exportables. Il ajoute ce qui distingue le projet des solutions existantes : une logistique
+collaborative où les trois acteurs partagent la même chaîne, un plan d'affectation qui
+répartit plusieurs dons sur plusieurs besoins en une seule transaction, et un mode hors-ligne
+qui laisse l'application utilisable là où le réseau manque.
+
+Les technologies retenues --- Node.js 22, TypeScript, Hono, React, Vite et PostgreSQL 16 ---
+sont libres, documentées et sans service payant obligatoire. Chacune a un rôle précis et une
+justification (tableau~\ref{tab:technos}) ; l'ensemble s'installe avec une seule commande et
+s'exécute sur un seul serveur. La grille des exigences non fonctionnelles donne des critères
+mesurables pour vérifier le résultat.
+
+La plateforme reste volontairement sobre. Quatre limites sont assumées : l'exploitation suppose
+un serveur PostgreSQL sauvegardé ; les notifications restent internes, sans e-mail
+transactionnel ; il n'y a ni réinitialisation de mot de passe en libre-service, ni messagerie,
+ni pièce jointe ; la carte dépend des tuiles OpenStreetMap. Les perspectives sont, à court
+terme, le déploiement HTTPS et l'envoi d'e-mails ; à moyen terme, la double authentification des
+administrateurs et les bons de livraison signés ; à long terme, une API ouverte aux partenaires
+et l'affectation étendue à la programmation linéaire.
+
+\appendix
+
+% =====================================================================
+\section{Glossaire}
+% =====================================================================
+
+\begin{description}[leftmargin=3.6cm,style=nextline,itemsep=4pt]
+  \item[Besoin] Demande de matériel publiée par une structure, avec catégorie, quantité,
+        région, ville et statut.
+  \item[Catégorie] Famille de matériel : fournitures, livres, cartables, informatique,
+        papeterie ou autre. Elle sert au filtrage, à la carte et aux statistiques.
+  \item[Don] Proposition de matériel émise par un donateur, éventuellement rattachée à un
+        besoin.
+  \item[Affectation] Rattachement d'un don non affecté au besoin d'une structure
+        bénéficiaire, réalisé par l'administrateur après prévisualisation.
+  \item[Collecte] Remise du matériel par le donateur, avec lieu et commentaire.
+  \item[Distribution] Acheminement du don vers la structure bénéficiaire.
+  \item[Réception] Confirmation par la structure que le matériel a été reçu ; horodatée et
+        unique.
+  \item[Périmètre] Ensemble des données qu'un rôle est autorisé à consulter ou modifier.
+  \item[PWA] \emph{Progressive Web App} : application web installable, avec manifeste et
+        service worker.  \item[Mode hors ligne] Fonctionnement de l'application installée sans connexion :
+        l'interface reste disponible ; les données et les actions demandent le réseau.
+  \item[CSRF] \emph{Cross-Site Request Forgery} : falsification de requête entre sites.
+  \item[MVCC] \emph{Multi-Version Concurrency Control} : contrôle de concurrence par versions
+        multiples, utilisé par PostgreSQL.
+  \item[RPO / RTO] Perte de données maximale acceptée / durée de reprise maximale.
+  \item[ACID] Atomicité, cohérence, isolation, durabilité : propriétés d'une transaction.
+\end{description}
+
+% =====================================================================
+\section{Sources et bibliographie}
+% =====================================================================
+
+\begin{thebibliography}{99}
+\small
+\raggedright
+
+\bibitem{geev} Geev, \emph{Dons d'objets entre particuliers}, page publique consultée en
+ décembre 2026. \url{https://www.geev.com/}
+
+\bibitem{donnons} Donnons.org, \emph{Notre ADN} et catalogue de dons, consultés en
+ décembre 2026. \url{https://corporate.donnons.org/notre-adn}
+
+\bibitem{atiyaa} Atiyaa, \emph{Comment ça marche}, application de dons gratuits au Maroc,
+ consultée en décembre 2026. \url{https://atiyaa.com/how-it-works}
+
+\bibitem{kiwi} Kiwi Collecte, \emph{Première plateforme marocaine de crowdfunding},
+ consultée en décembre 2026. \url{http://kiwicollecte.ma/}
+
+\bibitem{akkan} Akkan, \emph{Plateforme marocaine de crowdfunding pour les associations},
+ consultée en décembre 2026. \url{https://akkan.ma/association}
+
+\bibitem{dealkhir} DealKhir, \emph{Transparence et traçabilité des dons}, consulté en
+ décembre 2026. \url{https://www.dealkhir.com/}
+
+\bibitem{helloasso} HelloAsso, campagne \og Cent enfants. Cent cartables \fg{}, rentrée 2026,
+ consultée en décembre 2026. \url{https://www.helloasso.com/}
+
+\bibitem{edd} Enfants du désert, \emph{Remise de dons 4L}, consulté en décembre 2026.
+ \url{https://enfantsdudesert.org/remise-de-dons-4l}
+
+\bibitem{cdg} C\oe{}ur de Gazelles, \emph{Éducation et scolarisation}, consulté en
+ décembre 2026. \url{https://www.coeurdegazelles.org/scolarisation}
+
+\bibitem{aljisr} Al Jisr, \emph{Aider Al Jisr, modes d'emploi}, consulté en décembre 2026.
+ \url{https://aljisr.ma/aider-al-jisr-mode-demploi}
+
+\bibitem{banque} Banque Alimentaire du Maroc, \emph{Fonctionnement, collecte et distribution},
+ consulté en décembre 2026. \url{https://banquealimentaire.ma/fonctionnement}
+
+\bibitem{cndp} CNDP, Loi n\textsuperscript{o}~09-08 relative à la protection des personnes
+ physiques à l'égard du traitement des données à caractère personnel, Maroc.
+ \url{https://www.cndp.ma/}
+
+\bibitem{pg} PostgreSQL Global Development Group, \emph{PostgreSQL 16 Documentation},
+ 2026. \url{https://www.postgresql.org/docs/16/}
+
+\bibitem{owasp} OWASP Foundation, \emph{OWASP Top 10}, 2025.
+ \url{https://owasp.org/www-project-top-ten/}
+
+\bibitem{node} Node.js, \emph{Documentation officielle, version 22 LTS}, consultée en
+ décembre 2026. \url{https://nodejs.org/docs/latest-v22.x/api/}
+
+\bibitem{hono} Hono, \emph{Fast, lightweight web framework}, consulté en décembre 2026.
+ \url{https://hono.dev/}
+
+\bibitem{react} React, \emph{The library for web and native user interfaces}, consulté en
+ décembre 2026. \url{https://react.dev/}
+
+\bibitem{leaflet} Leaflet, \emph{Open-source JavaScript library for mobile-friendly maps}.
+ \url{https://leafletjs.com/}
+
+\bibitem{pdflib} pdf-lib, \emph{Create and modify PDF documents in any JavaScript
+ environment}. \url{https://pdf-lib.js.org/}
+
+\bibitem{inkind} in-kind.at, \emph{Digital coordination of in-kind donations},
+ consulté en décembre 2026. \url{https://inkind.at/}
+
+\bibitem{impactmatrix} ImpactMatrix, \emph{How ImpactMatrix matches humanitarian needs with
+ resources}, consulté en décembre 2026. \url{https://impactmatrix.com/match/faq}
+
+\bibitem{avni} Avni, \emph{How Goonj uses Avni to digitise offline data collection and
+ inventory flow}, étude de cas, septembre 2025.
+ \url{https://avniproject.org/case-studies/2025-09-03-how-goonj-uses-avni}
+
+\bibitem{kora} Kora, \emph{Offline-first field operations for NGOs}, consulté en décembre
+ 2026. \url{https://www.kora.onl/}
+
+\bibitem{trellyz} trellyz, \emph{Logistics Hub : many-to-many coordination of aid}, consulté
+ en décembre 2026. \url{https://trellyz.com/logistics-hub/}
+
+\bibitem{donenconfiance} Le Don en Confiance, \emph{Baromètre de la confiance 2024}, novembre
+ 2024. \url{https://www.carenews.com/le-don-en-confiance/news/barometre-de-la-confiance-2024}
+
+\bibitem{givelink} Givelink, \emph{How to prove an in-kind gift arrived}, 2026.
+ \url{https://givelink.app/en/blogs/prove-in-kind-gift-arrived}
+
+\end{thebibliography}
+
+\end{document}

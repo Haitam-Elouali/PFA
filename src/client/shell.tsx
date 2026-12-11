@@ -1,17 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import {
-  ClipboardList,
-  Gift,
-  History,
-  LayoutDashboard,
-  LogOut,
-  Map as MapIcon,
-  ReceiptText,
-  ShieldCheck,
-  Sparkles,
-  Truck,
-  UserRound,
-} from 'lucide-react'
+import { LogOut } from 'lucide-react'
 import {
   ROLE_LABELS,
   ORG_TYPE_LABELS,
@@ -56,18 +44,30 @@ export type ViewProps = {
 
 type Flash = { text: string; kind: 'ok' | 'error'; id: number }
 
-const NAV: { id: View; label: string; icon: typeof LayoutDashboard; adminOnly?: boolean }[] = [
-  { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
-  { id: 'needs', label: 'Besoins', icon: ClipboardList },
-  { id: 'map', label: 'Carte des besoins', icon: MapIcon },
-  { id: 'donations', label: 'Dons', icon: Gift },
-  { id: 'distribution', label: 'Collecte & distribution', icon: Truck },
-  { id: 'recommendations', label: 'Recommandations', icon: Sparkles },
-  { id: 'history', label: 'Historique', icon: History },
-  { id: 'reports', label: 'Reçus & rapports', icon: ReceiptText },
-  { id: 'admin', label: 'Validation des comptes', icon: ShieldCheck, adminOnly: true },
-  { id: 'profile', label: 'Mon profil', icon: UserRound },
+const NAV: { id: View; label: string; adminOnly?: boolean }[] = [
+  { id: 'dashboard', label: 'Tableau de bord' },
+  { id: 'needs', label: 'Besoins' },
+  { id: 'map', label: 'Carte des besoins' },
+  { id: 'donations', label: 'Dons' },
+  { id: 'distribution', label: 'Collecte & distribution' },
+  { id: 'recommendations', label: 'Recommandations' },
+  { id: 'history', label: 'Historique' },
+  { id: 'reports', label: 'Reçus & rapports' },
+  { id: 'admin', label: 'Validation des comptes', adminOnly: true },
+  { id: 'profile', label: 'Mon profil' },
 ]
+
+/** Date du jour, en toutes lettres, comme la manchette d’un journal. */
+function todayLabel() {
+  const now = new Date()
+  const text = now.toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
 
 const HEADERS: Record<View, { title: string; kicker: string }> = {
   dashboard: { title: 'Tableau de bord', kicker: 'Pilotage' },
@@ -149,43 +149,43 @@ function Workspace({
 
   return (
     <div className="app">
-      <aside className="rail">
-        <div className="rail-brand">
-          <span className="monogram monogram--sm">م</span>
-          <div className="rail-brand-text">
-            <strong>Madrassa</strong>
-            <span>Solidarité</span>
-          </div>
-        </div>
-        <nav className="rail-nav" aria-label="Navigation principale">
-          {nav.map((item) => {
-            const Icon = item.icon
-            return (
-              <button
-                key={item.id}
-                className={`rail-link ${view === item.id ? 'is-active' : ''}`}
-                onClick={() => setView(item.id)}
-                aria-current={view === item.id ? 'page' : undefined}
-              >
-                <Icon size={17} strokeWidth={1.8} />
-                <span>{item.label}</span>
-              </button>
-            )
-          })}
-        </nav>
-        <div className="rail-foot">
-          <div className="rail-user">
-            <span className="avatar">{initials(user.displayName)}</span>
-            <div className="rail-user-text">
-              <strong>{user.displayName}</strong>
-              <span>{roleLabel}</span>
+      <header className="masthead">
+        <div className="masthead-bar">
+          <div className="brand">
+            <span className="monogram">م</span>
+            <div className="brand-text">
+              <strong>Madrassa</strong>
+              <span>Solidarité</span>
             </div>
           </div>
-          <button className="rail-logout" onClick={() => void logout()}>
-            <LogOut size={15} /> Se déconnecter
-          </button>
+          <div className="masthead-tools">
+            <NotificationBell tick={tick} navigate={setView} />
+            <div className="who">
+              <span className="avatar">{initials(user.displayName)}</span>
+              <div className="who-text">
+                <strong>{user.displayName}</strong>
+                <span>{roleLabel}</span>
+              </div>
+            </div>
+            <button className="logout" onClick={() => void logout()}>
+              <LogOut size={14} /> Se déconnecter
+            </button>
+          </div>
         </div>
-      </aside>
+        <nav className="index-nav" aria-label="Navigation principale">
+          {nav.map((item, index) => (
+            <button
+              key={item.id}
+              className={`index-link ${view === item.id ? 'is-active' : ''}`}
+              onClick={() => setView(item.id)}
+              aria-current={view === item.id ? 'page' : undefined}
+            >
+              <span className="index-num">{String(index + 1).padStart(2, '0')}</span>
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </nav>
+      </header>
 
       <div className="page">
         <header className="topbar">
@@ -194,7 +194,7 @@ function Workspace({
             <h1 className="page-title">{header.title}</h1>
           </div>
           <div className="topbar-meta">
-            <NotificationBell tick={tick} navigate={setView} />
+            <span className="topbar-date">{todayLabel()}</span>
           </div>
         </header>
 

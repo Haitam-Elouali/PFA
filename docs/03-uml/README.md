@@ -38,18 +38,20 @@ ces diagrammes. La syntaxe employée reste volontairement simple (`usecase`, `cl
 - Les flèches vont toujours de l'acteur vers le cas d'utilisation.
 - L'acteur `Utilisateur` est déclaré en premier et se place en haut à gauche de la colonne des
   acteurs, avant les acteurs qui héritent de lui (`Donateur`, `Structure`, `Administrateur`).
-- Chaque cas d'utilisation correspond à une action réelle de l'application, et les acteurs
-  reliés à un cas sont ceux que le serveur autorise. Aucun cas n'est dupliqué d'un diagramme
-  à l'autre : l'affectation d'un don est le cas F4.2 (module 4), l'optimisation du plan est le
-  cas F6.6 (diagramme ci-dessus).
+- Chaque cas d'utilisation correspond à une interface (un écran) de l'application : les actions
+  d'un même écran sont regroupées dans un seul cas, et les acteurs reliés à un cas sont ceux que
+  le serveur autorise. Aucun cas n'est dupliqué d'un diagramme à l'autre : l'affectation d'un
+  don est le cas F4.2 (module 4), l'optimisation du plan est le cas F6.6 (diagramme ci-dessus).
 - Les cinq modules du sujet sont couverts, fonctionnalité par fonctionnalité, y compris la
 gestion des rôles et des autorisations (F1.4), la mise à jour du statut d'une demande (F2.4),
 la gestion des quantités proposées et acceptées (F3.3) et la conservation de l'historique des
 opérations (F4.4).
 - Le diagramme de classes est écrit en français : noms de classes et d'attributs français.
-  Les liens sont des associations simples (`--`), sans flèche ni sens de navigation.
-- Le diagramme de classes couvre les six tables de l'application et les trois objets de calcul
-  (recommandation, plan d'affectation, affectation), avec les cardinalités.
+  Les associations sont des liens simples (`--`), sans flèche ; seule l'héritage des trois
+  profils (`Donateur`, `StructureBeneficiaire`, `Administrateur`) utilise une flèche (`--|>`).
+- Le diagramme de classes est volontairement réduit : onze classes seulement, pour ne pas
+  dupliquer les mêmes informations (le rôle reste un attribut de l'utilisateur, la réception
+  est un type d'opération, le reçu et le rapport sont des méthodes).
 - Le scénario de séquence reste de haut niveau : quatre participants (deux acteurs,
   l'application, la base), sans détail technique des appels HTTP ni du SQL.
 - Le diagramme de classes reprend les colonnes des tables décrites dans

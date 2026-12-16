@@ -1,63 +1,58 @@
 @startuml UC06_HistoriqueNotificationsDocuments
-' MadrassaSolidarité — Cas d'utilisation 06
-' Source PlantUML éditable — basé sur le cahier des charges v3.1
+'MadrassaSolidarité — cas d'utilisation
+' Monochrome, acteurs à gauche, système et cas d'utilisation à droite.
+' Les acteurs spécialisés héritent de l'acteur abstrait Utilisateur authentifié.
 left to right direction
-skinparam backgroundColor #FFFFFF
+skinparam monochrome true
+skinparam backgroundColor white
 skinparam shadowing false
 skinparam linetype ortho
-skinparam nodesep 42
-skinparam ranksep 50
+skinparam roundcorner 0
+skinparam nodesep 65
+skinparam ranksep 75
 skinparam defaultFontName "DejaVu Sans"
 skinparam defaultFontSize 14
-skinparam ArrowColor #71869A
-skinparam ActorBorderColor #286A91
-skinparam ActorFontColor #15324B
-skinparam usecase {
-  BackgroundColor #F3F7FA
-  BorderColor #286A91
-  FontColor #15324B
-}
-skinparam rectangle {
-  BorderColor #286A91
-  FontColor #15324B
-  BackgroundColor #FCFDFE
-}
-skinparam note {
-  BackgroundColor #FFF8E5
-  BorderColor #D4BF7A
-}
-
+skinparam ArrowColor black
+skinparam ActorBorderColor black
+skinparam ActorFontColor black
+skinparam UsecaseBackgroundColor white
+skinparam UsecaseBorderColor black
+skinparam UsecaseFontColor black
+skinparam packageBackgroundColor white
+skinparam packageBorderColor black
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor black
+title 06 — Historique, notifications et documents
+actor "Utilisateur authentifié" as Utilisateur
 actor "Donateur" as Donateur
 actor "Structure bénéficiaire" as Structure
 actor "Administrateur" as Admin
-
+Utilisateur -[hidden]down- Donateur
+Donateur -[hidden]down- Structure
+Structure -[hidden]down- Admin
+Donateur -up-|> Utilisateur
+Structure -up-|> Utilisateur
+Admin -up-|> Utilisateur
 rectangle "MadrassaSolidarité" {
-  usecase "Consulter l'historique\ndes contributions / opérations" as UC_Historique
-  usecase "Consulter les notifications\ninternes" as UC_Notifications
-  usecase "Générer un reçu PDF" as UC_Recu
-  usecase "Exporter les rapports\nCSV / PDF" as UC_Export
+  usecase "Consulter l’historique des contributions et opérations" as UC_historique
+  usecase "Filtrer l’historique par type d’opération et périmètre" as UC_filtrer
+  usecase "Recevoir les notifications internes" as UC_notifications
+  usecase "Exporter l’historique (CSV / PDF)" as UC_export_historique
+  usecase "Consulter / générer un reçu PDF" as UC_recu
+  usecase "Exporter les rapports CSV / PDF" as UC_export
+  UC_historique -[hidden]down- UC_filtrer
+  UC_filtrer -[hidden]down- UC_notifications
+  UC_notifications -[hidden]down- UC_export_historique
+  UC_export_historique -[hidden]down- UC_recu
+  UC_recu -[hidden]down- UC_export
 }
-
-Donateur -right-> UC_Historique
-Structure -right-> UC_Historique
-Admin -left-> UC_Historique
-Donateur -right-> UC_Notifications
-Structure -right-> UC_Notifications
-Admin -left-> UC_Notifications
-Donateur -right-> UC_Recu
-Admin -left-> UC_Export
-
-note bottom of UC_Historique
-  Les résultats sont limités au périmètre du compte.
-  L'historique exportable est une fonctionnalité prévue.
-end note
-
-note bottom of UC_Notifications
-  Notifications internes ; notifications automatiques
-  aux étapes du cycle de vie : fonctionnalité complémentaire.
-end note
-
-note bottom of UC_Recu
-  Reçu PDF destiné à documenter la contribution.
+Utilisateur -right- UC_historique
+Utilisateur -right- UC_filtrer
+Utilisateur -right- UC_notifications
+Utilisateur -right- UC_export_historique
+Donateur -right- UC_recu
+Admin -right- UC_export
+note bottom of UC_export
+F1.6 et F6.3 : notifications internes lors des décisions de compte et des transitions du don. F4.4 : chaque étape est journalisée en ajout seul avec acteur, type, lieu, note et date serveur. F4.5 : historique filtré et cloisonné par périmètre. F6.4 et F6.7 : reçus, rapports et historique exportables.
 end note
 @enduml

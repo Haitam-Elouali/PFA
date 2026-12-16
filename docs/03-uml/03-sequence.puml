@@ -7,6 +7,7 @@ skinparam sequenceMessageAlign center
 
 actor "Donateur" as Donateur
 actor "Structure" as Structure
+actor "Administrateur" as Admin
 participant "MadrassaSolidarité" as App
 database "Base de données" as Base
 
@@ -15,16 +16,22 @@ App -> Base : enregistrer le don
 Base --> App : don enregistré
 App --> Structure : signaler la proposition
 
-Structure -> App : accepter le don
+Structure -> App : accepter le don (tout ou partie)
 App -> Base : changer l'état du don
 Base --> App : état enregistré
 App --> Donateur : informer de l'acceptation
 
-Donateur -> App : remettre le matériel
-App -> Base : enregistrer la remise
+Admin -> App : coordonner et enregistrer la collecte
+App -> Base : enregistrer l'étape de collecte
+Base --> App : étape enregistrée
+App --> Donateur : signaler l'avancement
+
+Admin -> App : enregistrer la distribution
+App -> Base : enregistrer l'étape de distribution
+Base --> App : étape enregistrée
 
 Structure -> App : confirmer la réception
-App -> Base : clôturer le don et mettre à jour le besoin
+App -> Base : confirmer la réception et mettre à jour le besoin
 Base --> App : mise à jour faite
 App --> Donateur : confirmer la réception
 

@@ -1,66 +1,56 @@
 @startuml UC04_CollecteDistributionTracabilite
-' MadrassaSolidarité — Cas d'utilisation 04
-' Source PlantUML éditable — basé sur le cahier des charges v3.1
+'MadrassaSolidarité — cas d'utilisation
+' Monochrome, acteurs à gauche, système et cas d'utilisation à droite.
+' Les acteurs spécialisés héritent de l'acteur abstrait Utilisateur authentifié.
 left to right direction
-skinparam backgroundColor #FFFFFF
+skinparam monochrome true
+skinparam backgroundColor white
 skinparam shadowing false
 skinparam linetype ortho
-skinparam nodesep 38
-skinparam ranksep 48
+skinparam roundcorner 0
+skinparam nodesep 65
+skinparam ranksep 75
 skinparam defaultFontName "DejaVu Sans"
 skinparam defaultFontSize 14
-skinparam ArrowColor #71869A
-skinparam ActorBorderColor #69549A
-skinparam ActorFontColor #15324B
-skinparam usecase {
-  BackgroundColor #F1EEF8
-  BorderColor #69549A
-  FontColor #15324B
-}
-skinparam rectangle {
-  BorderColor #69549A
-  FontColor #15324B
-  BackgroundColor #FCFDFE
-}
-skinparam note {
-  BackgroundColor #FFF8E5
-  BorderColor #D4BF7A
-}
-
+skinparam ArrowColor black
+skinparam ActorBorderColor black
+skinparam ActorFontColor black
+skinparam UsecaseBackgroundColor white
+skinparam UsecaseBorderColor black
+skinparam UsecaseFontColor black
+skinparam packageBackgroundColor white
+skinparam packageBorderColor black
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor black
+title 04 — Collecte, distribution et traçabilité
+actor "Utilisateur authentifié" as Utilisateur
 actor "Administrateur" as Admin
-actor "Donateur" as Donateur
 actor "Structure bénéficiaire" as Structure
-actor "Utilisateur connecté" as Utilisateur
-
+Utilisateur -[hidden]down- Admin
+Admin -[hidden]down- Structure
+Admin -up-|> Utilisateur
+Structure -up-|> Utilisateur
 rectangle "MadrassaSolidarité" {
-  usecase "Affecter les dons aux\nbesoins / structures" as UC_Affecter
-  usecase "Optimiser le plan\nd'affectation" as UC_Optimiser
-  usecase "Organiser la collecte\n(lieu, commentaire)" as UC_Collecter
-  usecase "Déclarer la distribution\ndu don" as UC_Distribuer
-  usecase "Confirmer la réception\ndu matériel" as UC_Recevoir
-  usecase "Enregistrer la transition\ndans le journal" as UC_Journal
-  usecase "Consulter l'historique\nselon son périmètre" as UC_Historique
+  usecase "Affecter les dons aux besoins / structures" as UC_affecter
+  usecase "Optimiser l’affectation (quantités et priorités)" as UC_optimiser
+  usecase "Coordonner la collecte (lieu et commentaire)" as UC_organiser
+  usecase "Enregistrer et suivre l’étape de collecte" as UC_suivre_collecte
+  usecase "Enregistrer et suivre l’étape de distribution" as UC_suivre_distribution
+  usecase "Confirmer la réception du matériel" as UC_recevoir
+  UC_affecter -[hidden]down- UC_optimiser
+  UC_optimiser -[hidden]down- UC_organiser
+  UC_organiser -[hidden]down- UC_suivre_collecte
+  UC_suivre_collecte -[hidden]down- UC_suivre_distribution
+  UC_suivre_distribution -[hidden]down- UC_recevoir
 }
-
-Admin -right-> UC_Affecter
-Donateur -left-> UC_Collecter
-Donateur -left-> UC_Distribuer
-Structure -left-> UC_Recevoir
-Utilisateur -right-> UC_Historique
-
-UC_Optimiser ..> UC_Affecter : <<extend>>
-UC_Affecter ..> UC_Journal : <<include>>
-UC_Collecter ..> UC_Journal : <<include>>
-UC_Distribuer ..> UC_Journal : <<include>>
-UC_Recevoir ..> UC_Journal : <<include>>
-
-note bottom of UC_Recevoir
-  La réception est possible uniquement après distribution,
-  une seule fois, avec horodatage côté serveur.
-end note
-
-note bottom of UC_Journal
-  Journal métier en ajout seul : acteur, type, lieu,
-  note et date. Aucune modification ni suppression.
+Admin -right- UC_affecter
+Admin -right- UC_optimiser
+Admin -right- UC_organiser
+Admin -right- UC_suivre_collecte
+Admin -right- UC_suivre_distribution
+Structure -right- UC_recevoir
+UC_optimiser ..> UC_affecter : <<extend>>
+note bottom of UC_recevoir
+Répartition proposée : l’administrateur est le responsable de la plateforme ; il coordonne et enregistre les étapes de collecte et distribution dans la plateforme, sans transporter physiquement le matériel. Le donateur propose le matériel et consulte son suivi. La structure bénéficiaire confirme la réception une seule fois, avec horodatage serveur. F4.1 à F4.4 et F6.6.
 end note
 @enduml

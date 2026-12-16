@@ -1,0 +1,1134 @@
+% =====================================================================
+%  MadrassaSolidarité — Rapport de projet de fin d'année
+%  Projet de Fin d'Année — 5IIR DDSI
+%  Compilation : pdflatex -interaction=nonstopmode 10-rapport-pfa.tex (deux passes)
+% =====================================================================
+\documentclass[11pt,a4paper,oneside]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.5cm,headheight=22pt]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{rotating}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds}
+\usepackage{needspace}
+
+% ---------- Pagination ----------
+\widowpenalty=10000
+\clubpenalty=10000
+\displaywidowpenalty=10000
+\interlinepenalty=9999
+\raggedbottom
+\setlength{\emergencystretch}{1.5em}
+
+% ---------- Palette ----------
+\definecolor{primary}{HTML}{0B4F4A}
+\definecolor{accent}{HTML}{B8860B}
+\definecolor{positive}{HTML}{1E6B3A}
+\definecolor{warn}{HTML}{8A5A00}
+\definecolor{negative}{HTML}{9B2226}
+\definecolor{lightrow}{HTML}{F2F4F3}
+\definecolor{rulegray}{HTML}{9AA5A3}
+
+% ---------- Réglages ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.25}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+
+\titleformat{\chapter}
+  {\huge\bfseries\color{primary}\raggedright}
+  {\thechapter}{1em}{}
+  [\vspace{6pt}{\color{primary!35}\titlerule[1pt]}]
+\titleformat{\section}
+  {\Large\bfseries\color{primary}}{}{0em}{}
+\titleformat{\subsection}
+  {\large\bfseries\color{primary!85}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{16pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+\titlespacing*{\chapter}{0pt}{0pt}{18pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{primary!80}MadrassaSolidarité --- Rapport de PFA}
+\fancyhead[R]{\footnotesize\color{primary!80}\leftmark}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter. #1}{}}
+
+\captionsetup{font=small,labelfont={bf,color=primary},skip=4pt}
+\hypersetup{
+  pdftitle={Rapport de projet de fin d'année — MadrassaSolidarité},
+  pdfsubject={Plateforme numérique de gestion et de distribution des dons de matériel scolaire},
+  pdfauthor={EL OUALI Haitam, EL MOUTIAF Rihab},
+  pdfkeywords={dons, matériel scolaire, Maroc, plateforme, traçabilité, PostgreSQL}
+}
+
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\ucfig}[3]{%
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth,height=0.72\textheight,keepaspectratio]{#1}
+  \caption{#2}\label{#3}
+  \end{figure}}
+
+\begin{document}
+
+% =====================================================================
+%  PAGE DE GARDE
+% =====================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{0.8cm}
+{\small\color{primary!80}\textsc{Rapport de projet de fin d'année}}\\[3pt]
+{\small\color{primary!80}\textsc{Filière 5IIR --- Développement Digital \& Systèmes d'Information}}\\[3pt]
+{\small\color{primary!80}\textsc{École Marocaine des Sciences de l'Ingénieur}}\\[1.4cm]
+
+{\color{primary}\rule{\textwidth}{1.2pt}}\\[0.5cm]
+{\large\bfseries Projet de fin d'année\par}
+\vspace{0.5cm}
+{\fontsize{34}{40}\selectfont\bfseries\color{primary} MadrassaSolidarité\par}
+\vspace{0.4cm}
+{\large Plateforme numérique de gestion et de distribution\\[2pt]
+des dons de matériel scolaire\par}
+\vspace{0.25cm}
+{\small\itshape Conception, modélisation et réalisation\par}
+\vspace{0.5cm}
+{\color{primary}\rule{\textwidth}{1.2pt}}
+
+\vspace{1.1cm}
+{\bfseries RÉALISÉ PAR}\\[4pt]
+EL OUALI Haitam \\[2pt]
+EL MOUTIAF Rihab \\[1cm]
+
+{\bfseries ENCADRÉ PAR}\\[4pt]
+Dr Samiya Qanoune \\[2pt]
+Encadrante académique \\[1cm]
+
+{\bfseries ANNÉE UNIVERSITAIRE}\\[4pt]
+2026 --- 2027
+\vfill
+\end{center}
+\end{titlepage}
+
+% =====================================================================
+%  PAGES LIMINAIRES
+% =====================================================================
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\chapter*{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+
+Nous tenons tout d'abord à exprimer notre profonde reconnaissance à notre encadrante
+académique, \textbf{Dr Samiya Qanoune}, pour la qualité de ses orientations, la pertinence
+de ses conseils et son accompagnement tout au long de la conception et de la réalisation de
+ce projet. Ses remarques sur le périmètre fonctionnel, sur la répartition des
+responsabilités entre les acteurs et sur la rigueur de la modélisation ont directement
+contribué à la solidité de ce travail.
+
+Nous remercions également l'École Marocaine des Sciences de l'Ingénieur pour la formation
+reçue et pour les moyens mis à disposition pendant la filière 5IIR --- Développement Digital
+et Systèmes d'Information. Les enseignements de génie logiciel, de bases de données, de
+sécurité et de gestion de projet ont fourni le cadre méthodologique de ce projet de fin
+d'année.
+
+Nous remercions enfin nos familles, nos collègues de promotion et toutes les personnes qui
+ont relu nos livrables ou participé aux échanges autour de la plateforme. Leur soutien
+constant a rendu ce travail possible.
+
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+
+Ce rapport présente la conception et la réalisation de \textbf{MadrassaSolidarité}, une
+plateforme web destinée à centraliser les besoins en matériel scolaire des établissements et
+des associations, à organiser la mise en relation avec les donateurs et à garantir la
+traçabilité de chaque don jusqu'à sa réception.
+
+Au Maroc, les besoins de matériel scolaire restent importants, particulièrement dans les
+zones rurales et défavorisées. Les dons circulent encore largement par des canaux informels
+--- publications sur les réseaux sociaux, listes échangées par messagerie, collectes
+organisées dans l'urgence --- sans besoins structurés, sans validation des bénéficiaires et
+sans historique opposable. La plateforme répond à trois difficultés : représenter un besoin
+avec précision, suivre un cycle de vie contrôlé de la proposition à la réception, et produire
+des indicateurs fiables pour les responsables.
+
+Le fonctionnement métier repose sur trois rôles authentifiés : le \textbf{donateur} publie
+une proposition de don et en suit l'évolution ; la \textbf{structure bénéficiaire} publie ses
+besoins, accepte tout ou partie d'une proposition et confirme la réception du matériel qui lui
+est affecté ; l'\textbf{administrateur} valide les comptes, coordonne et enregistre les
+étapes de collecte et de distribution dans la plateforme, réalise les affectations
+quantitatives entre dons et besoins et supervise le journal des opérations.
+
+La réalisation s'appuie sur une architecture web à trois couches exécutée par un seul
+processus : une interface React 19 compilée par Vite 6, un serveur HTTP Hono sur Node.js 22
+avec un typage TypeScript strict, et une base PostgreSQL 16. La sécurité repose sur
+argon2id, des sessions serveur en cookie \texttt{HttpOnly}, la protection CSRF par origine et
+type de contenu, des requêtes SQL préparées et un cloisonnement des données par périmètre.
+Les fonctionnalités complémentaires comprennent une carte interactive, une recommandation
+expliquée par score, des notifications internes, des reçus PDF et exports CSV/PDF, une
+application installable (PWA) et un moteur d'optimisation des affectations. La plateforme est
+vérifiée par 65 tests automatisés, sans échec, et entretenue par une documentation complète
+(cahier des charges, diagrammes UML, maquettes, guide utilisateur, documentation technique et
+rapport de tests).
+
+\textbf{Mots-clés :} dons en nature, matériel scolaire, traçabilité, cycle de vie, affectation,
+UML, React, TypeScript, Hono, PostgreSQL.
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+This report presents the design and implementation of \textbf{MadrassaSolidarité}, a web
+platform that centralises school-supply needs from schools and associations, connects them
+with donors and keeps a complete trace of every donation from proposal to confirmed receipt.
+
+In Morocco, school-supply needs remain significant, especially in rural and underserved areas.
+Donations still flow through informal channels --- social media posts, messaging lists and
+hastily organised collections --- without structured needs, verified beneficiaries or reliable
+records. The platform addresses three issues: describing a need precisely, enforcing a
+controlled lifecycle from proposal to receipt, and producing reliable indicators for those in
+charge.
+
+The business model relies on three authenticated roles: the \textbf{donor} publishes a
+donation proposal and follows its progress; the \textbf{beneficiary organisation} publishes
+its needs, accepts all or part of a proposal and confirms the receipt of the goods allocated
+to it; the \textbf{administrator} validates accounts, coordinates and records collection and
+delivery steps in the platform, performs quantified allocations between donations and needs,
+and supervises the operation log.
+
+The implementation follows a three-layer web architecture running in a single process: a
+React 19 user interface built with Vite 6, a Hono HTTP server on Node.js 22 with strict
+TypeScript typing, and a PostgreSQL 16 database. Security relies on argon2id password
+hashing, server-side sessions in \texttt{HttpOnly} cookies, origin and content-type CSRF
+checks, prepared SQL statements and per-role data scoping. Additional features include an
+interactive map, an explainable recommendation score, internal notifications, PDF receipts
+and CSV/PDF exports, an installable PWA and an allocation optimiser. The platform is checked
+by 65 automated tests with no failure and documented by a full set of deliverables.
+
+\textbf{Keywords:} in-kind donations, school supplies, traceability, lifecycle, allocation,
+UML, React, TypeScript, Hono, PostgreSQL.
+
+\clearpage
+\listoffigures
+\addcontentsline{toc}{chapter}{Table des figures}
+\clearpage
+{\setlength{\parskip}{0pt}\tableofcontents}
+
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% =====================================================================
+\chapter{Contexte général du projet}
+% =====================================================================
+
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+
+Ce premier chapitre présente le cadre général du projet. Il expose la situation qui a
+rendu la plateforme nécessaire, les difficultés rencontrées par les acteurs du terrain, la
+réponse apportée par MadrassaSolidarité et les objectifs poursuivis.
+
+\section{Problématique}
+
+Au Maroc, la rentrée scolaire reste une période de tension budgétaire pour de nombreuses
+familles, en particulier en milieu rural et dans les quartiers défavorisés. Les
+établissements scolaires et les associations de terrain constatent chaque année des besoins
+en fournitures, manuels, cartables et matériel informatique qu'ils ne peuvent pas couvrir
+seuls. En parallèle, des particuliers, des entreprises et des associations disposent de
+matériel neuf ou en bon état qu'ils souhaitent donner.
+
+Ces dons circulent aujourd'hui par des canaux informels : appels sur les réseaux sociaux,
+listes échangées par messagerie, collectes organisées dans l'urgence par des caravanes
+solidaires, remises directes aux familles. Ces pratiques rendent service, mais elles
+souffrent de plusieurs faiblesses structurelles :
+
+\begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+  \item \textbf{absence de besoins structurés} : les demandes sont reformulées à chaque
+        campagne, sans quantité, sans catégorie ni statut ;
+  \item \textbf{absence de validation} : rien ne permet de vérifier qu'une structure
+        demandeuse est bien un établissement ou une association légitime ;
+  \item \textbf{absence de traçabilité} : une fois le carton remis, plus rien ne relie le
+        donateur, le matériel et la structure bénéficiaire ;
+  \item \textbf{absence de pilotage} : personne ne sait quelles régions sont couvertes,
+        quels besoins restent ouverts ni quel volume a réellement été distribué.
+\end{itemize}
+
+Le cadre légal marocain encadre par ailleurs la collecte et le traitement des données
+personnelles (loi 09-08 relative à la protection des personnes physiques à l'égard du
+traitement des données à caractère personnel). Une plateforme qui héberge des comptes, des
+adresses et des coordonnées doit donc intégrer cette exigence dès sa conception.
+
+La question centrale est la suivante : \emph{comment centraliser les besoins en matériel
+scolaire, faciliter la mise en relation entre donateurs et structures bénéficiaires, et
+garantir la traçabilité des dons jusqu'à leur réception, avec un outil simple à utiliser et
+raisonnable à exploiter ?} Elle se décompose en trois questions :
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item Comment représenter un besoin de matériel de façon suffisamment précise pour qu'un
+        donateur puisse y répondre sans ambiguïté ?
+  \item Comment contrôler le cycle de vie d'un don --- proposition, acceptation, collecte,
+        distribution, réception --- sans alourdir le parcours des utilisateurs ?
+  \item Comment produire une preuve vérifiable de la distribution et des indicateurs fiables
+        pour les responsables et les partenaires ?
+\end{enumerate}
+
+\section{Solution proposée}
+
+Pour répondre à ces difficultés, le projet propose \textbf{MadrassaSolidarité}, une
+application web collaborative qui réunit autour d'un même registre les structures
+bénéficiaires, les donateurs et les administrateurs de la plateforme. Concrètement, elle
+permet :
+
+\begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+  \item à une structure validée de publier et de modifier ses besoins en matériel scolaire,
+        avec catégorie, quantité, région, ville et statut ;
+  \item à un donateur de proposer un don de matériel, de le rattacher facultativement à un
+        besoin existant et de suivre l'évolution et la destination de sa contribution ;
+  \item à la structure bénéficiaire d'accepter tout ou partie d'une proposition, dans la
+        limite du reste à couvrir du besoin, et de confirmer la réception du matériel ;
+  \item à l'administrateur de valider les comptes, de réaliser les affectations
+        quantitatives entre dons et besoins, de coordonner et d'enregistrer les étapes de
+        collecte et de distribution dans la plateforme, et de superviser les opérations ;
+  \item de conserver un historique complet, en ajout seul, de chaque étape du cycle de vie,
+        avec acteur, type, lieu, note et date serveur ;
+  \item de produire des tableaux de bord, une carte des besoins, des statistiques, des reçus
+        PDF et des exports CSV/PDF adaptés au rôle connecté.
+\end{itemize}
+
+La plateforme ne confond pas la \textbf{coordination numérique} des opérations avec le
+\textbf{transport physique} du matériel : l'administrateur enregistre et suit les étapes
+dans le système, sans que le cahier des charges lui attribue le déplacement du matériel. Le
+donateur met le matériel à disposition selon des modalités convenues hors plateforme, et la
+structure destinataire confirme la réception.
+
+\section{Objectifs du projet}
+
+L'objectif général est de concevoir et de développer une plateforme collaborative qui permet
+aux établissements et aux associations de publier leurs besoins, aux donateurs de proposer
+des contributions, aux responsables de coordonner la logistique et aux structures
+bénéficiaires de confirmer la réception, avec une traçabilité de bout en bout.
+
+Les objectifs spécifiques sont les suivants :
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item centraliser les demandes de matériel scolaire dans un référentiel unique, avec
+        catégorie, quantité, région et statut ;
+  \item faciliter la mise en relation entre donateurs et structures bénéficiaires, y compris
+        par recommandation géographique et par carte ;
+  \item mettre en place un cycle de vie contrôlé du don, de la proposition à la réception,
+        dont chaque transition est réservée à l'acteur autorisé ;
+  \item distinguer le rattachement facultatif choisi par le donateur de l'affectation
+        quantitative réalisée par l'administrateur entre un don et un besoin ;
+  \item assurer la traçabilité des opérations : acteur, type, lieu, note et horodatage ;
+  \item produire des tableaux de bord et des statistiques adaptés au rôle connecté ;
+  \item garantir la sécurité des données, le cloisonnement des périmètres et la conformité à
+        la loi 09-08 ;
+  \item fournir des documents opposables (reçus PDF, exports CSV/PDF) sans dépendance à un
+        service payant.
+\end{enumerate}
+
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+
+Ce chapitre a montré pourquoi MadrassaSolidarité est nécessaire : les canaux informels ne
+garantissent ni la validation des structures, ni le contrôle des quantités, ni la preuve de
+la réception. La plateforme y répond par un référentiel de besoins structurés, un cycle de
+vie contrôlé et un journal des opérations. Le chapitre suivant précise les utilisateurs du
+système, les fonctionnalités attendues et les critères de qualité à respecter.
+
+% =====================================================================
+\chapter{Étude de projet}
+% =====================================================================
+
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+
+Avant de concevoir l'application, il est nécessaire de comprendre qui l'utilise et ce
+qu'elle doit permettre de faire. Ce chapitre présente les différents profils d'utilisateurs,
+les fonctionnalités attendues, module par module, et les critères de qualité retenus.
+
+\section{Les utilisateurs du système}
+
+La plateforme accueille quatre profils. Un \textbf{visiteur} non authentifié peut créer un
+compte ou se connecter ; une fois connecté, il agit sous l'un des trois rôles métier :
+donateur, structure bénéficiaire ou administrateur. Chaque rôle dispose d'un espace adapté à
+ses responsabilités.
+
+\begin{itemize}[leftmargin=1.2em,itemsep=3pt]
+  \item \textbf{Visiteur} : personne non authentifiée. Il peut créer un compte donateur,
+        un compte établissement ou association, se connecter et installer l'application
+        installable (PWA). Il n'accède à aucune donnée métier.
+  \item \textbf{Donateur} : particulier ou entreprise qui propose du matériel. Il crée et
+        gère son profil, publie une proposition de don en précisant le matériel, la
+        catégorie, la quantité et les caractéristiques, l'associe facultativement à un
+        besoin existant, consulte le statut de ses propositions, suit l'évolution et la
+        destination de ses contributions et consulte son historique et ses reçus. Il ne
+        coordonne pas la collecte et ne déclenche pas la distribution.
+  \item \textbf{Structure bénéficiaire} : établissement scolaire ou association. Son compte
+        est créé en attente : il ne peut publier aucune demande avant validation par un
+        administrateur. Elle crée et gère son profil, publie ses besoins, modifie ses
+        demandes dans la limite des engagements déjà pris, consulte et filtre les besoins,
+        accepte tout ou partie d'une proposition, refuse une proposition (fonctionnalité
+        F3.7 proposée), consulte les dons qui lui sont affectés, confirme la réception du
+        matériel et consulte son historique et ses statistiques.
+  \item \textbf{Administrateur} : responsable de la plateforme. Il valide ou refuse les
+        comptes structures, gère les rôles et les autorisations, supervise les utilisateurs,
+        les demandes et les dons, coordonne l'organisation des collectes, coordonne et suit
+        la distribution des dons, réalise les affectations quantitatives entre dons et
+        besoins, supervise les opérations, consulte et contrôle le journal des opérations,
+        produit les rapports et les statistiques globales et gère l'optimisation des
+        affectations. Sa responsabilité est une coordination numérique : le cahier des
+        charges ne lui attribue pas le transport physique du matériel.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Répartition des responsabilités entre les acteurs}
+\label{tab:roles}
+\begin{tabularx}{\textwidth}{@{}L{3.0cm}Y@{}}
+\toprule
+\textbf{Acteur} & \textbf{Responsabilités principales dans la plateforme} \\
+\midrule
+Donateur & Créer et gérer son profil ; publier une proposition de don ; l'associer
+facultativement à un besoin ; consulter le statut, l'historique et les reçus ; suivre la
+destination de ses contributions. \\
+Structure bénéficiaire & Créer et gérer son profil ; publier et modifier ses besoins ;
+consulter et filtrer les besoins ; accepter tout ou partie d'une proposition ; refuser une
+proposition (F3.7, à valider) ; consulter les dons affectés ; confirmer la réception ;
+consulter son historique et ses statistiques. \\
+Administrateur & Valider ou refuser les comptes structures ; gérer rôles et autorisations ;
+superviser utilisateurs, demandes et dons ; coordonner la collecte et la distribution ;
+réaliser les affectations quantitatives ; optimiser les affectations ; contrôler le journal ;
+produire rapports et statistiques globales. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Une évolution est identifiée mais non retenue dans le périmètre actuel : l'introduction
+d'un acteur \og Responsable logistique\fg{} distinct, chargé du transport physique et de la
+planification des créneaux. Elle ne serait ajoutée qu'après validation de l'encadrante, avec
+des droits et un périmètre de données propres.
+
+\section{Ce que l'application doit permettre de faire}
+
+Les exigences fonctionnelles sont numérotées par module et qualifiées selon la méthode
+MoSCoW : \textsc{must} (indispensable), \textsc{should} (important) et \textsc{could}
+(souhaitable).
+
+\subsection{Gestion des comptes et des accès}
+
+L'inscription est ouverte aux donateurs, aux établissements et aux associations, avec
+contrôle des champs et unicité de l'adresse e-mail. L'authentification repose sur une
+adresse e-mail et un mot de passe, avec une session persistante de sept jours. Chaque
+utilisateur gère son profil : nom, organisation, téléphone, région et ville. Les rôles et
+autorisations sont fixés à l'inscription et contrôlés côté serveur ; l'administrateur
+consulte les comptes, leur rôle et leur statut, et peut valider ou refuser un compte
+structure. La décision déclenche une notification interne. Les exigences correspondantes
+sont F1.1 à F1.6.
+
+\subsection{Gestion des besoins}
+
+Une structure validée publie une demande avec intitulé, description, catégorie de matériel,
+quantité, région et ville. Elle peut modifier sa demande dans la limite des engagements déjà
+pris ; toute quantité nulle, négative ou inférieure aux engagements est refusée. La
+consultation et le filtrage portent sur la recherche, la région, la catégorie et le statut.
+Le statut d'une demande est \emph{ouverte}, \emph{satisfaite} ou \emph{clôturée} ; le passage
+à \emph{satisfaite} est automatique lorsque les engagements couvrent le besoin. Les
+exigences correspondantes sont F2.1 à F2.5.
+
+\subsection{Gestion des propositions de dons}
+
+Le donateur publie une proposition de don avec le matériel, la catégorie, la quantité et les
+caractéristiques, et peut l'associer facultativement à un besoin existant. La structure
+propriétaire du besoin accepte tout ou partie de la proposition, sans dépasser le reste à
+couvrir, ou la refuse. Le cycle de vie comporte les statuts \emph{proposé}, \emph{accepté},
+\emph{en cours de collecte} et \emph{distribué} ; la réception est confirmée par affectation.
+Aucune étape ne peut être sautée ni rejouée. Les responsabilités sont strictement réparties :
+acceptation et refus à la structure propriétaire, retrait au donateur avant acceptation
+(F3.7, proposition facultative), collecte et distribution à l'administrateur, réception à la
+structure destinataire. Les exigences correspondantes sont F3.1 à F3.7.
+
+\subsection{Affectations, collecte et distribution}
+
+L'administrateur coordonne et enregistre l'organisation de la collecte (lieu et
+commentaire), puis enregistre et suit l'étape de distribution. Il réalise les affectations
+quantitatives entre dons et besoins après prévisualisation et contrôle des quantités
+restantes : un même don peut être réparti entre plusieurs besoins et un besoin peut recevoir
+plusieurs dons. Chaque affectation conserve la quantité affectée, la quantité reçue, la date
+de confirmation et une note éventuelle. La structure bénéficiaire destinataire confirme la
+réception une seule fois par affectation ; la confirmation est horodatée côté serveur.
+L'historique des opérations est conservé dans un journal en ajout seul avec acteur, type,
+lieu, note et date, et consultable selon un périmètre cloisonné. Les exigences
+correspondantes sont F4.1 à F4.5.
+
+\subsection{Tableaux de bord et statistiques}
+
+Les indicateurs portent sur les demandes en attente, satisfaites et clôturées, les volumes
+demandés, promis et réceptionnés, la répartition des dons par catégorie, les statistiques
+par région et par structure et l'historique des contributions récentes. Le périmètre des
+indicateurs dépend du rôle connecté : le donateur suit ses propositions, la structure ses
+besoins et les dons affectés, l'administrateur consulte les agrégats globaux. Les exigences
+correspondantes sont F5.1 à F5.6.
+
+\subsection{Fonctionnalités complémentaires}
+
+Six fonctionnalités facultatives complètent le socle : la cartographie interactive des
+besoins par région, filtrable par catégorie ; la recommandation de dons selon le besoin et
+la proximité géographique ; les notifications automatiques à chaque étape du cycle de vie ;
+la génération de reçus PDF et de rapports CSV ou PDF ; l'application mobile installable
+(PWA) avec coquille hors ligne ; et l'optimisation de l'affectation des dons selon les
+quantités et les priorités. L'historique exportable avec filtres par type d'opération est
+une exigence importante (\textsc{should}). Les exigences correspondantes sont F6.1 à F6.7.
+
+\subsection{Journalisation et preuve}
+
+Chaque transition du cycle de vie et chaque décision d'administration écrit une entrée dans
+le journal des opérations, en ajout seul. L'entrée comporte l'acteur, le type d'opération,
+le lieu, la note et la date serveur. Ce journal alimente l'historique, les reçus et les
+statistiques ; il n'est jamais modifiable ni supprimable par l'application.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Synthèse des modules et de leurs exigences}
+\label{tab:modules}
+\begin{tabularx}{\textwidth}{@{}L{4.6cm}L{2.4cm}Y@{}}
+\toprule
+\textbf{Module} & \textbf{Exigences} & \textbf{Objet} \\
+\midrule
+1 --- Utilisateurs & F1.1 -- F1.6 & Comptes, sessions, profils, rôles et autorisations, validation des structures, notification. \\
+2 --- Besoins & F2.1 -- F2.5 & Publication, modification, consultation, filtrage, statuts, contrôle des quantités. \\
+3 --- Dons & F3.1 -- F3.7 & Proposition, association facultative, quantités, cycle de vie, transitions réservées, refus et retrait proposés. \\
+4 --- Collecte et distribution & F4.1 -- F4.5 & Coordination de la collecte, affectations quantitatives, réception par affectation, journal et historique. \\
+5 --- Tableaux de bord & F5.1 -- F5.6 & Indicateurs, volumes, catégories, régions et structures, contributions récentes, périmètre par rôle. \\
+6 --- Compléments & F6.1 -- F6.7 & Carte, recommandation, notifications, reçus et rapports, PWA, optimisation, export de l'historique. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Les critères de qualité à respecter}
+
+\begin{itemize}[leftmargin=1.2em,itemsep=3pt]
+  \item \textbf{Sécurité} : mots de passe non réversibles, sessions serveur protégées,
+        protection contre les requêtes forgées, requêtes SQL préparées et contrôle du rôle
+        et de la propriété sur chaque route.
+  \item \textbf{Performance} : réponse p95 inférieure à 300~ms sur 10\,000 besoins et
+        50\,000 dons ; index sur les filtres.
+  \item \textbf{Fiabilité} : transactions et contraintes déclaratives ; une quantité
+        impossible ou un dépassement de plafond est refusé par la base et par le serveur.
+  \item \textbf{Traçabilité} : chaque transition laisse une trace horodatée côté serveur,
+        identifiée par acteur, type, lieu et note.
+  \item \textbf{Simplicité d'usage} : une action principale par écran, libellés métier,
+        aucune saisie d'identifiant technique, fonctionnement de 360~px à 1920~px.
+  \item \textbf{Accessibilité} : navigation clavier complète, focus visible, contrastes
+        conformes, alternatives textuelles.
+  \item \textbf{Conformité} : minimisation des données, finalités déterminées, durées de
+        conservation et accès restreints par rôle, conformément à la loi 09-08.
+  \item \textbf{Éco-conception et portabilité} : pages légères, aucune dépendance à un
+        service payant, exécution en local et sur un serveur Linux avec une seule commande.
+\end{itemize}
+
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+
+Cette étude a identifié les utilisateurs, leurs responsabilités respectives et les
+fonctionnalités attendues, ainsi que les critères de qualité qui guideront la conception.
+Le chapitre suivant présente la modélisation UML qui formalise ces éléments : cas
+d'utilisation, classes, séquence et cycle de vie.
+
+% =====================================================================
+\chapter{Analyse et conception}
+% =====================================================================
+
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+
+Ce chapitre représente le fonctionnement de l'application sous forme de diagrammes UML :
+qui peut faire quoi, comment les informations sont organisées, et dans quel ordre se
+déroulent les opérations principales. Les diagrammes sont rédigés en PlantUML, à partir des
+sources conservées dans \texttt{docs/03-uml/}.
+
+\section{Outils de modélisation utilisés}
+
+\textbf{UML} (\emph{Unified Modeling Language}, version 2.5) est le langage de modélisation
+retenu. Il sert à formaliser les besoins fonctionnels à travers les cas d'utilisation, la
+structure des entités et de leurs liens à travers le diagramme de classes, le comportement
+dynamique à travers un diagramme de séquence, et le cycle de vie d'un don à travers un
+diagramme d'états.
+
+\textbf{PlantUML} produit ces diagrammes à partir d'une description textuelle. Ce choix
+facilite la modification et la revue : les sources sont versionnées avec le code et
+recompilées lorsque les règles métier évoluent. Les diagrammes sont exportés en PNG dans
+\texttt{docs/03-uml/png/} ; un fichier par source, avec le même nom.
+
+\section{Diagrammes de cas d'utilisation}
+
+Les cas d'utilisation sont regroupés en six diagrammes correspondant aux domaines
+fonctionnels. Pour alléger la lecture, les trois rôles authentifiés --- donateur, structure
+bénéficiaire et administrateur --- héritent de l'acteur abstrait \emph{Utilisateur
+authentifié} ; le \emph{Visiteur} reste externe et n'accède qu'à la création de compte, à la
+connexion et à l'installation de la PWA. Les notes de chaque diagramme rappellent les
+exigences couvertes.
+
+\subsection{Comptes et accès}
+
+\ucfig{03-uml/png/use_case_01_comptes_et_acces.png}{Cas d'utilisation --- comptes et accès}{fig:uc01}
+
+La figure~\ref{fig:uc01} regroupe la création de compte donateur ou structure, la connexion,
+l'installation de la PWA, la gestion du profil, la déconnexion et les actions
+d'administration : consulter les comptes et leurs statuts, gérer les rôles et autorisations,
+valider ou refuser un compte structure. Chaque décision déclenche une notification interne.
+La déconnexion révoque la session côté serveur.
+
+\subsection{Gestion des besoins}
+
+\ucfig{03-uml/png/use_case_02_gestion_des_besoins.png}{Cas d'utilisation --- gestion des besoins}{fig:uc02}
+
+La figure~\ref{fig:uc02} montre que tout utilisateur authentifié peut consulter et filtrer
+les besoins, tandis que la structure bénéficiaire publie une demande, modifie sa propre
+demande et met à jour son statut. Le plafonnement par les engagements déjà pris et le
+passage automatique à \emph{satisfaite} sont rappelés dans la note.
+
+\subsection{Gestion des dons}
+
+\ucfig{03-uml/png/use_case_03_gestion_des_dons.png}{Cas d'utilisation --- gestion des dons}{fig:uc03}
+
+La figure~\ref{fig:uc03} distingue les actions du donateur --- publier une proposition,
+l'associer facultativement à un besoin, la retirer avant acceptation, consulter le statut
+d'un don --- et celles de la structure bénéficiaire : accepter tout ou partie d'une
+proposition ou la refuser. Le refus de la structure et le retrait par le donateur avant
+acceptation constituent la fonctionnalité F3.7, proposée à titre facultatif et soumise à
+validation.
+
+\subsection{Collecte, distribution et traçabilité}
+
+\ucfig{03-uml/png/use_case_04_collecte_distribution_tracabilite.png}{Cas d'utilisation --- collecte, distribution et traçabilité}{fig:uc04}
+
+La figure~\ref{fig:uc04} attribue à l'administrateur l'affectation des dons aux besoins et
+aux structures, l'optimisation du plan d'affectation, la coordination de la collecte et
+l'enregistrement et le suivi des étapes de collecte et de distribution. La structure
+bénéficiaire confirme la réception du matériel. Le donateur ne participe pas à ces
+opérations numériques : il propose le matériel et consulte son suivi. La note du diagramme
+précise que la coordination enregistrée dans la plateforme ne désigne pas le transport
+physique.
+
+\subsection{Tableaux de bord et statistiques}
+
+\ucfig{03-uml/png/use_case_05_tableaux_de_bord_et_statistiques.png}{Cas d'utilisation --- tableaux de bord et statistiques}{fig:uc05}
+
+La figure~\ref{fig:uc05} présente le tableau de bord adapté au rôle, le suivi des demandes
+par statut, les volumes demandés, promis et réceptionnés, les dons par catégorie, les
+contributions récentes, la carte interactive, les recommandations pour le donateur, les
+statistiques de la structure et les statistiques globales de l'administrateur. Le périmètre
+de chaque indicateur est contrôlé côté serveur.
+
+\subsection{Historique, notifications et documents}
+
+\ucfig{03-uml/png/use_case_06_historique_notifications_documents.png}{Cas d'utilisation --- historique, notifications et documents}{fig:uc06}
+
+La figure~\ref{fig:uc06} couvre la consultation et le filtrage de l'historique, les
+notifications internes, l'export de l'historique, le reçu PDF demandé par le donateur et les
+rapports exportés par l'administrateur. Le journal est en ajout seul ; l'historique est
+cloisonné selon le périmètre de l'utilisateur.
+
+\section{Diagramme de classes}
+
+Le diagramme de classes décrit l'organisation de l'information : les entités, leurs
+attributs, leurs opérations et leurs relations. Il est organisé en trois paquets : comptes
+et accès, gestion des besoins, dons et affectations, et traçabilité, statistiques et
+documents.
+
+\begin{sidewaysfigure}
+\centering
+\includegraphics[width=0.95\textheight,height=0.92\textwidth,keepaspectratio]{03-uml/png/diagramme_de_classes.png}
+\caption{Diagramme de classes de MadrassaSolidarité}\label{fig:classes}
+\end{sidewaysfigure}
+
+\subsection{Les utilisateurs et les sessions}
+
+La classe abstraite \texttt{Utilisateur} porte l'identité, l'adresse e-mail, l'empreinte du
+mot de passe, le téléphone, l'organisme, la région et la ville, ainsi que les opérations
+communes : modifier son profil, changer ou vérifier son mot de passe, consulter et filtrer
+les besoins, consulter ses notifications, son historique et son tableau de bord. Trois
+classes en héritent : \texttt{Donateur} (avec son type, particulier ou entreprise),
+\texttt{StructureBeneficiaire} (avec son type, établissement ou association, et son statut
+de validation) et \texttt{Administrateur}. La classe \texttt{Session} conserve le jeton
+haché, les dates de création, d'expiration et de révocation.
+
+\subsection{Besoins, dons et affectations}
+
+La classe \texttt{Besoin} porte l'intitulé, la description, la catégorie, la quantité
+demandée, la région, la ville et le statut ; elle calcule la quantité engagée, la quantité
+réceptionnée, le reste à couvrir et le statut correspondant. La classe \texttt{Don} porte
+la description, la catégorie, la quantité proposée, la quantité acceptée et le statut ;
+elle expose les opérations d'acceptation, de refus, de retrait et de vérification des
+transitions.
+
+La classe \texttt{Affectation} matérialise le lien quantitatif entre un don et un besoin.
+Elle conserve la quantité affectée, la quantité reçue, la date de création, le commentaire,
+la date de confirmation de réception et la note de réception ; elle vérifie les plafonds et
+porte la confirmation de réception. Un don peut ainsi être réparti vers plusieurs besoins,
+et un besoin recevoir plusieurs dons. Le lien facultatif entre \texttt{Don} et
+\texttt{Besoin} exprime le besoin cible souhaité par le donateur (F3.2) ; il ne remplace pas
+l'affectation effective réalisée par l'administrateur.
+
+\subsection{États et énumérations}
+
+Les énumérations fixent les valeurs autorisées : \texttt{StatutCompte} (en attente, validé,
+refusé), \texttt{StatutBesoin} (ouverte, satisfaite, clôturée), \texttt{StatutDon} (proposé,
+accepté, en cours de collecte, distribué, refusé, retiré), \texttt{CategorieMateriel}
+(fournitures, livres, cartables, informatique, papeterie, autre), \texttt{TypeNotification}
+et \texttt{TypeOperation}. Les statuts \emph{refusé} et \emph{retiré} du don sont liés à la
+fonctionnalité facultative F3.7. Les transitions contrôlées passent par des méthodes
+métier ; les identifiants et les dates serveur n'ont pas de setter.
+
+\subsection{Les traces d'activité}
+
+La classe \texttt{EntreeJournal} représente une ligne du journal métier : identifiant, type
+d'opération, cible, lieu, note et horodatage serveur. Elle est en ajout seul : aucune
+méthode de modification ni de suppression n'existe. La classe \texttt{Notification} porte
+le type, le message et la date de création. Les services \texttt{ServiceNotifications} et
+\texttt{ServiceDocuments} produisent les notifications et les documents (reçu PDF, exports
+CSV et PDF) ; \texttt{ServiceAuthentification} gère l'inscription, l'authentification et la
+vérification des sessions ; \texttt{ServiceStatistiques} construit les tableaux de bord,
+les volumes, les statistiques régionales, la carte et les recommandations.
+
+\subsection{Les liens entre ces éléments}
+
+\begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+  \item un utilisateur possède 0 à n sessions, reçoit 0 à n notifications et est l'auteur de
+        0 à n entrées de journal ;
+  \item un donateur propose 0 à n dons ; une structure bénéficiaire publie 0 à n besoins ;
+  \item un don peut viser 0 à 1 besoin souhaité (lien facultatif F3.2) ;
+  \item un don est réparti en 0 à n affectations ; un besoin reçoit 0 à n affectations ;
+  \item un administrateur réalise 0 à n affectations ;
+  \item les services dépendent des classes métier (\texttt{Utilisateur}, \texttt{Don},
+        \texttt{Besoin}, \texttt{Affectation}, \texttt{EntreeJournal}) sans leur appartenir.
+\end{itemize}
+
+\section{Diagrammes de séquence}
+
+\subsection*{Scénario nominal : de la proposition à la réception}
+
+La figure~\ref{fig:sequence} présente le scénario de bout en bout. Quatre acteurs y
+interviennent : le donateur, la structure bénéficiaire, l'administrateur et la plateforme
+avec sa base de données.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{03-uml/png/Sequence-don.png}
+\caption{Scénario de séquence : de la proposition à la réception d'un don}\label{fig:sequence}
+\end{figure}
+
+Le déroulement est le suivant :
+
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item le donateur propose un don pour un besoin ; la plateforme enregistre le don et
+        signale la proposition à la structure ;
+  \item la structure accepte tout ou partie du don ; la plateforme change l'état du don et
+        informe le donateur ;
+  \item l'administrateur coordonne et enregistre la collecte ; la plateforme enregistre
+        l'étape et signale l'avancement au donateur ;
+  \item l'administrateur enregistre la distribution ; la plateforme conserve l'étape ;
+  \item la structure destinataire confirme la réception ; la plateforme met à jour le besoin
+        et confirme la réception au donateur.
+\end{enumerate}
+
+\subsection*{Variantes}
+
+Trois variantes sont prises en charge par les règles métier. Le \textbf{refus} d'une
+proposition par la structure et le \textbf{retrait} par le donateur avant acceptation
+correspondent à la fonctionnalité F3.7 proposée. Le \textbf{dépassement de quantité} est
+refusé à l'acceptation comme à l'affectation : le serveur verrouille le besoin, recalcule le
+reste à couvrir et renvoie une erreur explicite. La \textbf{confirmation de réception} est
+unique par affectation : lorsqu'un don est réparti entre plusieurs structures, chaque
+structure confirme la part qui la concerne, ce qui permet de calculer exactement le volume
+réceptionné.
+
+\section{Cycle de vie d'un don}
+
+La figure~\ref{fig:cycle} représente le cycle de vie d'un don et l'acteur autorisé pour
+chaque transition. La collecte et la distribution sont enregistrées par l'administrateur ;
+la réception est confirmée par la structure bénéficiaire destinataire. Les transitions
+F3.7 (refus et retrait) sont indiquées en pointillés car elles restent soumises à
+validation.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small, node distance=10mm,
+  st/.style={draw=primary!70, fill=white, rounded corners=2pt, minimum width=5.6cm,
+             minimum height=0.9cm, align=center, inner sep=4pt},
+  ar/.style={-{Latex[length=2mm,width=1.6mm]}, draw=primary!75, line width=0.8pt},
+  va/.style={-{Latex[length=2mm,width=1.6mm]}, draw=rulegray, dashed, line width=0.7pt},
+  lbl/.style={font=\scriptsize, text=primary!85}
+]
+\node[st, fill=primary!10] (p) {Proposé};
+\node[st, below=of p] (a) {Accepté};
+\node[st, below=of a] (c) {En cours de collecte};
+\node[st, below=of c] (d) {Distribué};
+\node[st, below=of d, fill=positive!10] (r) {Réception confirmée (par affectation)};
+\node[st, right=28mm of p, text width=4.2cm] (ref) {Refusé};
+\node[st, above=of ref, text width=4.2cm] (ret) {Retiré};
+\draw[ar] (p) -- node[lbl, right=4pt] {accepter (structure bénéficiaire)} (a);
+\draw[ar] (a) -- node[lbl, right=4pt] {collecter (administrateur)} (c);
+\draw[ar] (c) -- node[lbl, right=4pt] {distribuer (administrateur)} (d);
+\draw[ar] (d) -- node[lbl, right=4pt] {confirmer (structure destinataire)} (r);
+\draw[va] (p) -- node[lbl, above=2pt, sloped, font=\tiny] {refuser (structure), F3.7} (ref);
+\draw[va] (p) -- node[lbl, above=2pt, sloped, font=\tiny] {retirer (donateur), F3.7} (ret);
+\end{tikzpicture}
+\caption{Cycle de vie d'un don et acteurs autorisés}\label{fig:cycle}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Transitions du don et contrôles applicables}
+\label{tab:transitions}
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}L{3.5cm}Y@{}}
+\toprule
+\textbf{Transition} & \textbf{Acteur autorisé} & \textbf{Condition} \\
+\midrule
+Proposé $\rightarrow$ accepté & Structure propriétaire du besoin & Quantité positive et
+inférieure ou égale au reste à couvrir ; verrouillage du besoin. \\
+Proposé $\rightarrow$ refusé / retiré & Structure / donateur propriétaire (F3.7) &
+Proposition encore non acceptée ; motif facultatif. \\
+Accepté $\rightarrow$ en cours de collecte & Administrateur & Don accepté ; lieu et
+commentaire de collecte. \\
+En cours de collecte $\rightarrow$ distribué & Administrateur & Étape de collecte
+enregistrée. \\
+Distribué $\rightarrow$ réception confirmée & Structure destinataire & Une seule
+confirmation par affectation ; horodatage serveur ; quantité reçue. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+
+La modélisation UML fixe les responsabilités de chaque acteur et la structure des données :
+le donateur propose et suit, la structure accepte et confirme la réception, l'administrateur
+coordonne, affecte et supervise. Le chapitre suivant décrit la réalisation technique de la
+plateforme : technologies, modèle physique, sécurité, tests et interfaces.
+
+% =====================================================================
+\chapter{Réalisation}
+% =====================================================================
+
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+
+Ce chapitre présente la mise en œuvre de la plateforme : les technologies retenues et leur
+justification, la base de données, les mécanismes de sécurité, les exports de documents, la
+démarche de test et les interfaces de l'application.
+
+\section{Les technologies utilisées}
+
+\subsection{Framework et outils backend}
+
+\begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+  \item \textbf{Node.js 22 LTS} exécute un seul processus qui sert l'API et les fichiers de
+        l'interface. Il fournit aussi le lanceur de tests \texttt{node:test} et exécute le
+        TypeScript en développement par \texttt{tsx}.
+  \item \textbf{TypeScript 5} est le langage unique du client et du serveur. Le mode strict
+        et la vérification \texttt{tsc --noEmit} détectent les erreurs de champ avant
+        l'exécution ; le client et le serveur partagent les mêmes types.
+  \item \textbf{Hono 4}, branché sur Node par \texttt{@hono/node-server}, fournit le routeur
+        HTTP, les intergiciels de session, d'origine et de type de contenu, et le service
+        des fichiers statiques. L'application n'utilise ni framework lourd ni serveur
+        d'application séparé.
+\end{itemize}
+
+\subsection{Framework et outils frontend}
+
+L'interface est une application \textbf{React 19} compilée par \textbf{Vite 6} en un
+fichier JavaScript et un fichier CSS minifiés. Elle s'appuie sur quatre bibliothèques
+complémentaires : \textbf{Radix UI Dialog} pour des fenêtres accessibles (piège de focus,
+fermeture par Échap), \textbf{Recharts} pour les graphiques, \textbf{Leaflet} pour la carte
+OpenStreetMap sans clé d'API, et \textbf{lucide-react} pour les icônes. La typographie
+(Fraunces et Inter) est installée et servie par le build, sans dépendance réseau au
+chargement. La charte visuelle \og registre\fg{} (papier chaud, encre verte, filets fins,
+safran pour l'action) est décrite dans \texttt{docs/04-maquettes.md}.
+
+\subsection{Base de données et stockage}
+
+\textbf{PostgreSQL 16} est la seule source de vérité. Le serveur accède à la base par le
+pilote \texttt{pg} avec des requêtes préparées et un pool de connexions. Les contraintes
+déclaratives, les index et les transactions garantissent la cohérence : plafonnement des
+quantités, acceptation simultanée, affectation et réception.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Tables de la base et rôle}
+\label{tab:tables}
+\begin{tabularx}{\textwidth}{@{}L{3.0cm}Y@{}}
+\toprule
+\textbf{Table} & \textbf{Rôle} \\
+\midrule
+\texttt{users} & Comptes donateurs, structures et administrateurs : rôle, organisme,
+statut de validation, coordonnées, empreinte du mot de passe. \\
+\texttt{sessions} & Jetons de session hachés, expiration à sept jours, révocation. \\
+\texttt{needs} & Besoins publiés par les structures : catégorie, quantité, région, ville,
+statut. \\
+\texttt{donations} & Propositions de dons : donateur, matériel, catégorie, quantité,
+statut, note. \\
+\texttt{affectations} & Lien quantitatif entre un don et un besoin, administrateur
+responsable, quantité affectée, quantité reçue, date et note de réception. \\
+\texttt{operations} & Journal en ajout seul : acteur, type, lieu, note et date serveur. \\
+\texttt{notifications} & Notifications internes par destinataire, avec état de lecture. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Les catégories de matériel et les régions sont des référentiels fermés partagés par le
+client et le serveur. Les quantités engagées et reçues sont calculées par agrégation
+(sous-requêtes et affectations) plutôt que dupliquées, ce qui empêche toute
+désynchronisation. La table \texttt{affectations} est la septième table : elle est
+indispensable pour représenter le lien plusieurs-à-plusieurs quantifié et la réception par
+destination.
+
+\subsection{Sécurité et gestion des rôles}
+
+\begin{itemize}[leftmargin=1.2em,itemsep=2pt]
+  \item mots de passe hachés avec \textbf{argon2id} (\texttt{@node-rs/argon2}), jamais
+        journalisés ni renvoyés par l'API ;
+  \item sessions serveur : jeton aléatoire de 64 caractères, cookie \texttt{HttpOnly},
+        \texttt{SameSite=Lax}, \texttt{Secure} en production, expiration de sept jours,
+        révocation à la déconnexion ;
+  \item protection CSRF sur toute mutation : en-tête \texttt{Origin} égal à l'hôte et
+        \texttt{Content-Type: application/json}, sinon réponse 403 ou 415 ;
+  \item requêtes SQL préparées et paramétrées, sans concaténation de valeur ;
+  \item rôle, statut et propriété vérifiés côté serveur sur chaque route ; les périmètres
+        (\texttt{needScope}, \texttt{donationScope}, \texttt{operationScope}) s'appliquent aux
+        listes, aux statistiques, aux exports et aux reçus ;
+  \item journal métier en ajout seul, distinct du journal technique ; limitation des
+        tentatives de connexion ;
+  \item exports CSV protégés contre l'injection de formules ; contenus utilisateur échappés
+        dans les infobulles de la carte ; chemins de fichiers confinés à \texttt{public/}.
+\end{itemize}
+
+Ces mesures répondent aux principes de la loi marocaine 09-08 : finalité déterminée,
+minimisation des champs, durée de conservation limitée et accès restreint par rôle.
+
+\subsection{Export PDF}
+
+Les reçus et rapports sont produits côté serveur avec \textbf{pdf-lib}, en JavaScript, sans
+service externe ni binaire système. Un reçu PDF est généré pour un don réceptionné, avec
+contrôle du périmètre ; les rapports et synthèses sont exportés en CSV et en PDF. Les
+cellules CSV dangereuses sont neutralisées par préfixe.
+
+\subsection{Outils de test, qualité et développement}
+
+La qualité s'appuie sur \texttt{node:test} (65 tests automatisés, 0 échec, 387 assertions),
+la vérification TypeScript stricte (0 erreur), le build Vite, l'outil PlantUML pour les
+diagrammes, Git et GitHub pour le versionnement et Visual Studio Code pour le
+développement. Les tests couvrent les cinq modules obligatoires, les fonctionnalités
+complémentaires, les algorithmes (distance, score, plan d'affectation) et la sécurité. Une
+campagne de re-vérification a complété la suite : parcours HTTP sur une instance isolée,
+contrôles de schéma, parcours des vues par rôle et contrôles de sécurité. Le détail figure
+dans \texttt{docs/07-rapport-de-tests.md}.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Résultats des vérifications}
+\label{tab:tests}
+\begin{tabularx}{\textwidth}{@{}L{5.2cm}Y@{}}
+\toprule
+\textbf{Vérification} & \textbf{Résultat} \\
+\midrule
+Tests automatisés (\texttt{npm test}) & 65 tests réussis, 0 échec, 387 assertions \\
+Vérification des types (\texttt{npm run typecheck}) & 0 erreur \\
+Build du client (\texttt{npm run build}) & \texttt{main.js} 907~Ko, \texttt{main.css} 47,4~Ko \\
+Parcours HTTP complet sur instance isolée & 61 contrôles, 0 échec \\
+Schéma et intégrité de la base & 21 contrôles, 0 échec \\
+Parcours des vues par rôle (admin, structure, donateur) et mobile 390~px & aucune erreur \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Les interfaces de l'application}
+
+L'interface reprend l'identité visuelle \og registre\fg{} décrite dans les maquettes : une
+barre latérale de navigation, une barre supérieure (contexte, titre de page, cloche de
+notifications) et une zone de contenu. Les actions visibles dépendent du rôle et du statut
+du compte ; le serveur refuse toute action non autorisée même si elle est envoyée
+directement. Les écrans sont regroupés en vues distinctes selon le rôle.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  b/.style={draw=primary!60, fill=white, align=center},
+  lbl/.style={font=\scriptsize\bfseries, text=primary!85}
+]
+\draw[draw=primary!60, fill=lightrow, rounded corners=2pt] (0,0) rectangle (15.5,7.6);
+\draw[draw=primary!60, fill=primary!15] (0,0) rectangle (3.4,7.6);
+\node[lbl] at (1.7,7.1) {Barre latérale};
+\node[align=center] at (1.7,5.6) {Monogramme\\Navigation par rôle\\Profil\\Déconnexion};
+\draw[draw=primary!60, fill=white] (3.4,6.4) rectangle (15.5,7.6);
+\node[align=center] at (9.45,7.0) {Barre supérieure : contexte, titre de la page, cloche de notifications};
+\draw[draw=primary!60, fill=white] (3.4,0) rectangle (15.5,6.4);
+\node[align=center] at (9.45,3.2) {Zone de contenu de la vue courante\\[4pt]
+\textit{tableau de bord, besoins, carte, dons, collecte et distribution,}\\
+\textit{recommandations, historique, reçus et rapports, comptes, profil}};
+\end{tikzpicture}
+\caption{Organisation générale de l'interface}\label{fig:layout}
+\end{figure}
+
+\subsection{Connexion et inscription}
+
+L'écran de connexion présente deux onglets : \og Connexion\fg{} et \og Créer un compte\fg{}.
+L'inscription propose trois types de compte --- donateur, établissement, association --- ;
+les champs d'organisation et d'adresse n'apparaissent que pour les structures. Des comptes
+de démonstration sont proposés pour la recette. Les erreurs sont affichées en clair et les
+mots de passe ne sont jamais renvoyés.
+
+\subsection{Tableau de bord}
+
+Le tableau de bord affiche quatre indicateurs (demandes ouvertes, demandes satisfaites,
+unités demandées avec les unités promises, unités reçues), un graphique en barres des dons
+par catégorie, le flux des dernières opérations et un tableau des demandes et volumes
+basculable par région ou par structure. Pour l'administrateur, une ligne d'alerte signale
+les comptes en attente de validation.
+
+\subsection{Besoins et carte}
+
+La vue \emph{Besoins} propose une barre de filtres (recherche, région, catégorie, statut)
+puis une grille de cartes ; chaque carte affiche l'intitulé, la structure, la localisation,
+la quantité, un anneau de progression et les actions autorisées (\og Proposer un don\fg{},
+\og Modifier\fg{}, \og Clôturer\fg{}). La vue \emph{Carte} affiche un cercle par région
+proportionnel au volume demandé et coloré selon la couverture, un filtre par catégorie et
+une fiche régionale. Les tuiles OpenStreetMap ne servent qu'au fond de carte.
+
+\subsection{Dons et collecte-distribution}
+
+Les dons sont présentés en kanban à quatre colonnes : Proposé, Accepté, En collecte,
+Distribué. Chaque carte indique le matériel, la quantité, la catégorie, le donateur, la
+demande liée et les actions de l'étape autorisée. La vue \emph{Collecte et distribution}
+présente trois colonnes (à collecter, en collecte, à réceptionner) et une action unique par
+ligne. La confirmation de réception est réservée à la structure destinataire ; la collecte
+et la distribution sont enregistrées par l'administrateur.
+
+\subsection{Recommandations et notifications}
+
+La vue \emph{Recommandations} présente jusqu'à six suggestions pour le donateur : anneau de
+score, intitulé du besoin, structure, catégorie, reste à couvrir, distance, deux raisons
+explicites et un bouton de proposition. La cloche de notifications affiche le compteur des
+notifications non lues et permet de tout marquer comme lu.
+
+\subsection{Historique, reçus et rapports}
+
+La vue \emph{Historique} propose trois filtres --- Toutes, Dons, Livraisons --- et un journal
+vertical horodaté (icône par type, matériel, demande, date, acteur, lieu, note). La vue
+\emph{Reçus et rapports} offre trois lignes de téléchargement (liste des dons en CSV,
+synthèse CSV, synthèse PDF) et la génération d'un reçu PDF pour chaque don réceptionné.
+
+\subsection{Validation des comptes et profil}
+
+La vue d'administration présente les comptes structures en attente avec \og Valider\fg{} et
+\og Refuser\fg{}, la liste complète repliée des comptes et la carte \og Optimisation de
+l'affectation\fg{} : calcul du plan, affichage du plan (don, demande, unités, score,
+justification) puis application du plan, journalisée et notifiée. La vue \emph{Profil}
+permet de modifier nom, organisation, téléphone, région et ville, et rappelle le rôle,
+l'adresse e-mail et le statut du compte.
+
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+
+La plateforme réalisée couvre les cinq modules obligatoires et les fonctionnalités
+complémentaires du sujet, avec une architecture simple à exploiter, une sécurité vérifiée
+côté serveur et une traçabilité complète des opérations. Les interfaces suivent une charte
+unique et s'adaptent au rôle de l'utilisateur.
+
+% =====================================================================
+\chapter*{Conclusion générale}
+\addcontentsline{toc}{chapter}{Conclusion générale}
+% =====================================================================
+
+Ce projet a abouti à la conception et à la réalisation de MadrassaSolidarité, une
+plateforme numérique qui centralise les besoins en matériel scolaire, met en relation
+donateurs et structures bénéficiaires et conserve la trace de chaque don de sa proposition
+à sa réception.
+
+Le fonctionnement métier repose sur une répartition claire des responsabilités : le donateur
+propose le matériel et suit ses contributions ; la structure bénéficiaire publie ses besoins,
+accepte ou refuse une proposition et confirme la réception de chaque affectation qui lui est
+destinée ; l'administrateur valide les comptes, coordonne et enregistre les étapes de
+collecte et de distribution dans la plateforme, réalise les affectations quantitatives et
+supervise le journal des opérations. Le modèle de données distingue le rattachement
+facultatif souhaité par le donateur de l'affectation quantitative, ce qui permet de répartir
+un don entre plusieurs besoins et de recevoir plusieurs dons pour un même besoin. La
+réception est confirmée par affectation, avec quantité reçue et horodatage serveur.
+
+Sur le plan technique, la plateforme s'appuie sur Node.js 22, TypeScript 5, Hono 4,
+PostgreSQL 16, React 19, Vite 6, argon2id et pdf-lib. Les règles métier sont contrôlées côté
+serveur, les accès sont cloisonnés par périmètre et chaque transition est journalisée en
+ajout seul. Les 65 tests automatisés passent sans échec ; le typage strict ne relève aucune
+erreur.
+
+Le projet comporte des limites assumées : le transport physique du matériel n'est pas
+modélisé et relève de modalités hors plateforme ; les notifications restent internes, sans
+e-mail transactionnel ; il n'y a ni messagerie, ni pièce jointe, ni réinitialisation de mot
+de passe en libre-service ; la carte dépend des tuiles OpenStreetMap ; le prototype n'est
+pas hébergé publiquement.
+
+Plusieurs décisions restent à valider avec l'encadrante : la coordination logistique par
+l'administrateur, la confirmation de réception par affectation, la table
+\texttt{affectations} et la fonctionnalité facultative F3.7 (refus et retrait). Les
+perspectives sont, à court terme, le déploiement HTTPS et l'envoi d'e-mails ; à moyen terme,
+l'introduction éventuelle d'un responsable logistique distinct, les créneaux de collecte, le
+signalement d'anomalies à la réception et la déclaration de l'état du matériel ; à long
+terme, une API ouverte aux partenaires et une affectation optimisée par programmation
+linéaire.
+
+% =====================================================================
+\chapter*{Bibliographie}
+\addcontentsline{toc}{chapter}{Bibliographie}
+% =====================================================================
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+  \item Node.js --- documentation officielle, version 22 LTS : \url{https://nodejs.org/docs/latest-v22.x/api/}
+  \item TypeScript --- documentation officielle : \url{https://www.typescriptlang.org/docs/}
+  \item Hono --- documentation officielle : \url{https://hono.dev/}
+  \item PostgreSQL 16 --- documentation officielle : \url{https://www.postgresql.org/docs/16/}
+  \item React 19 --- documentation officielle : \url{https://react.dev/}
+  \item Vite 6 --- guide officiel : \url{https://vite.dev/guide/}
+  \item Radix UI --- composants accessibles : \url{https://www.radix-ui.com/}
+  \item Recharts --- bibliothèque de graphiques : \url{https://recharts.org/}
+  \item Leaflet --- bibliothèque cartographique : \url{https://leafletjs.com/}
+  \item OpenStreetMap --- données cartographiques : \url{https://www.openstreetmap.org/}
+  \item pdf-lib --- création de PDF en JavaScript : \url{https://pdf-lib.js.org/}
+  \item OWASP --- \emph{Top 10} et recommandations argon2id : \url{https://owasp.org/www-project-top-ten/}
+  \item CNDP --- loi 09-08 relative à la protection des données personnelles : \url{https://www.cndp.ma/}
+  \item PlantUML --- langage de diagrammes UML : \url{https://plantuml.com/fr/}
+  \item OMG --- spécification UML 2.5 : \url{https://www.omg.org/spec/UML/}
+  \item Git --- système de gestion de versions : \url{https://git-scm.com/doc}
+  \item GitHub --- hébergement du dépôt : \url{https://docs.github.com/}
+  \item Projet MadrassaSolidarité --- cahier des charges version 3.2, diagrammes UML,
+        maquettes, guide utilisateur, documentation technique, rapport de tests.
+\end{itemize}
+
+\end{document}

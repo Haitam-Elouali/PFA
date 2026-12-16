@@ -1,70 +1,72 @@
 @startuml UC01_ComptesEtAcces
-' MadrassaSolidarité — Cas d'utilisation 01
-' Source PlantUML éditable — basé sur le cahier des charges v3.1
+'MadrassaSolidarité — cas d'utilisation
+' Monochrome, acteurs à gauche, système et cas d'utilisation à droite.
+' Les acteurs spécialisés héritent de l'acteur abstrait Utilisateur authentifié.
 left to right direction
-skinparam backgroundColor #FFFFFF
+skinparam monochrome true
+skinparam backgroundColor white
 skinparam shadowing false
 skinparam linetype ortho
-skinparam nodesep 38
-skinparam ranksep 48
+skinparam roundcorner 0
+skinparam nodesep 65
+skinparam ranksep 75
 skinparam defaultFontName "DejaVu Sans"
 skinparam defaultFontSize 14
-skinparam ArrowColor #71869A
-skinparam ActorBorderColor #286A91
-skinparam ActorFontColor #15324B
-skinparam usecase {
-  BackgroundColor #F1F6FA
-  BorderColor #286A91
-  FontColor #15324B
-}
-skinparam rectangle {
-  BorderColor #286A91
-  FontColor #15324B
-  BackgroundColor #FCFDFE
-}
-skinparam note {
-  BackgroundColor #FFF8E5
-  BorderColor #D4BF7A
-}
-
+skinparam ArrowColor black
+skinparam ActorBorderColor black
+skinparam ActorFontColor black
+skinparam UsecaseBackgroundColor white
+skinparam UsecaseBorderColor black
+skinparam UsecaseFontColor black
+skinparam packageBackgroundColor white
+skinparam packageBorderColor black
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor black
+title 01 — Comptes et accès
 actor "Visiteur" as Visiteur
+actor "Utilisateur authentifié" as Utilisateur
 actor "Donateur" as Donateur
 actor "Structure bénéficiaire" as Structure
 actor "Administrateur" as Admin
-
+Visiteur -[hidden]down- Utilisateur
+Utilisateur -[hidden]down- Donateur
+Donateur -[hidden]down- Structure
+Structure -[hidden]down- Admin
+Donateur -up-|> Utilisateur
+Structure -up-|> Utilisateur
+Admin -up-|> Utilisateur
 rectangle "MadrassaSolidarité" {
-  usecase "Créer un compte\ndonateur" as UC_CreerDonateur
-  usecase "Créer un compte\nstructure" as UC_CreerStructure
-  usecase "Se connecter" as UC_Connexion
-  usecase "Gérer son profil" as UC_Profil
-  usecase "Consulter les comptes\net leurs statuts" as UC_Comptes
-  usecase "Gérer les rôles et\nautorisations" as UC_Roles
-  usecase "Valider un compte\nstructure" as UC_Valider
-  usecase "Refuser un compte\nstructure" as UC_Refuser
-  usecase "Notifier le demandeur\nde la décision" as UC_Notifier
+  usecase "Créer un compte donateur" as UC_creer_don
+  usecase "Créer un compte structure" as UC_creer_structure
+  usecase "Se connecter" as UC_connexion
+  usecase "Installer / ouvrir la PWA\n(coquille hors ligne)" as UC_pwa
+  usecase "Gérer son profil" as UC_profil
+  usecase "Se déconnecter" as UC_logout
+  usecase "Consulter les comptes et leurs statuts" as UC_comptes
+  usecase "Gérer les rôles et autorisations" as UC_roles
+  usecase "Valider un compte structure" as UC_valider
+  usecase "Refuser un compte structure" as UC_refuser
+  UC_creer_don -[hidden]down- UC_creer_structure
+  UC_creer_structure -[hidden]down- UC_connexion
+  UC_connexion -[hidden]down- UC_pwa
+  UC_pwa -[hidden]down- UC_profil
+  UC_profil -[hidden]down- UC_logout
+  UC_logout -[hidden]down- UC_comptes
+  UC_comptes -[hidden]down- UC_roles
+  UC_roles -[hidden]down- UC_valider
+  UC_valider -[hidden]down- UC_refuser
 }
-
-Visiteur -right-> UC_CreerDonateur
-Visiteur -right-> UC_CreerStructure
-Visiteur -right-> UC_Connexion
-Donateur -right-> UC_Profil
-Structure -right-> UC_Profil
-Admin -left-> UC_Comptes
-Admin -left-> UC_Roles
-Admin -left-> UC_Valider
-Admin -left-> UC_Refuser
-
-UC_Notifier ..> UC_Valider : <<extend>>
-UC_Notifier ..> UC_Refuser : <<extend>>
-
-note bottom of UC_CreerStructure
-  Le compte structure est créé en attente.
-  La publication des demandes est bloquée
-  jusqu'à la validation administrative.
-end note
-
-note bottom of UC_Notifier
-  Notification du demandeur après
-  la décision de validation ou de refus.
+Visiteur -right- UC_creer_don
+Visiteur -right- UC_creer_structure
+Visiteur -right- UC_connexion
+Visiteur -right- UC_pwa
+Utilisateur -right- UC_profil
+Utilisateur -right- UC_logout
+Admin -right- UC_comptes
+Admin -right- UC_roles
+Admin -right- UC_valider
+Admin -right- UC_refuser
+note bottom of UC_refuser
+F1.1 à F1.5. F1.6 : la décision de validation ou de refus déclenche une notification interne. F6.5 : la PWA conserve la coquille hors ligne ; les données et mutations nécessitent le réseau. La déconnexion révoque la session côté serveur.
 end note
 @enduml

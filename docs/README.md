@@ -10,7 +10,7 @@ code source de la plateforme.
 
 | # | Livrable | Fichier |
 | --- | --- | --- |
-| 1 | Cahier des charges fonctionnel et technique | [`01-cahier-des-charges.pdf`](./01-cahier-des-charges.pdf) — source [LaTeX](./01-cahier-des-charges.tex) |
+| 1 | Cahier des charges fonctionnel et technique (version 3.2) | [`01-cahier-des-charges.pdf`](./01-cahier-des-charges.pdf) — source [LaTeX](./01-cahier-des-charges.tex) |
 | 2 | Conception et architecture logicielle | [`02-conception-architecture.md`](./02-conception-architecture.md) |
 | 3 | Diagrammes UML et modèle de données (PlantUML) | [`03-uml/`](./03-uml/README.md) |
 | 4 | Maquettes et charte des interfaces | [`04-maquettes.md`](./04-maquettes.md) |
@@ -19,6 +19,7 @@ code source de la plateforme.
 | 7 | Rapport de tests | [`07-rapport-de-tests.md`](./07-rapport-de-tests.md) |
 | 8 | Rapport final et scénario de démonstration | [`08-rapport-final.md`](./08-rapport-final.md) |
 | 9 | Présentation de démonstration (plan de soutenance) | [`09-presentation.md`](./09-presentation.md) |
+| 10 | Rapport de projet de fin d'année | [`10-rapport-pfa.pdf`](./10-rapport-pfa.pdf) — source [LaTeX](./10-rapport-pfa.tex) |
 
 Livrables portés par le logiciel lui-même : code source documenté (voir le
 [`README.md`](../README.md) à la racine), plateforme fonctionnelle, base de données de
@@ -27,8 +28,9 @@ démonstration. La procédure de déploiement du prototype est décrite dans
 
 ## Rendre les diagrammes PlantUML
 
-Les sources sont dans `docs/03-uml/` (un fichier `.puml` par diagramme) et les images
-exportées dans `docs/03-uml/png/` (huit PNG). Trois façons de les afficher :
+Les sources sont dans `docs/03-uml/` (un fichier `.puml` par diagramme, issus du dossier
+`MadrassaSolidarite_Diagrammes_v7` pour les cas d'utilisation et le diagramme de classes) et
+les images exportées dans `docs/03-uml/png/` (huit PNG). Trois façons de les afficher :
 
 1. **VS Code** : installer l'extension « PlantUML » (`jebbs.plantuml`), puis
    `Alt + D` sur un fichier ouvert. L'extension peut fonctionner sans Java grâce au serveur

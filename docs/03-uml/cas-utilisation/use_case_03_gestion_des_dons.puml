@@ -1,84 +1,56 @@
 @startuml UC03_GestionDesDons
-' MadrassaSolidarité — Cas d'utilisation 03
-' Sources de dons et décisions de refus / retrait.
-' Refus et retrait = extension proposée F3.7, absente du cahier v3.1.
+'MadrassaSolidarité — cas d'utilisation
+' Monochrome, acteurs à gauche, système et cas d'utilisation à droite.
+' Les acteurs spécialisés héritent de l'acteur abstrait Utilisateur authentifié.
 left to right direction
-skinparam backgroundColor #FFFFFF
+skinparam monochrome true
+skinparam backgroundColor white
 skinparam shadowing false
 skinparam linetype ortho
-skinparam nodesep 42
-skinparam ranksep 52
+skinparam roundcorner 0
+skinparam nodesep 65
+skinparam ranksep 75
 skinparam defaultFontName "DejaVu Sans"
 skinparam defaultFontSize 14
-skinparam ArrowColor #71869A
-skinparam ActorBorderColor #39845A
-skinparam ActorFontColor #15324B
-skinparam usecase {
-  BackgroundColor #EDF5EF
-  BorderColor #39845A
-  FontColor #15324B
-}
-skinparam rectangle {
-  BorderColor #39845A
-  FontColor #15324B
-  BackgroundColor #FCFDFE
-}
-skinparam note {
-  BackgroundColor #FFF8E5
-  BorderColor #D4BF7A
-}
-
+skinparam ArrowColor black
+skinparam ActorBorderColor black
+skinparam ActorFontColor black
+skinparam UsecaseBackgroundColor white
+skinparam UsecaseBorderColor black
+skinparam UsecaseFontColor black
+skinparam packageBackgroundColor white
+skinparam packageBorderColor black
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor black
+title 03 — Gestion des dons
+actor "Utilisateur authentifié" as Utilisateur
 actor "Donateur" as Donateur
 actor "Structure bénéficiaire" as Structure
-
+Utilisateur -[hidden]down- Donateur
+Donateur -[hidden]down- Structure
+Donateur -up-|> Utilisateur
+Structure -up-|> Utilisateur
 rectangle "MadrassaSolidarité" {
-  usecase "Publier une proposition\nde don" as UC_Proposer
-  usecase "Associer un don à\nun besoin existant" as UC_Associer
-  usecase "Consulter le statut\nd'un don" as UC_Suivre
-  usecase "Retirer sa proposition\nde don" as UC_Retirer
-  usecase "Accepter tout ou partie\nd'un don" as UC_Accepter
-  usecase "Refuser une proposition\nde don" as UC_Refuser
-  usecase "Vérifier le reste\nà couvrir du besoin" as UC_Verifier
-  usecase "Tracer la décision\ndans le journal" as UC_Journal
+  usecase "Consulter le statut d’un don" as UC_suivre
+  usecase "Publier une proposition de don" as UC_proposer
+  usecase "Associer facultativement le don à un besoin" as UC_associer
+  usecase "Retirer sa proposition avant acceptation" as UC_retirer
+  usecase "Accepter tout ou partie d’une proposition" as UC_accepter
+  usecase "Refuser une proposition de don" as UC_refuser
+  UC_suivre -[hidden]down- UC_proposer
+  UC_proposer -[hidden]down- UC_associer
+  UC_associer -[hidden]down- UC_retirer
+  UC_retirer -[hidden]down- UC_accepter
+  UC_accepter -[hidden]down- UC_refuser
 }
-
-Donateur -right-> UC_Proposer
-Donateur -right-> UC_Associer
-Donateur -right-> UC_Suivre
-Donateur -right-> UC_Retirer
-Structure -left-> UC_Accepter
-Structure -left-> UC_Refuser
-
-UC_Associer ..> UC_Proposer : <<extend>>
-UC_Accepter ..> UC_Verifier : <<include>>
-UC_Accepter ..> UC_Journal : <<include>>
-UC_Refuser ..> UC_Journal : <<include>>
-UC_Retirer ..> UC_Journal : <<include>>
-
-note bottom of UC_Accepter
-  La structure accepte tout ou partie de la quantité proposée.
-  Une quantité supérieure au reste à couvrir est refusée.
-end note
-
-note bottom of UC_Retirer
-  Le donateur peut retirer sa proposition uniquement
-  tant qu'elle est au statut « proposé » et avant acceptation.
-end note
-
-note bottom of UC_Refuser
-  La structure peut refuser une proposition non encore acceptée.
-  Le motif est facultatif et conservé dans la trace de décision.
-end note
-
-note bottom of UC_Suivre
-  Cycle normal : proposé → accepté →
-  en cours de collecte → distribué.
-  Refus et retrait sont des issues terminales proposées.
-  Aucune transition ne peut être sautée ni rejouée.
-end note
-
-note right of UC_Journal
-  Le refus et le retrait sont tracés comme
-  toute transition du cycle de vie du don.
+Utilisateur -right- UC_suivre
+Donateur -right- UC_proposer
+Donateur -right- UC_associer
+Donateur -right- UC_retirer
+Structure -right- UC_accepter
+Structure -right- UC_refuser
+UC_associer ..> UC_proposer : <<extend>>
+note bottom of UC_refuser
+F3.1 à F3.6 : le donateur propose la quantité ; la structure propriétaire accepte tout ou partie, sans dépasser le reste à couvrir. Cycle : proposé → accepté → en cours de collecte → distribué ; aucune étape ne peut être sautée ou rejouée. F3.7 refus/retrait avant acceptation est une extension proposée à valider, non incluse dans la v3.1.
 end note
 @enduml

@@ -1,15 +1,15 @@
 @startuml UC06_HistoriqueNotificationsDocuments
 'MadrassaSolidarité — cas d'utilisation
-' Monochrome, acteurs à gauche, système et cas d'utilisation à droite.
+' Monochrome, acteurs à gauche, système et cas d'utilisation empilés à droite.
 ' Les acteurs spécialisés héritent de l'acteur abstrait Utilisateur authentifié.
 left to right direction
 skinparam monochrome true
 skinparam backgroundColor white
 skinparam shadowing false
-skinparam linetype ortho
+skinparam linetype polyline
 skinparam roundcorner 0
-skinparam nodesep 65
-skinparam ranksep 75
+skinparam nodesep 30
+skinparam ranksep 85
 skinparam defaultFontName "DejaVu Sans"
 skinparam defaultFontSize 14
 skinparam ArrowColor black
@@ -27,12 +27,9 @@ actor "Utilisateur authentifié" as Utilisateur
 actor "Donateur" as Donateur
 actor "Structure bénéficiaire" as Structure
 actor "Administrateur" as Admin
-Utilisateur -[hidden]down- Donateur
-Donateur -[hidden]down- Structure
-Structure -[hidden]down- Admin
-Donateur -up-|> Utilisateur
-Structure -up-|> Utilisateur
-Admin -up-|> Utilisateur
+Donateur --|> Utilisateur
+Structure --|> Utilisateur
+Admin --|> Utilisateur
 rectangle "MadrassaSolidarité" {
   usecase "Consulter l’historique des contributions et opérations" as UC_historique
   usecase "Filtrer l’historique par type d’opération et périmètre" as UC_filtrer
@@ -40,19 +37,18 @@ rectangle "MadrassaSolidarité" {
   usecase "Exporter l’historique (CSV / PDF)" as UC_export_historique
   usecase "Consulter / générer un reçu PDF" as UC_recu
   usecase "Exporter les rapports CSV / PDF" as UC_export
-  UC_historique -[hidden]down- UC_filtrer
-  UC_filtrer -[hidden]down- UC_notifications
-  UC_notifications -[hidden]down- UC_export_historique
-  UC_export_historique -[hidden]down- UC_recu
-  UC_recu -[hidden]down- UC_export
 }
-Utilisateur -right- UC_historique
-Utilisateur -right- UC_filtrer
-Utilisateur -right- UC_notifications
-Utilisateur -right- UC_export_historique
-Donateur -right- UC_recu
-Admin -right- UC_export
+Utilisateur --> UC_historique
+Utilisateur --> UC_filtrer
+Utilisateur --> UC_notifications
+Utilisateur --> UC_export_historique
+Donateur --> UC_recu
+Admin --> UC_export
 note bottom of UC_export
-F1.6 et F6.3 : notifications internes lors des décisions de compte et des transitions du don. F4.4 : chaque étape est journalisée en ajout seul avec acteur, type, lieu, note et date serveur. F4.5 : historique filtré et cloisonné par périmètre. F6.4 et F6.7 : reçus, rapports et historique exportables.
+F1.6 et F6.3 : notifications internes lors des décisions de compte et
+des transitions du don. F4.4 : chaque étape est journalisée en ajout
+seul avec acteur, type, lieu, note et date serveur. F4.5 : historique
+filtré et cloisonné par périmètre. F6.4 et F6.7 : reçus, rapports et
+historique exportables.
 end note
 @enduml

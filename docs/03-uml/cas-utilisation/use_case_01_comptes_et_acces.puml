@@ -1,15 +1,15 @@
 @startuml UC01_ComptesEtAcces
 'MadrassaSolidarité — cas d'utilisation
-' Monochrome, acteurs à gauche, système et cas d'utilisation à droite.
+' Monochrome, acteurs à gauche, système et cas d'utilisation empilés à droite.
 ' Les acteurs spécialisés héritent de l'acteur abstrait Utilisateur authentifié.
 left to right direction
 skinparam monochrome true
 skinparam backgroundColor white
 skinparam shadowing false
-skinparam linetype ortho
+skinparam linetype polyline
 skinparam roundcorner 0
-skinparam nodesep 65
-skinparam ranksep 75
+skinparam nodesep 30
+skinparam ranksep 85
 skinparam defaultFontName "DejaVu Sans"
 skinparam defaultFontSize 14
 skinparam ArrowColor black
@@ -28,13 +28,9 @@ actor "Utilisateur authentifié" as Utilisateur
 actor "Donateur" as Donateur
 actor "Structure bénéficiaire" as Structure
 actor "Administrateur" as Admin
-Visiteur -[hidden]down- Utilisateur
-Utilisateur -[hidden]down- Donateur
-Donateur -[hidden]down- Structure
-Structure -[hidden]down- Admin
-Donateur -up-|> Utilisateur
-Structure -up-|> Utilisateur
-Admin -up-|> Utilisateur
+Donateur --|> Utilisateur
+Structure --|> Utilisateur
+Admin --|> Utilisateur
 rectangle "MadrassaSolidarité" {
   usecase "Créer un compte donateur" as UC_creer_don
   usecase "Créer un compte structure" as UC_creer_structure
@@ -46,27 +42,21 @@ rectangle "MadrassaSolidarité" {
   usecase "Gérer les rôles et autorisations" as UC_roles
   usecase "Valider un compte structure" as UC_valider
   usecase "Refuser un compte structure" as UC_refuser
-  UC_creer_don -[hidden]down- UC_creer_structure
-  UC_creer_structure -[hidden]down- UC_connexion
-  UC_connexion -[hidden]down- UC_pwa
-  UC_pwa -[hidden]down- UC_profil
-  UC_profil -[hidden]down- UC_logout
-  UC_logout -[hidden]down- UC_comptes
-  UC_comptes -[hidden]down- UC_roles
-  UC_roles -[hidden]down- UC_valider
-  UC_valider -[hidden]down- UC_refuser
 }
-Visiteur -right- UC_creer_don
-Visiteur -right- UC_creer_structure
-Visiteur -right- UC_connexion
-Visiteur -right- UC_pwa
-Utilisateur -right- UC_profil
-Utilisateur -right- UC_logout
-Admin -right- UC_comptes
-Admin -right- UC_roles
-Admin -right- UC_valider
-Admin -right- UC_refuser
+Visiteur --> UC_creer_don
+Visiteur --> UC_creer_structure
+Visiteur --> UC_connexion
+Visiteur --> UC_pwa
+Utilisateur --> UC_profil
+Utilisateur --> UC_logout
+Admin --> UC_comptes
+Admin --> UC_roles
+Admin --> UC_valider
+Admin --> UC_refuser
 note bottom of UC_refuser
-F1.1 à F1.5. F1.6 : la décision de validation ou de refus déclenche une notification interne. F6.5 : la PWA conserve la coquille hors ligne ; les données et mutations nécessitent le réseau. La déconnexion révoque la session côté serveur.
+F1.1 à F1.5. F1.6 : la décision de validation ou de refus
+déclenche une notification interne. F6.5 : la PWA conserve
+la coquille hors ligne ; les données et mutations nécessitent
+le réseau. La déconnexion révoque la session côté serveur.
 end note
 @enduml

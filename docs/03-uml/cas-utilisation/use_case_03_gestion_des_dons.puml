@@ -1,15 +1,15 @@
 @startuml UC03_GestionDesDons
 'MadrassaSolidarité — cas d'utilisation
-' Monochrome, acteurs à gauche, système et cas d'utilisation à droite.
+' Monochrome, acteurs à gauche, système et cas d'utilisation empilés à droite.
 ' Les acteurs spécialisés héritent de l'acteur abstrait Utilisateur authentifié.
 left to right direction
 skinparam monochrome true
 skinparam backgroundColor white
 skinparam shadowing false
-skinparam linetype ortho
+skinparam linetype polyline
 skinparam roundcorner 0
-skinparam nodesep 65
-skinparam ranksep 75
+skinparam nodesep 30
+skinparam ranksep 85
 skinparam defaultFontName "DejaVu Sans"
 skinparam defaultFontSize 14
 skinparam ArrowColor black
@@ -26,10 +26,8 @@ title 03 — Gestion des dons
 actor "Utilisateur authentifié" as Utilisateur
 actor "Donateur" as Donateur
 actor "Structure bénéficiaire" as Structure
-Utilisateur -[hidden]down- Donateur
-Donateur -[hidden]down- Structure
-Donateur -up-|> Utilisateur
-Structure -up-|> Utilisateur
+Donateur --|> Utilisateur
+Structure --|> Utilisateur
 rectangle "MadrassaSolidarité" {
   usecase "Consulter le statut d’un don" as UC_suivre
   usecase "Publier une proposition de don" as UC_proposer
@@ -37,20 +35,20 @@ rectangle "MadrassaSolidarité" {
   usecase "Retirer sa proposition avant acceptation" as UC_retirer
   usecase "Accepter tout ou partie d’une proposition" as UC_accepter
   usecase "Refuser une proposition de don" as UC_refuser
-  UC_suivre -[hidden]down- UC_proposer
-  UC_proposer -[hidden]down- UC_associer
-  UC_associer -[hidden]down- UC_retirer
-  UC_retirer -[hidden]down- UC_accepter
-  UC_accepter -[hidden]down- UC_refuser
 }
-Utilisateur -right- UC_suivre
-Donateur -right- UC_proposer
-Donateur -right- UC_associer
-Donateur -right- UC_retirer
-Structure -right- UC_accepter
-Structure -right- UC_refuser
+Utilisateur --> UC_suivre
+Donateur --> UC_proposer
+Donateur --> UC_associer
+Donateur --> UC_retirer
+Structure --> UC_accepter
+Structure --> UC_refuser
 UC_associer ..> UC_proposer : <<extend>>
 note bottom of UC_refuser
-F3.1 à F3.6 : le donateur propose la quantité ; la structure propriétaire accepte tout ou partie, sans dépasser le reste à couvrir. Cycle : proposé → accepté → en cours de collecte → distribué ; aucune étape ne peut être sautée ou rejouée. F3.7 refus/retrait avant acceptation est une extension proposée à valider, non incluse dans la v3.1.
+F3.1 à F3.6 : le donateur propose la quantité ; la structure
+propriétaire accepte tout ou partie, sans dépasser le reste à couvrir.
+Cycle : proposé → accepté → en cours de collecte → distribué ;
+aucune étape ne peut être sautée ou rejouée. F3.7 refus/retrait
+avant acceptation est une extension proposée à valider, non incluse
+dans la v3.1.
 end note
 @enduml

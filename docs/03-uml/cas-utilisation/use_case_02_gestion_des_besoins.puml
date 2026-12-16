@@ -1,15 +1,15 @@
 @startuml UC02_GestionDesBesoins
 'MadrassaSolidarité — cas d'utilisation
-' Monochrome, acteurs à gauche, système et cas d'utilisation à droite.
+' Monochrome, acteurs à gauche, système et cas d'utilisation empilés à droite.
 ' Les acteurs spécialisés héritent de l'acteur abstrait Utilisateur authentifié.
 left to right direction
 skinparam monochrome true
 skinparam backgroundColor white
 skinparam shadowing false
-skinparam linetype ortho
+skinparam linetype polyline
 skinparam roundcorner 0
-skinparam nodesep 65
-skinparam ranksep 75
+skinparam nodesep 30
+skinparam ranksep 85
 skinparam defaultFontName "DejaVu Sans"
 skinparam defaultFontSize 14
 skinparam ArrowColor black
@@ -27,26 +27,26 @@ actor "Utilisateur authentifié" as Utilisateur
 actor "Structure bénéficiaire" as Structure
 actor "Donateur" as Donateur
 actor "Administrateur" as Admin
-Utilisateur -[hidden]down- Structure
-Structure -[hidden]down- Donateur
-Donateur -[hidden]down- Admin
-Structure -up-|> Utilisateur
-Donateur -up-|> Utilisateur
-Admin -up-|> Utilisateur
+Structure --|> Utilisateur
+Donateur --|> Utilisateur
+Admin --|> Utilisateur
 rectangle "MadrassaSolidarité" {
   usecase "Consulter et filtrer les besoins" as UC_consulter
   usecase "Publier une demande de matériel" as UC_publier
   usecase "Modifier une demande propriétaire" as UC_modifier
   usecase "Mettre à jour le statut d’une demande" as UC_statut
-  UC_consulter -[hidden]down- UC_publier
-  UC_publier -[hidden]down- UC_modifier
-  UC_modifier -[hidden]down- UC_statut
 }
-Utilisateur -right- UC_consulter
-Structure -right- UC_publier
-Structure -right- UC_modifier
-Structure -right- UC_statut
+Utilisateur --> UC_consulter
+Structure --> UC_publier
+Structure --> UC_modifier
+Structure --> UC_statut
 note bottom of UC_statut
-F2.1 : intitulé, description, catégorie, quantité, région et ville. F2.2 : seule la structure propriétaire modifie sa demande, sans passer sous les quantités engagées. F2.3 : recherche et filtres par région, catégorie et statut. F2.4 : statuts ouverte, satisfaite, clôturée ; passage automatique à satisfaite lorsque les engagements couvrent le besoin. F2.5 : quantités nulles, négatives ou incohérentes refusées.
+F2.1 : intitulé, description, catégorie, quantité, région et ville.
+F2.2 : seule la structure propriétaire modifie sa demande, sans
+passer sous les quantités engagées. F2.3 : recherche et filtres
+par région, catégorie et statut. F2.4 : statuts ouverte, satisfaite,
+clôturée ; passage automatique à satisfaite lorsque les engagements
+couvrent le besoin. F2.5 : quantités nulles, négatives ou
+incohérentes refusées.
 end note
 @enduml

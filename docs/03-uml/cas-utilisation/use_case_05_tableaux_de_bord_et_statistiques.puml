@@ -1,15 +1,15 @@
 @startuml UC05_TableauxDeBordStatistiques
 'MadrassaSolidarité — cas d'utilisation
-' Monochrome, acteurs à gauche, système et cas d'utilisation à droite.
+' Monochrome, acteurs à gauche, système et cas d'utilisation empilés à droite.
 ' Les acteurs spécialisés héritent de l'acteur abstrait Utilisateur authentifié.
 left to right direction
 skinparam monochrome true
 skinparam backgroundColor white
 skinparam shadowing false
-skinparam linetype ortho
+skinparam linetype polyline
 skinparam roundcorner 0
-skinparam nodesep 65
-skinparam ranksep 75
+skinparam nodesep 30
+skinparam ranksep 85
 skinparam defaultFontName "DejaVu Sans"
 skinparam defaultFontSize 14
 skinparam ArrowColor black
@@ -27,12 +27,9 @@ actor "Utilisateur authentifié" as Utilisateur
 actor "Donateur" as Donateur
 actor "Structure bénéficiaire" as Structure
 actor "Administrateur" as Admin
-Utilisateur -[hidden]down- Donateur
-Donateur -[hidden]down- Structure
-Structure -[hidden]down- Admin
-Donateur -up-|> Utilisateur
-Structure -up-|> Utilisateur
-Admin -up-|> Utilisateur
+Donateur --|> Utilisateur
+Structure --|> Utilisateur
+Admin --|> Utilisateur
 rectangle "MadrassaSolidarité" {
   usecase "Consulter le tableau de bord adapté au rôle" as UC_dashboard
   usecase "Suivre les demandes en attente, satisfaites et clôturées" as UC_demandes
@@ -43,25 +40,21 @@ rectangle "MadrassaSolidarité" {
   usecase "Consulter les recommandations selon le besoin et la proximité" as UC_recommandations
   usecase "Consulter les statistiques de sa structure" as UC_stats_structure
   usecase "Consulter les statistiques globales par région et structure" as UC_stats_globales
-  UC_dashboard -[hidden]down- UC_demandes
-  UC_demandes -[hidden]down- UC_volumes
-  UC_volumes -[hidden]down- UC_categories
-  UC_categories -[hidden]down- UC_recents
-  UC_recents -[hidden]down- UC_carte
-  UC_carte -[hidden]down- UC_recommandations
-  UC_recommandations -[hidden]down- UC_stats_structure
-  UC_stats_structure -[hidden]down- UC_stats_globales
 }
-Utilisateur -right- UC_dashboard
-Utilisateur -right- UC_demandes
-Utilisateur -right- UC_volumes
-Utilisateur -right- UC_categories
-Utilisateur -right- UC_recents
-Utilisateur -right- UC_carte
-Donateur -right- UC_recommandations
-Structure -right- UC_stats_structure
-Admin -right- UC_stats_globales
+Utilisateur --> UC_dashboard
+Utilisateur --> UC_demandes
+Utilisateur --> UC_volumes
+Utilisateur --> UC_categories
+Utilisateur --> UC_recents
+Utilisateur --> UC_carte
+Donateur --> UC_recommandations
+Structure --> UC_stats_structure
+Admin --> UC_stats_globales
 note bottom of UC_stats_globales
-F5.1 à F5.6 : indicateurs et périmètres adaptés au rôle. La structure consulte ses propres statistiques ; l’administrateur consulte les agrégats globaux. F6.1 : carte interactive accessible aux utilisateurs authentifiés. F6.2 : recommandations ciblées au donateur selon besoin et proximité.
+F5.1 à F5.6 : indicateurs et périmètres adaptés au rôle. La structure
+consulte ses propres statistiques ; l’administrateur consulte les
+agrégats globaux. F6.1 : carte interactive accessible aux utilisateurs
+authentifiés. F6.2 : recommandations ciblées au donateur selon besoin
+et proximité.
 end note
 @enduml

@@ -17,9 +17,15 @@ Base --> App : don enregistré
 App --> Structure : signaler la proposition
 
 Structure -> App : accepter le don (tout ou partie)
-App -> Base : changer l'état du don
+App -> Base : enregistrer la quantité acceptée
 Base --> App : état enregistré
 App --> Donateur : informer de l'acceptation
+
+Admin -> App : affecter le don à une demande
+App -> Base : enregistrer l'affectation
+Base --> App : affectation enregistrée
+App --> Structure : signaler l'affectation
+App --> Donateur : informer de l'affectation
 
 Admin -> App : coordonner et enregistrer la collecte
 App -> Base : enregistrer l'étape de collecte
@@ -30,7 +36,7 @@ Admin -> App : enregistrer la distribution
 App -> Base : enregistrer l'étape de distribution
 Base --> App : étape enregistrée
 
-Structure -> App : confirmer la réception
+Structure -> App : confirmer la réception de l'affectation
 App -> Base : confirmer la réception et mettre à jour le besoin
 Base --> App : mise à jour faite
 App --> Donateur : confirmer la réception

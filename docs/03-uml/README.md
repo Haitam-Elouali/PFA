@@ -12,9 +12,9 @@ dossier contient trois familles de diagrammes :
 
 Les sources des cas d'utilisation et du diagramme de classes proviennent du dossier fourni
 `MadrassaSolidarite_Diagrammes_v7/sources/plantuml` ; les images PNG ont été régénérées à
-partir de ces sources. Le scénario de séquence a été harmonisé sur les mêmes
-responsabilités : le donateur propose, la structure accepte, l'administrateur coordonne et
-enregistre la collecte et la distribution, la structure destinataire confirme la réception.
+partir de ces sources. Le scénario de séquence a été harmonisé sur les mêmes responsabilités : le donateur propose, la structure accepte tout ou partie,
+l'administrateur réalise l'affectation puis coordonne et enregistre la collecte et la
+distribution, la structure destinataire confirme la réception de l'affectation.
 
 ## Rendu
 

@@ -196,7 +196,7 @@ npm run build → client compilé par Vite 6
 | --- | --- |
 | Connexion / tableau de bord | 4 indicateurs, graphique horizontal, bascule région/structure, aucune erreur console |
 | Besoins | filtres recherche/région/catégorie, cartes « reçus sur demandés », actions par rôle |
-| Dons (kanban) | quatre colonnes, bouton d'action unique par carte |
+| Dons (kanban) | six colonnes (Proposé, Accepté, En collecte, Distribué, Refusé, Retiré), actions par rôle et par carte |
 | Collecte & distribution | trois colonnes, action de l'étape, aucune action hors rôle |
 | Carte | Leaflet initialisé, cercles régionaux, tuiles OSM, fiche régionale |
 | Recommandations | cartes avec score, distance et deux raisons |

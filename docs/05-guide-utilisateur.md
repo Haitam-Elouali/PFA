@@ -43,27 +43,34 @@ La session dure sept jours ; « Se déconnecter » la supprime côté serveur.
 ### 3.2 Proposer un don
 
 1. Depuis une demande, bouton « Proposer un don » ; ou depuis **Dons**, bouton « Proposer un
-   don » (don non affecté).
+   don » (sans demande cible).
 2. Indiquer le matériel, la quantité, la catégorie, éventuellement une précision.
 3. La quantité ne peut pas dépasser le reste à couvrir de la demande.
 
 Le don apparaît dans la colonne **Proposé** et la structure destinataire reçoit une
 notification.
 
-### 3.3 Suivre et livrer
+### 3.3 Suivre sa proposition
+
+Le donateur propose le matériel et suit son avancement. Il ne déclenche pas les étapes
+logistiques : l'administrateur coordonne et enregistre la collecte et la distribution.
 
 | Étape | Qui agit | Action |
 | --- | --- | --- |
-| Accepté | structure | accepte la proposition |
-| Collecte | donateur | « Organiser la collecte » : lieu et commentaire |
-| Distribution | donateur | « Marquer distribué » |
-| Réception | structure | « Confirmer la réception » |
+| Proposé → Refusé | structure propriétaire | « Refuser » avec motif facultatif (F3.7) |
+| Proposé → Retiré | donateur | « Retirer » avec motif facultatif, avant acceptation (F3.7) |
+| Proposé → Accepté | structure propriétaire | « Accepter » tout ou partie de la quantité proposée |
+| Accepté → Affectation | administrateur | « Affecter » une quantité à une demande |
+| Accepté → En collecte | administrateur | « Collecte » : lieu et commentaire |
+| En collecte → Distribué | administrateur | « Distribution » : lieu et commentaire |
+| Distribué → Réception | structure destinataire | « Confirmer la réception » de chaque affectation, avec quantité reçue |
 
 ### 3.4 Télécharger un reçu
 
-Une fois la réception confirmée, **Reçus & rapports** affiche le don dans le tableau des reçus.
-Le bouton « PDF » télécharge une attestation avec le numéro `MS-AAAA-NNNNN`, le donateur,
-le bénéficiaire, la quantité et la traçabilité complète.
+Une fois la réception confirmée par la structure destinataire, **Reçus & rapports** affiche le
+don dans le tableau des reçus. Le bouton « PDF » télécharge une attestation avec le numéro
+`MS-AAAA-NNNNN`, le donateur, les affectations (structure, demande, quantité reçue) et la
+traçabilité complète.
 
 ## 4. Parcours de la structure bénéficiaire
 
@@ -81,11 +88,14 @@ le bénéficiaire, la quantité et la traçabilité complète.
   demande.
 - « Clôturer » ferme la demande aux nouvelles propositions.
 
-### 4.3 Accepter et réceptionner
+### 4.3 Accepter, refuser et réceptionner
 
-- **Dons** → colonne Proposé : « Accepter » pour une proposition associée à votre demande.
-- Après distribution par le donateur : « Confirmer la réception ». Cette action est unique et
-  horodatée ; elle ouvre le reçu du donateur.
+- **Dons** → colonne Proposé : « Accepter » une proposition rattachée à votre demande, en
+  choisissant la quantité acceptée (tout ou partie, dans la limite du reste à couvrir), ou
+  « Refuser » avec un motif facultatif (F3.7).
+- Après l'enregistrement de la distribution par l'administrateur : « Confirmer la réception »
+  pour chaque affectation destinée à un de vos besoins, avec la quantité reçue et une note
+  facultative. Cette action est unique par affectation et horodatée côté serveur.
 - L'historique conserve chaque geste (acteur, date, lieu, note).
 
 ## 5. Parcours de l'administrateur
@@ -102,13 +112,19 @@ Le tableau de bord administrateur agrège toute la plateforme : quatre indicateu
 satisfaites, volumes demandés et reçus), dons par catégorie, puis tableau basculable entre les
 régions et les structures, et dernières opérations.
 
-### 5.3 Optimiser les affectations
+### 5.3 Affecter, collecter et distribuer
 
-1. **Validation des comptes** → carte « Optimisation de l'affectation » → « Calculer le plan ».
-2. Le plan propose, pour chaque don non affecté, une demande compatible avec un score et une
-   justification. Rien n'est enregistré à ce stade.
-3. « Appliquer le plan » associe les dons, journalise une opération `affectation` et notifie la
-   structure et le donateur.
+1. Sur un don **Accepté**, l'administrateur peut « Affecter » une quantité à une demande
+   compatible (même catégorie), dans la limite de la quantité acceptée et du reste à couvrir.
+   Un même don peut être réparti entre plusieurs demandes.
+2. Une fois au moins une affectation enregistrée, « Collecte » enregistre le lieu et le
+   commentaire ; puis « Distribution » enregistre la remise. Ces actions sont une coordination
+   numérique : elles ne désignent pas le transporteur physique.
+3. **Validation des comptes** → carte « Optimisation de l'affectation » → « Calculer le plan ».
+   Le plan propose, pour chaque don accepté restant à affecter, une demande compatible avec
+   une quantité, un score et une justification. Rien n'est enregistré à ce stade.
+4. « Appliquer le plan » crée les affectations, journalise une opération `affectation` et
+   notifie la structure et le donateur.
 
 ### 5.4 Exporter
 
@@ -119,9 +135,9 @@ Les exports respectent le périmètre du compte connecté.
 
 La cloche de l'en-tête affiche le nombre de notifications non lues. Un clic ouvre la liste et
 marque tout comme lu. Types : compte (validation, refus), besoin (nouvelle demande dans votre
-région), don (proposition, acceptation, affectation), collecte (collecte organisée, matériel
-remis), réception (confirmation et reçu disponible). Cliquer sur une notification ouvre la vue
-correspondante.
+région), don (proposition, acceptation, refus, retrait, affectation), collecte (collecte et
+distribution enregistrées), réception (confirmation et reçu disponible). Cliquer sur une
+notification ouvre la vue correspondante.
 
 ## 7. Installer l'application mobile (PWA)
 
@@ -144,8 +160,8 @@ contacter l'administrateur, qui peut recréer le compte.
 **Ma structure ne peut pas publier.** Son compte est « en attente » ou « refusé » : demander la
 validation à l'administration.
 
-**Je ne peux pas accepter un don.** Le don doit être associé à une de vos demandes, et la
-quantité ne doit pas dépasser le reste à couvrir.
+**Je ne peux pas accepter un don.** Le don doit être rattaché à une de vos demandes, et la
+quantité acceptée ne doit pas dépasser le reste à couvrir.
 
 **Le reçu n'est pas disponible.** Il apparaît après la confirmation de réception par la
 structure.
@@ -153,5 +169,6 @@ structure.
 **La carte est vide.** Le fond nécessite un accès à OpenStreetMap ; les cercles et les fiches
 régionales restent affichés même sans réseau.
 
-**Puis-je annuler un don ?** L'annulation n'est pas prévue : le don peut rester non affecté,
-ou être refusé par la structure.
+**Puis-je annuler un don ?** Oui, avant acceptation : le donateur peut « Retirer » sa
+proposition (F3.7). Une structure peut aussi « Refuser » la proposition avant acceptation.
+Ensuite, le don suit le cycle normal.

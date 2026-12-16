@@ -48,7 +48,7 @@ les images exportées dans `docs/03-uml/png/` (huit PNG). Trois façons de les a
 npm install
 createdb madrassa    # une seule fois : base PostgreSQL 16
 npm run dev          # construit le client puis démarre le serveur (PORT, par défaut 5173)
-npm test             # 65 tests automatisés (base PostgreSQL jetable)
+npm test             # 69 tests automatisés (base PostgreSQL jetable)
 npm run typecheck    # TypeScript strict, 0 erreur
 npm run build        # public/build/main.js + main.css (Vite)
 ```

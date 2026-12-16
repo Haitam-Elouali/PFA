@@ -23,16 +23,17 @@ Chaque diapositive indique le message à retenir et, le cas échéant, l'écran 
 
 - Publier un besoin en matériel en moins d'une minute.
 - Mettre en relation donateur et structure selon la proximité et l'urgence.
-- Suivre chaque don : proposé → accepté → en collecte → distribué → réception confirmée.
+- Suivre chaque don : proposé → accepté (ou refusé / retiré) → affectation → en collecte →
+  distribué → réception confirmée par affectation.
 - Produire les preuves : historique, reçus PDF, rapports.
 
 ## Diapositive 4 — Acteurs et rôles
 
 | Acteur | Ce qu'il fait |
 | --- | --- |
-| Structure bénéficiaire | publie ses demandes, accepte les dons, confirme la réception |
-| Donateur | propose du matériel, organise la collecte, distribue |
-| Administrateur | valide les comptes, supervise, optimise les affectations, exporte |
+| Structure bénéficiaire | publie ses demandes, accepte tout ou partie d'une proposition, refuse avant acceptation (F3.7), confirme la réception par affectation |
+| Donateur | propose du matériel, retire sa proposition avant acceptation (F3.7), suit et télécharge ses reçus |
+| Administrateur | valide les comptes, supervise, affecte les dons aux besoins, coordonne et enregistre la collecte et la distribution, optimise les affectations, exporte |
 
 Message : trois rôles, des droits vérifiés côté serveur, aucune action réservée accessible par
 l'interface seule.
@@ -48,8 +49,11 @@ Montrer les diagrammes de cas d'utilisation (`docs/03-uml/cas-utilisation/`) et 
 
 ## Diapositive 6 — Modèle de données
 
+- Sept tables : `users`, `sessions`, `needs`, `donations`, `affectations`, `operations`,
+  `notifications`.
 - `users` (rôles, structures, statut de validation) et `sessions`.
-- `needs` (demandes, quantités) et `donations` (cycle de vie, réception).
+- `needs` (demandes, quantités), `donations` (quantité proposée, quantité acceptée, six statuts)
+  et `affectations` (quantité affectée, quantité reçue, réception par affectation).
 - `operations` : journal append-only, source de l'historique et des reçus.
 - `notifications` par utilisateur.
 - Quantités engagées et reçues recalculées par sous-requête : pas de désynchronisation possible.
@@ -64,17 +68,20 @@ Montrer les diagrammes de cas d'utilisation (`docs/03-uml/cas-utilisation/`) et 
 ## Diapositive 8 — Parcours donateur
 
 1. Consultation des besoins (filtres, carte, recommandations).
-2. Proposition de don, plafonnée par le reste à couvrir.
-3. Collecte (lieu, commentaire), distribution.
-4. Reçu PDF dès la réception confirmée.
+2. Proposition de don, plafonnée par le reste à couvrir ; retrait possible avant acceptation.
+3. Suivi : acceptation par la structure, affectation puis collecte et distribution enregistrées
+   par l'administrateur.
+4. Reçu PDF dès la réception confirmée par la structure.
 
 ## Diapositive 9 — Vie d'un don (machine à états)
 
-`proposé → accepté → en collecte → distribué → réception confirmée`
+`proposé → accepté → affectation → en collecte → distribué → réception par affectation`
+`proposé → refusé (structure)` · `proposé → retiré (donateur)`
 
-- Transitions interdites si l'étape précédente n'est pas atteinte.
-- Droits distincts : acceptation et réception par la structure, collecte et distribution par le
-  donateur.
+- Transitions interdites si l'étape précédente n'est pas atteinte (code 409).
+- Droits distincts : acceptation, refus et réception par la structure propriétaire ; retrait par
+  le donateur avant acceptation ; affectation, collecte et distribution par l'administrateur.
+- La réception est unique par affectation et horodatée côté serveur.
 - Chaque transition écrit une ligne dans le journal.
 
 ## Diapositive 10 — Tableau de bord
@@ -88,7 +95,8 @@ Montrer les diagrammes de cas d'utilisation (`docs/03-uml/cas-utilisation/`) et 
 
 - Carte interactive (Leaflet + OpenStreetMap), un cercle par région.
 - Recommandations : score 0–100 (volume manquant, proximité, ancienneté).
-- Notifications sur huit événements.
+- Notifications à chaque étape (acceptation, refus/retrait, affectation, collecte,
+  distribution, réception).
 - Reçus PDF et exports CSV/PDF.
 - PWA installable, coquille hors ligne.
 - Optimisation de l'affectation : plan prévisualisé puis appliqué.
@@ -102,20 +110,21 @@ Montrer les diagrammes de cas d'utilisation (`docs/03-uml/cas-utilisation/`) et 
 
 ## Diapositive 13 — Tests et résultats
 
-- **65 tests automatisés, 0 échec, 387 assertions**.
-- TypeScript strict : **0 erreur**.
-- Parcours complet vérifié : publication → proposition → acceptation → collecte → distribution
-  → réception → reçu.
-- Base de démonstration : 5 comptes, 6 demandes, 6 dons, 13 opérations.
+- **69 cas de tests alignés sur la version 3.2** (dernière exécution complète avant
+  alignement : 65 tests réussis, 0 échec ; suite à relancer avec `npm test`).
+- TypeScript strict : **0 erreur** ; build client Vite 6 OK.
+- Parcours complet : publication → proposition → acceptation → affectation → collecte →
+  distribution → réception par affectation → reçu.
+- Base de démonstration : 5 comptes, 7 demandes, 7 dons, 3 affectations, 18 opérations.
 
 ## Diapositive 14 — Démonstration (7 minutes)
 
 1. Connexion **structure** : demande « Cahiers et stylos pour 60 élèves », progression.
 2. Connexion **donateur** : recommandations, proposition de 100 cahiers.
-3. **Structure** : notification, acceptation.
-4. **Donateur** : collecte, distribution.
-5. **Structure** : réception, reçu PDF.
-6. **Historique** : cinq opérations datées.
+3. **Structure** : notification, acceptation tout ou partie.
+4. **Administrateur** : affectation à la demande, puis collecte et distribution enregistrées.
+5. **Structure** : confirmation de réception de l'affectation, reçu PDF.
+6. **Historique** : six opérations datées.
 7. **Administrateur** : validation d'un compte, plan d'affectation appliqué.
 8. **Mobile** : largeur téléphone, installation PWA.
 

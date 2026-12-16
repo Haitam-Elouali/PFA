@@ -35,14 +35,21 @@ La base jetable garantit qu'aucun test n'altère la base de développement `madr
 ## 3. Résultat global
 
 ```
-65 tests — 65 réussis, 0 échec
+69 cas recensés (27 api + 25 features + 15 matching + 2 rules)
 npm run typecheck → 0 erreur
-npm run build → main.js 907 Ko · main.css 47,4 Ko (Vite 6)
+npm run build → client compilé par Vite 6
 ```
+
+> **Exécution de la suite.** La dernière exécution complète avant l'alignement sur la version
+> 3.2 avait donné 65 tests réussis, 0 échec. La suite a été alignée sur les règles 3.2
+> (affectation par l'administrateur, réception par affectation, refus/retrait) : 69 cas. Elle
+> n'a pas pu être relancée dans l'environnement de rédaction, faute de serveur PostgreSQL
+> démarré. Commande de vérification : `npm test` (base `madrassa_test` recréée par
+> `tests/setup.ts`). Le typecheck et le build du client passent.
 
 ## 4. Détail par suite
 
-### 4.1 Modules obligatoires — `tests/api.test.ts` (25 tests)
+### 4.1 Modules obligatoires — `tests/api.test.ts` (27 tests)
 
 | Suite | Test | Vérifie |
 | --- | --- | --- |
@@ -60,11 +67,13 @@ npm run build → main.js 907 Ko · main.css 47,4 Ko (Vite 6)
 | Module 2 | un donateur ne peut pas publier de demande | 403 |
 | Module 3 | association à une demande et contrôle du reste à couvrir | 400 si dépassement |
 | Module 3 | seul le bénéficiaire accepte, le donateur ne s'auto-accepte pas | 403 |
-| Module 3 | un don non affecté ne peut pas être accepté | 400 |
-| Module 3 | les étapes ne peuvent pas être sautées | 400 sur transition hors séquence |
-| Module 4 | cycle complet et traçabilité des cinq opérations | 5 lignes d'historique ordonnées |
-| Module 4 | la réception ne peut être confirmée deux fois | 400 |
-| Module 4 | seule la structure destinataire confirme la réception | 403 |
+| Module 3 | un don non rattaché à une demande ne peut pas être accepté | 403 pour la structure et pour l'administrateur |
+| Module 3 | les étapes ne peuvent pas être sautées | 403/409 : collecte réservée à l'administrateur, affectation exigée avant collecte |
+| Module 3 | acceptation partielle et refus ou retrait avant acceptation (F3.7) | quantité acceptée enregistrée, statuts `refuse` et `retire`, 409 après décision |
+| Module 4 | cycle complet et traçabilité des six opérations | 6 lignes d'historique : proposition, acceptation, affectation, collecte, distribution, réception |
+| Module 4 | la réception ne peut être confirmée deux fois | 409 sur une affectation déjà réceptionnée |
+| Module 4 | seule la structure destinataire confirme la réception | 409 avant distribution, 403 autre structure/donateur, 400 quantité hors plafond |
+| Module 4 | affectation quantitative : plafonds du don et de la demande, répartition multiple | 403 donateur, 400/409 plafonds, 2 affectations pour un don réparti |
 | Module 4 | l'historique est cloisonné par périmètre | chaque rôle ne voit que son périmètre |
 | Module 5 | les statistiques respectent le périmètre du rôle | agrégats différents par rôle |
 | Module 5 | les graphiques par catégorie excluent les dons non acceptés | absence des `propose` |
@@ -87,7 +96,7 @@ npm run build → main.js 907 Ko · main.css 47,4 Ko (Vite 6)
 | Notifications | un donateur ne voit pas les notifications de l'administration | cloisonnement |
 | Notifications | la validation d'une structure la notifie | une notification non lue |
 | Notifications | la proposition d'un don notifie la structure destinataire | type `don` |
-| Notifications | chaque étape notifie la partie suivante | acceptation → donateur, réception → donateur |
+| Notifications | chaque étape notifie la partie suivante | acceptation, affectation, collecte, distribution et réception → donateur |
 | Notifications | les notifications se marquent comme lues, pour soi uniquement | `updated`, `unread = 0`, autre compte intact |
 | Reçus | un reçu est refusé avant la confirmation de réception | 409 |
 | Reçus | le reçu PDF est produit après réception, et reste privé | `%PDF-`, type MIME, 403 pour un tiers, 200 pour l'admin |
@@ -96,13 +105,13 @@ npm run build → main.js 907 Ko · main.css 47,4 Ko (Vite 6)
 | Reçus | la synthèse est disponible en CSV et en PDF | les deux formats, 400 pour un format inconnu |
 | Reçus | les exports exigent une session | 401 |
 | Optimisation | le calcul est réservé à l'administration | 403 donateur et structure |
-| Optimisation | le plan propose puis applique une affectation tracée | proposition, `need_id` écrit, opération `affectation`, plan recalculé |
+| Optimisation | le plan propose puis applique une affectation tracée | proposition sur un don accepté, ligne `affectations`, opération `affectation`, plan recalculé |
 | PWA | le manifeste est servi avec ses icônes | type MIME, `name`, `display`, 3 icônes |
 | PWA | le service worker est servi en JavaScript | type MIME, gestionnaire `fetch` |
 | PWA | les icônes PNG sont valides | signature PNG sur les trois fichiers |
 | PWA | la page d'accueil déclare le manifeste et le thème | `rel=manifest`, `theme-color`, `apple-touch-icon`, `viewport-fit` |
 
-### 4.3 Algorithmes — `tests/matching.test.ts` (13 tests)
+### 4.3 Algorithmes — `tests/matching.test.ts` (15 tests)
 
 | Suite | Test |
 | --- | --- |
@@ -113,10 +122,12 @@ npm run build → main.js 907 Ko · main.css 47,4 Ko (Vite 6)
 | Score | un besoin presque couvert est moins prioritaire qu'un besoin intact |
 | Score | le score reste borné à 100 et les raisons sont explicites |
 | Score | la priorité augmente avec l'ancienneté de la demande |
-| Affectation | un don non affecté est proposé sur une demande compatible |
-| Affectation | une quantité supérieure au reste à couvrir est écartée avec un motif |
+| Affectation | un don accepté est proposé sur une demande compatible |
+| Affectation | un don plus grand que le reste à couvrir est affecté partiellement |
+| Affectation | une demande sans reste à couvrir écarte le don avec un motif |
 | Affectation | les catégories différentes ne sont jamais rapprochées |
-| Affectation | un don déjà affecté ou accepté n'entre pas dans le plan |
+| Affectation | un don non accepté, refusé ou déjà affecté n'entre pas dans le plan |
+| Affectation | un don accepté peut être réparti entre plusieurs demandes |
 | Affectation | le plan ne dépasse jamais la capacité d'une demande |
 | Affectation | la demande la plus urgente est servie en premier |
 
@@ -133,15 +144,15 @@ npm run build → main.js 907 Ko · main.css 47,4 Ko (Vite 6)
 | --- | --- |
 | F1.1 – F1.5 (comptes, rôles, validation) | 7 tests Module 1 + notification de validation |
 | F2.1 – F2.5 (besoins) | 5 tests Module 2 |
-| F3.1 – F3.6 (dons) | 4 tests Module 3 |
-| F4.1 – F4.5 (collecte, distribution) | 4 tests Module 4 |
+| F3.1 – F3.7 (dons, refus/retrait) | 5 tests Module 3 |
+| F4.1 – F4.5 (affectation, collecte, distribution, réception) | 5 tests Module 4 |
 | F5.1 – F5.6 (tableau de bord) | 2 tests Module 5 |
 | F6.1 (carte) | 4 tests carte |
 | F6.2 (recommandation) | 3 tests recommandations + 7 tests d'algorithmes |
 | F6.3 (notifications) | 6 tests notifications |
 | F6.4 (reçus, rapports) | 6 tests reçus et rapports |
 | F6.5 (PWA) | 4 tests PWA |
-| F6.6 (optimisation) | 2 tests API + 6 tests d'algorithmes |
+| F6.6 (optimisation) | 2 tests API + 8 tests d'algorithmes |
 | Sécurité transverse | 3 tests Sécurité + contrôles de périmètre dans chaque suite |
 
 ### 5.1 Matrice détaillée (une ligne par exigence)
@@ -161,14 +172,15 @@ npm run build → main.js 907 Ko · main.css 47,4 Ko (Vite 6)
 | F2.5 | contrôle `quantity < committed` | test 400 sur réduction sous engagements |
 | F3.1 | `POST /api/donations`, modale de proposition | test proposition (avec ou sans demande) |
 | F3.2 | `needId` facultatif + plan d'affectation | tests don affecté / non affecté |
-| F3.3 | plafond au reste à couvrir (création et acceptation) | test 400 quantité supérieure au reste |
+| F3.3 | plafond au reste à couvrir (création, acceptation) et quantité acceptée | test 400 quantité supérieure au reste, test acceptation partielle |
 | F3.4 | `TRANSITIONS` (proposé → accepté → en collecte → distribué) | test du cycle complet + journal |
-| F3.5 | transition `by: donor` / `by: beneficiary` | tests 403 donateur qui accepte |
-| F3.6 | refus si `donation.status !== transition.from` | test collecte avant acceptation (400), réception rejouée (400) |
-| F4.1 | action `collecter` avec `location` et `note` | test collecte (statut `en_collecte`) |
-| F4.2 | `need_id` du don + plan admin appliqué | test plan calculé puis appliqué |
-| F4.3 | action `recevoir`, `received_at` unique | test réception horodatée + second essai 400 |
-| F4.4 | table `operations` (acteur, type, lieu, note, date) | test 5 opérations ordonnées pour un don |
+| F3.5 | transition `by: donor` / `by: beneficiary` / `by: admin` | tests 403 donateur qui accepte, administrateur qui accepte, collecte réservée à l'administrateur |
+| F3.6 | refus si `donation.status !== transition.from` | test hors séquence (409), réception rejouée (409) |
+| F3.7 | actions `refuser` (structure) et `retirer` (donateur), statuts `refuse` et `retire` | test refus/retrait avec motif et 409 après décision |
+| F4.1 | action `collecter` (admin) après affectation, `location` et `note` | test collecte sans affectation (409) puis avec affectation (200) |
+| F4.2 | table `affectations` (`POST /api/donations/:id/affectations`) + plan admin appliqué | tests plafonds, répartition multiple, plan calculé puis appliqué |
+| F4.3 | `POST /api/affectations/:id/receive`, `reception_confirmed_at` unique | test réception par affectation, second essai 409 |
+| F4.4 | table `operations` (acteur, type, lieu, note, date) | test 6 opérations ordonnées pour un don |
 | F4.5 | `GET /api/history`, `operationScope` | test historique cloisonné par rôle |
 | F5.1 | quatre indicateurs : ouvertes, satisfaites, clôturées | test des compteurs + contrôle visuel |
 | F5.2 | unités demandées, promises, reçues | test des agrégats + contrôle visuel |
@@ -201,11 +213,11 @@ Toutes les vues listées ont été parcourues lors de la campagne de re-vérific
 
 | Passe | Objet | Résultat |
 | --- | --- | --- |
-| 1 | Parcours HTTP complet sur une instance isolée (port 4400, base temporaire) : modules 1 à 5, compléments, sécurité | **61 contrôles, 0 échec** |
+| 1 | Parcours HTTP complet sur une instance isolée (port 4400, base temporaire) : modules 1 à 5, compléments, sécurité — campagne précédente, à rejouer après l'alignement 3.2 | **61 contrôles, 0 échec** (version 3.1) |
 | 2 | Schéma et intégrité de la base : tables, clés étrangères, index, argon2id, sessions 7 jours, quantités dérivées, journal | **21 contrôles, 0 échec** |
 | 3 | Interface par rôle : 10 vues admin, 9 structure, 9 donateur, mobile 390 px, console | aucun débordement, aucune erreur applicative |
 | 4 | Sécurité : 401/403/404/409/415, CSRF, cloisonnement, MIME, traversée de chemin | tous conformes |
-| 5 | Livrables et qualité : fichiers, liens relatifs, manifeste, service worker, seed, tests, typecheck, build | **15 liens résolus, 65 tests, 0 erreur** |
+| 5 | Livrables et qualité : fichiers, liens relatifs, manifeste, service worker, seed, tests, typecheck, build | **15 liens résolus, 69 cas recensés, typecheck et build 0 erreur** |
 
 ## 7. Défauts trouvés et corrigés pendant les tests
 
@@ -231,7 +243,10 @@ Toutes les vues listées ont été parcourues lors de la campagne de re-vérific
 
 ## 9. Conclusion
 
-Les 65 tests passent, sans échec, et couvrent les cinq modules obligatoires, les six
-fonctionnalités complémentaires et les règles de sécurité structurantes. Les points non
-couverts sont explicitement listés ci-dessus ; ils relèvent de la démonstration (chargement,
-appareils mobiles, rendu graphique des diagrammes) et non de règles métier.
+La suite compte 69 cas alignés sur la version 3.2 : ils couvrent les cinq modules obligatoires,
+les six fonctionnalités complémentaires et les règles de sécurité structurantes. La dernière
+exécution complète avant alignement avait donné 65 tests réussis ; la suite 3.2 doit être
+relancée avec `npm test` sur un poste où PostgreSQL 16 est démarré. Le typecheck et le build du
+client passent. Les points non couverts sont explicitement listés ci-dessus ; ils relèvent de
+la démonstration (chargement, appareils mobiles, rendu graphique des diagrammes) et non de
+règles métier.

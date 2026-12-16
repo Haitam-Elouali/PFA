@@ -10,16 +10,18 @@ import {
   type Need,
 } from '../shared/types'
 import { api, canDonate, errorMessage } from './api'
-import { DonationActions } from './donation-actions'
+import { AffectationList, DonationActions } from './donation-actions'
 import { DonationDialog } from './needs'
 import { Button, Card, Empty } from './ui'
 import type { ViewProps } from './shell'
 
 const COLUMNS: { key: DonationStatus; hint: string }[] = [
-  { key: 'propose', hint: 'En attente d’acceptation par la structure' },
-  { key: 'accepte', hint: 'Collecte à organiser par le donateur' },
-  { key: 'en_collecte', hint: 'Matériel regroupé ou en transport' },
-  { key: 'distribue', hint: 'Remis ou en attente de confirmation' },
+  { key: 'propose', hint: 'En attente d’acceptation ou de refus par la structure' },
+  { key: 'accepte', hint: 'Quantité acceptée ; affectation puis collecte par l’administrateur' },
+  { key: 'en_collecte', hint: 'Collecte enregistrée par l’administrateur' },
+  { key: 'distribue', hint: 'Distribution enregistrée ; réception par affectation' },
+  { key: 'refuse', hint: 'Proposition refusée par la structure (F3.7)' },
+  { key: 'retire', hint: 'Proposition retirée par le donateur (F3.7)' },
 ]
 
 export function DonationsView({ user, tick, refresh, notify }: ViewProps) {
@@ -89,6 +91,12 @@ export function DonationsView({ user, tick, refresh, notify }: ViewProps) {
                           {CATEGORY_LABELS[donation.categoryId] ?? donation.categoryId} ·{' '}
                           {donation.donorName}
                         </p>
+                        {donation.acceptedQuantity > 0 && (
+                          <p className="muted small">
+                            Quantité acceptée : {donation.acceptedQuantity} unité(s) · reçue :{' '}
+                            {donation.receivedQuantity}
+                          </p>
+                        )}
                         {donation.needTitle ? (
                           <p className="donation-need">
                             <span className="muted small">Demande</span>
@@ -118,6 +126,12 @@ export function DonationsView({ user, tick, refresh, notify }: ViewProps) {
                             </a>
                           )}
                         </div>
+                        <AffectationList
+                          donation={donation}
+                          user={user}
+                          notify={notify}
+                          onDone={refresh}
+                        />
                         <DonationActions
                           donation={donation}
                           user={user}

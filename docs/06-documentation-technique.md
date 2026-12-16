@@ -46,7 +46,7 @@ Le serveur affiche `MadrassaSolidarité — http://127.0.0.1:<port>`.
 | `npm start` | serveur seul (client déjà construit) |
 | `npm run build` | construit `public/build/main.js` et `main.css` avec Vite |
 | `npm run typecheck` | `tsc --noEmit` sur `src`, `tests` et `scripts` |
-| `npm test` | suite complète (65 tests, `node:test`) |
+| `npm test` | suite complète (69 tests, `node:test`) |
 | `npm run icons` | régénère les icônes PWA dans `public/icons/` |
 
 ### Déploiement du prototype
@@ -133,7 +133,9 @@ Toutes les routes `/api/*` répondent en JSON, sauf les téléchargements (`appl
 | --- | --- | --- | --- |
 | GET | `/api/donations?status=&category=&needId=&mine=1` | connecté, cloisonné | liste |
 | POST | `/api/donations` | donateur actif | proposition |
-| POST | `/api/donations/:id/action` | selon l'étape | `accepter`, `collecter`, `distribuer`, `recevoir` |
+| POST | `/api/donations/:id/action` | selon l'étape | `accepter` (structure), `refuser` (structure, F3.7), `retirer` (donateur, F3.7), `collecter` (admin), `distribuer` (admin) |
+| POST | `/api/donations/:id/affectations` | admin | affectation quantitative à une demande (`needId`, `quantity`, `note`) |
+| POST | `/api/affectations/:id/receive` | structure propriétaire du besoin | réception unique par affectation (`quantityReceived`, `note`) |
 | GET | `/api/donations/:id/history` | parties prenantes | journal du don |
 | GET | `/api/donations/:id/receipt` | parties prenantes, après réception | reçu PDF |
 | GET | `/api/history` | connecté, cloisonné | journal global |
@@ -170,9 +172,13 @@ Les messages d'erreur sont en français et destinés à l'utilisateur final.
 
 - PostgreSQL 16, pool de vingt connexions (`pg`), dates en `timestamptz` (UTC).
 - Schéma créé au démarrage (`CREATE TABLE IF NOT EXISTS` + index) : `users`, `sessions`,
-  `needs`, `donations`, `operations`, `notifications`.
+  `needs`, `donations`, `affectations`, `operations`, `notifications` (sept tables).
+- Migrations idempotentes au démarrage pour les bases existantes : colonne
+  `donations.accepted_quantity`, contraintes de statut (`refuse`, `retire`) et de type
+  d'opération (`refus`, `retrait`).
 - Contraintes déclaratives : clés étrangères, `UNIQUE` sur l'e-mail, `CHECK` sur les rôles,
-  les statuts et les quantités strictement positives.
+  les statuts, les quantités strictement positives et la quantité acceptée comprise entre 1 et
+  la quantité proposée.
 - Le jeu de démonstration est inséré **une seule fois**, dans une base vide.
 - Réinitialiser : `DROP DATABASE madrassa; CREATE DATABASE madrassa;` puis relancer.
 - Sauvegarder : `pg_dump --format=custom madrassa`, archivage WAL pour un point de restauration.
@@ -183,8 +189,10 @@ Les messages d'erreur sont en français et destinés à l'utilisateur final.
 Requête de contrôle utile :
 
 ```sql
-SELECT d.id, d.item, d.quantity, d.status, d.received_at,
-       n.title AS demande, u.display_name AS donateur
+SELECT d.id, d.item, d.quantity, d.accepted_quantity, d.status,
+       n.title AS demande_cible, u.display_name AS donateur,
+       (SELECT COALESCE(SUM(a.quantity), 0) FROM affectations a WHERE a.donation_id = d.id) AS affecte,
+       (SELECT COALESCE(SUM(a.received_quantity), 0) FROM affectations a WHERE a.donation_id = d.id) AS recu
 FROM donations d
 LEFT JOIN needs n ON n.id = d.need_id
 JOIN users u ON u.id = d.donor_id
@@ -212,7 +220,7 @@ ORDER BY d.created_at DESC;
 ## 7. Tests
 
 ```bash
-npm test                                  # 65 tests, base PostgreSQL jetable
+npm test                                  # 69 tests, base PostgreSQL jetable
 node --import tsx --import ./tests/setup.ts --test tests/matching.test.ts
 node --import tsx --import ./tests/setup.ts --test --test-name-pattern "notifications" tests/features.test.ts
 ```
@@ -243,6 +251,8 @@ les tests n'écrivent jamais dans la base de développement. Détail dans [`07-r
 
 ## 10. Limites techniques connues
 
+- La coordination de la collecte et de la distribution par l'administrateur est numérique :
+  le transport physique n'est pas modélisé et reste hors du périmètre de la version 3.2.
 - Prototype **non hébergé publiquement** : aucune instance en ligne n'est maintenue, mais la
   procédure de déploiement (section 2) est documentée et reproductible.
 - PostgreSQL **unique instance** : pas de réplication ni de bascule automatique dans ce

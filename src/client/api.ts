@@ -50,6 +50,7 @@ const CHIP_TONES: Record<string, string> = {
   propose: 'wait',
   en_collecte: 'wait',
   distribue: 'info',
+  retire: 'neutral',
 }
 
 export function chipClass(status: string): string {

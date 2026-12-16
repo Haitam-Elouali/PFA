@@ -6,6 +6,8 @@ import {
   MapPin,
   PackageCheck,
   Truck,
+  Undo2,
+  X,
   History as HistoryIcon,
 } from 'lucide-react'
 import {
@@ -22,6 +24,8 @@ const ICONS: Record<OperationType, typeof Check> = {
   proposition: Gift,
   affectation: Link2,
   acceptation: Check,
+  refus: X,
+  retrait: Undo2,
   collecte: MapPin,
   distribution: Truck,
   reception: PackageCheck,
@@ -32,7 +36,7 @@ const FILTERS: { id: string; label: string; types: OperationType[] | null }[] = 
   {
     id: 'dons',
     label: 'Dons',
-    types: ['proposition', 'affectation', 'acceptation'],
+    types: ['proposition', 'affectation', 'acceptation', 'refus', 'retrait'],
   },
   {
     id: 'livraisons',

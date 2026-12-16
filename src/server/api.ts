@@ -6,16 +6,17 @@ import {
   CATEGORIES,
   CATEGORY_LABELS,
   CATEGORY_IDS,
+  DONATION_STATUS_LABELS,
   REGION_COORDS,
   REGIONS,
   type ActionName,
+  type Affectation,
   type AllocationPlan,
   type Donation,
   type MapRegion,
   type Need,
-  type Notification,
-  type NotificationKind,
   type Operation,
+  type OperationType,
   type Stats,
   type Suggestion,
   type User,
@@ -25,11 +26,13 @@ import {
   insertId,
   one,
   query,
+  toAffectation,
   toDonation,
   toNeed,
   toOperation,
   toUser,
   withTransaction,
+  type AffectationRow,
   type DonationRow,
   type NeedRow,
   type OperationRow,
@@ -213,21 +216,40 @@ const NEED_SELECT = `
   SELECT n.id, n.owner_id, u.display_name AS "owner_name", u.organisation AS "owner_org",
          n.title, n.description, n.category_id, n.quantity, n.region, n.city, n.status,
          n.created_at, n.updated_at,
-         (SELECT COALESCE(SUM(d.quantity), 0) FROM donations d
+         (SELECT COALESCE(SUM(d.accepted_quantity), 0) FROM donations d
            WHERE d.need_id = n.id AND d.status IN ('accepte', 'en_collecte', 'distribue')) AS "committed",
-         (SELECT COALESCE(SUM(d.quantity), 0) FROM donations d
-           WHERE d.need_id = n.id AND d.status = 'distribue' AND d.received_at IS NOT NULL) AS "received"
+         (SELECT COALESCE(SUM(a.received_quantity), 0) FROM affectations a
+           WHERE a.need_id = n.id AND a.reception_confirmed_at IS NOT NULL) AS "received"
   FROM needs n JOIN users u ON u.id = n.owner_id`
 
 const DONATION_SELECT = `
   SELECT d.id, d.donor_id, u.display_name AS "donor_name", u.region AS "donor_region", d.need_id,
          n.title AS "need_title", n.owner_id AS "need_owner_id", bo.display_name AS "need_owner_name",
-         d.category_id, d.item, d.quantity,
-         d.status, d.note, d.received_at, d.created_at, d.updated_at
+         (SELECT n0.quantity - COALESCE((SELECT SUM(d2.accepted_quantity) FROM donations d2
+             WHERE d2.need_id = n0.id AND d2.status IN ('accepte', 'en_collecte', 'distribue')), 0)
+           FROM needs n0 WHERE n0.id = d.need_id) AS "need_remaining",
+         d.category_id, d.item, d.quantity, d.accepted_quantity,
+         (SELECT COALESCE(SUM(a.quantity), 0) FROM affectations a
+           WHERE a.donation_id = d.id) AS "affected_quantity",
+         (SELECT COALESCE(SUM(a.received_quantity), 0) FROM affectations a
+           WHERE a.donation_id = d.id) AS "received_quantity",
+         d.status, d.note, d.created_at, d.updated_at,
+         (SELECT MAX(a.reception_confirmed_at) FROM affectations a
+           WHERE a.donation_id = d.id) AS "received_at"
   FROM donations d
   JOIN users u ON u.id = d.donor_id
   LEFT JOIN needs n ON n.id = d.need_id
   LEFT JOIN users bo ON bo.id = n.owner_id`
+
+const AFFECTATION_SELECT = `
+  SELECT a.id, a.donation_id, a.need_id, n.title AS "need_title", n.owner_id AS "need_owner_id",
+         o.display_name AS "need_owner_name", a.quantity, a.received_quantity, a.note,
+         a.admin_id, ad.display_name AS "admin_name", a.reception_confirmed_at,
+         a.reception_note, a.created_at
+  FROM affectations a
+  JOIN needs n ON n.id = a.need_id
+  JOIN users o ON o.id = n.owner_id
+  JOIN users ad ON ad.id = a.admin_id`
 
 const OPERATION_SELECT = `
   SELECT o.id, o.donation_id, d.item AS "item", o.need_id, n.title AS "need_title",
@@ -247,8 +269,41 @@ async function findDonation(id: number): Promise<Donation | null> {
   return row ? toDonation(row) : null
 }
 
+async function findAffectation(id: number): Promise<Affectation | null> {
+  const row = await one(`${AFFECTATION_SELECT} WHERE a.id = ?`, [id]) as AffectationRow | null
+  return row ? toAffectation(row) : null
+}
+
+/** Loads the affectations of the given donations in a single query. */
+async function withAffectations(donations: Donation[]): Promise<Donation[]> {
+  if (donations.length === 0) return donations
+  const ids = donations.map((donation) => donation.id)
+  const rows = await query(
+    `${AFFECTATION_SELECT} WHERE a.donation_id IN (${ids.map(() => '?').join(', ')})
+     ORDER BY a.created_at ASC, a.id ASC`,
+    ids,
+  ) as AffectationRow[]
+  const grouped = new Map<number, Affectation[]>()
+  for (const row of rows) {
+    const affectation = toAffectation(row)
+    const list = grouped.get(affectation.donationId) ?? []
+    list.push(affectation)
+    grouped.set(affectation.donationId, list)
+  }
+  return donations.map((donation) => ({
+    ...donation,
+    affectations: grouped.get(donation.id) ?? [],
+  }))
+}
+
+async function findDonationWithAffectations(id: number): Promise<Donation | null> {
+  const donation = await findDonation(id)
+  if (!donation) return null
+  return (await withAffectations([donation]))[0] ?? null
+}
+
 async function committedQuantity(needId: number): Promise<number> {
-  const row = await one(`SELECT COALESCE(SUM(quantity), 0) AS "total" FROM donations
+  const row = await one(`SELECT COALESCE(SUM(accepted_quantity), 0) AS "total" FROM donations
        WHERE need_id = ? AND status IN ('accepte', 'en_collecte', 'distribue')`, [needId]) as { total: number }
   return Number(row.total)
 }
@@ -281,43 +336,23 @@ async function refreshNeedStatus(needId: number | null): Promise<void> {
 }
 
 /** Each life-cycle step warns the party that now has to act. */
-async function notifyDonationEvent(
-  action: ActionName,
-  donation: Donation,
-  actor: User,
+async function notifyOwnersOfDonation(
+  donationId: number,
+  kind: 'don' | 'collecte' | 'reception',
+  title: string,
+  body: string,
+  link: string,
+  exceptId: number,
 ): Promise<void> {
-  const events: Record<
-    ActionName,
-    { recipient: number | null; kind: NotificationKind; title: string; body: string }
-  > = {
-    accepter: {
-      recipient: donation.donorId,
-      kind: 'don',
-      title: 'Don accepté',
-      body: `${donation.needOwnerName ?? 'La structure'} a accepté « ${donation.item} ». Vous pouvez organiser la collecte.`,
-    },
-    collecter: {
-      recipient: donation.needOwnerId,
-      kind: 'collecte',
-      title: 'Collecte organisée',
-      body: `${donation.donorName} a lancé la collecte de « ${donation.item} ».`,
-    },
-    distribuer: {
-      recipient: donation.needOwnerId,
-      kind: 'collecte',
-      title: 'Matériel en cours de distribution',
-      body: `${donation.donorName} a remis « ${donation.item} ». Confirmez la réception pour clôturer le don.`,
-    },
-    recevoir: {
-      recipient: donation.donorId,
-      kind: 'reception',
-      title: 'Réception confirmée',
-      body: `${donation.needOwnerName ?? 'La structure'} a confirmé la réception de ${donation.quantity} unité(s) de « ${donation.item} ». Votre reçu est disponible.`,
-    },
+  const rows = await query(
+    `SELECT DISTINCT n.owner_id AS "owner_id" FROM affectations a
+     JOIN needs n ON n.id = a.need_id WHERE a.donation_id = ?`,
+    [donationId],
+  ) as { owner_id: number }[]
+  for (const row of rows) {
+    if (Number(row.owner_id) === exceptId) continue
+    await notify(Number(row.owner_id), kind, title, body, link)
   }
-  const event = events[action]
-  if (event.recipient === null || event.recipient === actor.id) return
-  await notify(event.recipient, event.kind, event.title, event.body, action === 'recevoir' ? 'reports' : 'donations')
 }
 
 // ---------------------------------------------------------------------------
@@ -328,7 +363,7 @@ api.get('/api/referentials', async (c) =>
   c.json({
     categories: CATEGORIES,
     regions: REGIONS,
-    actions: ['accepter', 'collecter', 'distribuer', 'recevoir'],
+    actions: ['accepter', 'refuser', 'retirer', 'collecter', 'distribuer'],
   }),
 )
 
@@ -553,9 +588,23 @@ function donationScope(user: User): { sql: string; params: number[] } {
   if (user.role === 'admin') return { sql: '1 = 1', params: [] }
   if (user.role === 'donateur') return { sql: 'd.donor_id = ?', params: [user.id] }
   return {
-    sql: 'EXISTS (SELECT 1 FROM needs sn WHERE sn.id = d.need_id AND sn.owner_id = ?)',
-    params: [user.id],
+    sql: `(EXISTS (SELECT 1 FROM needs sn WHERE sn.id = d.need_id AND sn.owner_id = ?)
+      OR EXISTS (SELECT 1 FROM affectations sa JOIN needs sn2 ON sn2.id = sa.need_id
+                 WHERE sa.donation_id = d.id AND sn2.owner_id = ?))`,
+    params: [user.id, user.id],
   }
+}
+
+/** A donation is visible to the admin, its donor, its target structure and affected structures. */
+async function canAccessDonation(user: User, donation: Donation): Promise<boolean> {
+  if (user.role === 'admin' || donation.donorId === user.id) return true
+  if (donation.needOwnerId === user.id) return true
+  const row = await one(
+    `SELECT 1 AS "ok" FROM affectations a JOIN needs n ON n.id = a.need_id
+     WHERE a.donation_id = ? AND n.owner_id = ? LIMIT 1`,
+    [donation.id, user.id],
+  )
+  return row !== null
 }
 
 function needScope(user: User): { sql: string; params: number[] } {
@@ -571,8 +620,10 @@ function operationScope(user: User): { sql: string; params: number[] } {
   if (user.role === 'admin') return { sql: '1 = 1', params: [] }
   if (user.role === 'donateur') return { sql: 'd.donor_id = ?', params: [user.id] }
   return {
-    sql: 'EXISTS (SELECT 1 FROM needs sn WHERE sn.id = o.need_id AND sn.owner_id = ?)',
-    params: [user.id],
+    sql: `(EXISTS (SELECT 1 FROM needs sn WHERE sn.id = o.need_id AND sn.owner_id = ?)
+      OR EXISTS (SELECT 1 FROM affectations sa JOIN needs sn2 ON sn2.id = sa.need_id
+                 WHERE sa.donation_id = o.donation_id AND sn2.owner_id = ?))`,
+    params: [user.id, user.id],
   }
 }
 
@@ -602,7 +653,7 @@ api.get('/api/donations', async (c) => {
     params.push(user.id)
   }
   const rows = await query(`${DONATION_SELECT} WHERE ${where.join(' AND ')} ORDER BY d.created_at DESC LIMIT 200`, params) as DonationRow[]
-  return c.json({ donations: rows.map(toDonation) })
+  return c.json({ donations: await withAffectations(rows.map(toDonation)) })
 })
 
 api.post('/api/donations', async (c) => {
@@ -652,17 +703,23 @@ api.post('/api/donations', async (c) => {
         'donations',
       )
   }
-  return c.json({ donation: await findDonation(donationId) }, 201)
+  return c.json({ donation: await findDonationWithAffectations(donationId) }, 201)
 })
 
+/**
+ * Transitions reserved by actor (cahier des charges 3.2, table des transitions):
+ * the structure owner accepts or refuses; the donor withdraws before acceptance;
+ * the administrator records collection and distribution.
+ */
 const TRANSITIONS: Record<
   ActionName,
-  { from: string; to: string; by: 'donor' | 'beneficiary'; label: string }
+  { from: string; to: string; by: 'donor' | 'beneficiary' | 'admin'; label: OperationType }
 > = {
   accepter: { from: 'propose', to: 'accepte', by: 'beneficiary', label: 'acceptation' },
-  collecter: { from: 'accepte', to: 'en_collecte', by: 'donor', label: 'collecte' },
-  distribuer: { from: 'en_collecte', to: 'distribue', by: 'donor', label: 'distribution' },
-  recevoir: { from: 'distribue', to: 'distribue', by: 'beneficiary', label: 'reception' },
+  refuser: { from: 'propose', to: 'refuse', by: 'beneficiary', label: 'refus' },
+  retirer: { from: 'propose', to: 'retire', by: 'donor', label: 'retrait' },
+  collecter: { from: 'accepte', to: 'en_collecte', by: 'admin', label: 'collecte' },
+  distribuer: { from: 'en_collecte', to: 'distribue', by: 'admin', label: 'distribution' },
 }
 
 api.post('/api/donations/:id/action', async (c) => {
@@ -670,78 +727,95 @@ api.post('/api/donations/:id/action', async (c) => {
   const donation = await findDonation(Number(c.req.param('id')))
   if (!donation) throw new HttpError(404, 'Don introuvable.')
   const body = await readBody(c)
-  only(body, ['action', 'location', 'note'])
+  only(body, ['action', 'location', 'note', 'acceptedQuantity'])
   const action = choice(body, 'action', 'Action', [
     'accepter',
+    'refuser',
+    'retirer',
     'collecter',
     'distribuer',
-    'recevoir',
   ] as const)
   const transition = TRANSITIONS[action]
 
-  const isDonor = donation.donorId === user.id
-  const isBeneficiary = donation.needOwnerId !== null && donation.needOwnerId === user.id
-  const isAdmin = user.role === 'admin'
-  const allowed =
-    isAdmin || (transition.by === 'donor' ? isDonor : isBeneficiary)
-  if (!allowed) throw new HttpError(403, 'Vous n’êtes pas autorisé à effectuer cette action.')
-  if (action !== 'recevoir' && user.status !== 'actif')
+  if (transition.by === 'admin') {
+    if (user.role !== 'admin')
+      throw new HttpError(403, 'Cette action est réservée à l’administrateur.')
+  } else if (transition.by === 'donor') {
+    if (donation.donorId !== user.id)
+      throw new HttpError(403, 'Vous n’êtes pas autorisé à effectuer cette action.')
+  } else {
+    if (donation.needOwnerId === null || donation.needOwnerId !== user.id)
+      throw new HttpError(403, 'Vous n’êtes pas autorisé à effectuer cette action.')
+  }
+  if (transition.by !== 'admin' && user.status !== 'actif')
     throw new HttpError(403, 'Votre compte doit être validé par un administrateur.')
 
-  if (action === 'recevoir') {
-    if (donation.receivedAt !== null)
-      throw new HttpError(400, 'La réception de ce don est déjà confirmée.')
-  }
   if (donation.status !== transition.from)
     throw new HttpError(
-      400,
-      `Ce don est au statut « ${donation.status} » ; l’action « ${action} » n’est pas possible.`,
+      409,
+      `Ce don est au statut « ${DONATION_STATUS_LABELS[donation.status]} » ; l’action « ${action} » n’est pas possible.`,
     )
 
+  let requestedAccepted: number | null = null
   if (action === 'accepter') {
     if (donation.needId === null)
-      throw new HttpError(400, 'Associez d’abord ce don à une demande avant de l’accepter.')
-    const need = await findNeed(donation.needId)
-    if (!need) throw new HttpError(404, 'Demande introuvable.')
-    const remaining = need.quantity - need.committed
-    if (donation.quantity > remaining)
-      throw new HttpError(
-        400,
-        `La quantité proposée dépasse le reste à couvrir (${remaining} unité(s)).`,
-      )
+      throw new HttpError(400, 'Ce don n’est rattaché à aucune demande : la structure ne peut pas l’accepter.')
+    if (body.acceptedQuantity !== undefined && body.acceptedQuantity !== null && body.acceptedQuantity !== '') {
+      requestedAccepted = whole(body, 'acceptedQuantity', 'Quantité acceptée', donation.quantity)
+    }
   }
+  if (action === 'collecter' && donation.affectedQuantity <= 0)
+    throw new HttpError(409, 'Enregistrez d’abord une affectation avant la collecte.')
 
   const location = text(body, 'location', 'Lieu', { max: 120, optional: true })
   const note = text(body, 'note', 'Commentaire', { max: 400, optional: true })
   const now = Date.now()
 
   await withTransaction(async () => {
-    // Two simultaneous acceptances must not exceed the remaining quantity: the
-    // request row is locked for the duration of the transaction.
     if (action === 'accepter' && donation.needId !== null) {
       await one('SELECT id FROM needs WHERE id = ? FOR UPDATE', [donation.needId])
       const locked = await findNeed(donation.needId)
-      const remaining = locked ? locked.quantity - locked.committed : 0
-      if (!locked || donation.quantity > remaining)
+      if (!locked) throw new HttpError(404, 'Demande introuvable.')
+      if (locked.status !== 'ouverte')
+        throw new HttpError(409, 'Cette demande n’accepte plus de propositions.')
+      const remaining = locked.quantity - locked.committed
+      if (remaining <= 0)
+        throw new HttpError(409, 'Le reste à couvrir de cette demande est nul.')
+      const accepted = requestedAccepted ?? Math.min(donation.quantity, remaining)
+      if (accepted > remaining)
         throw new HttpError(
           400,
-          `La quantité proposée dépasse le reste à couvrir (${remaining} unité(s)).`,
+          `La quantité acceptée dépasse le reste à couvrir (${remaining} unité(s)).`,
         )
+      await execute(
+        'UPDATE donations SET status = ?, accepted_quantity = ?, updated_at = ? WHERE id = ?',
+        [transition.to, accepted, now, donation.id],
+      )
+      await logOperation({
+        donationId: donation.id,
+        needId: donation.needId,
+        type: transition.label,
+        actorId: user.id,
+        location,
+        note: note || `Quantité acceptée : ${accepted} sur ${donation.quantity}.`,
+      })
+      await refreshNeedStatus(donation.needId)
+      if (donation.donorId !== user.id)
+        await notify(
+          donation.donorId,
+          'don',
+          'Don accepté',
+          `${donation.needOwnerName ?? 'La structure'} a accepté ${accepted} unité(s) sur ${donation.quantity} de « ${donation.item} ».`,
+          'donations',
+        )
+      return
     }
 
-    if (action === 'recevoir') {
-      await execute('UPDATE donations SET received_at = ?, updated_at = ? WHERE id = ?', [
-        now,
-        now,
-        donation.id,
-      ])
-    } else {
-      await execute('UPDATE donations SET status = ?, updated_at = ? WHERE id = ?', [
-        transition.to,
-        now,
-        donation.id,
-      ])
-    }
+    await execute('UPDATE donations SET status = ?, updated_at = ? WHERE id = ?', [
+      transition.to,
+      now,
+      donation.id,
+    ])
     await logOperation({
       donationId: donation.id,
       needId: donation.needId,
@@ -750,19 +824,215 @@ api.post('/api/donations/:id/action', async (c) => {
       location,
       note,
     })
-    if (action === 'accepter') await refreshNeedStatus(donation.needId)
-    await notifyDonationEvent(action, donation, user)
+
+    if (action === 'refuser' && donation.donorId !== user.id)
+      await notify(
+        donation.donorId,
+        'don',
+        'Proposition refusée',
+        `${donation.needOwnerName ?? 'La structure'} a refusé « ${donation.item} »${note ? ` : ${note}` : ''}.`,
+        'donations',
+      )
+    if (action === 'retirer' && donation.needOwnerId !== null && donation.needOwnerId !== user.id)
+      await notify(
+        donation.needOwnerId,
+        'don',
+        'Proposition retirée',
+        `${donation.donorName} a retiré « ${donation.item} »${note ? ` : ${note}` : ''}.`,
+        'donations',
+      )
+    if (action === 'collecter') {
+      if (donation.donorId !== user.id)
+        await notify(
+          donation.donorId,
+          'collecte',
+          'Collecte enregistrée',
+          `La collecte de « ${donation.item} » est enregistrée${location ? ` à ${location}` : ''}.`,
+          'donations',
+        )
+      await notifyOwnersOfDonation(
+        donation.id,
+        'collecte',
+        'Collecte enregistrée',
+        `La collecte de « ${donation.item} » est enregistrée${location ? ` à ${location}` : ''}.`,
+        'donations',
+        user.id,
+      )
+    }
+    if (action === 'distribuer') {
+      if (donation.donorId !== user.id)
+        await notify(
+          donation.donorId,
+          'collecte',
+          'Distribution enregistrée',
+          `La distribution de « ${donation.item} » est enregistrée. La structure destinataire confirme la réception.`,
+          'donations',
+        )
+      await notifyOwnersOfDonation(
+        donation.id,
+        'collecte',
+        'Matériel distribué : réception à confirmer',
+        `La distribution de « ${donation.item} » est enregistrée. Confirmez la réception de chaque affectation.`,
+        'donations',
+        user.id,
+      )
+    }
   })
-  return c.json({ donation: await findDonation(donation.id) })
+  return c.json({ donation: await findDonationWithAffectations(donation.id) })
+})
+
+// ---------------------------------------------------------------------------
+// Affectations (F4.2) and reception per affectation (F4.3)
+// ---------------------------------------------------------------------------
+
+api.post('/api/donations/:id/affectations', async (c) => {
+  const admin = requireAdmin(c)
+  const donation = await findDonation(Number(c.req.param('id')))
+  if (!donation) throw new HttpError(404, 'Don introuvable.')
+  if (donation.status !== 'accepte')
+    throw new HttpError(
+      409,
+      'Une affectation s’enregistre après l’acceptation et avant la collecte.',
+    )
+  const body = await readBody(c)
+  only(body, ['needId', 'quantity', 'note'])
+  const needId = optionalId(body, 'needId')
+  if (needId === null) throw new HttpError(400, 'Le champ « Demande » est obligatoire.')
+  const remainingDonation = donation.acceptedQuantity - donation.affectedQuantity
+  if (remainingDonation <= 0)
+    throw new HttpError(409, 'Toute la quantité acceptée est déjà affectée.')
+  const quantity = whole(body, 'quantity', 'Quantité affectée', remainingDonation)
+  const note = text(body, 'note', 'Commentaire', { max: 400, optional: true })
+  const need = await findNeed(needId)
+  if (!need) throw new HttpError(404, 'Demande introuvable.')
+  if (need.categoryId !== donation.categoryId)
+    throw new HttpError(400, 'La demande cible n’est pas de la même catégorie que le don.')
+  if (need.id !== donation.needId && need.status !== 'ouverte')
+    throw new HttpError(409, 'Cette demande n’est plus ouverte.')
+
+  const now = Date.now()
+  await withTransaction(async () => {
+    await one('SELECT id FROM donations WHERE id = ? FOR UPDATE', [donation.id])
+    const fresh = await findDonation(donation.id)
+    if (!fresh || fresh.status !== 'accepte')
+      throw new HttpError(409, 'Une affectation s’enregistre après l’acceptation et avant la collecte.')
+    const available = fresh.acceptedQuantity - fresh.affectedQuantity
+    if (quantity > available)
+      throw new HttpError(
+        400,
+        `Il ne reste que ${available} unité(s) acceptée(s) à affecter sur ce don.`,
+      )
+    await one('SELECT id FROM needs WHERE id = ? FOR UPDATE', [needId])
+    const lockedNeed = await findNeed(needId)
+    if (!lockedNeed) throw new HttpError(404, 'Demande introuvable.')
+    if (needId !== fresh.needId) {
+      const capacity = lockedNeed.quantity - lockedNeed.committed
+      if (quantity > capacity)
+        throw new HttpError(
+          400,
+          `La quantité affectée dépasse le reste à couvrir de la demande (${capacity} unité(s)).`,
+        )
+    }
+    await insertId(
+      `INSERT INTO affectations
+       (donation_id, need_id, quantity, received_quantity, note, admin_id, reception_confirmed_at, reception_note, created_at)
+       VALUES (?, ?, ?, NULL, ?, ?, NULL, '', ?)`,
+      [fresh.id, needId, quantity, note, admin.id, now],
+    )
+    await logOperation({
+      donationId: fresh.id,
+      needId,
+      type: 'affectation',
+      actorId: admin.id,
+      location: '',
+      note: note || `Affectation de ${quantity} unité(s) à la demande « ${lockedNeed.title} ».`,
+    })
+    if (lockedNeed.ownerId !== admin.id)
+      await notify(
+        lockedNeed.ownerId,
+        'don',
+        'Un don a été affecté à votre demande',
+        `${quantity} unité(s) de ${fresh.item} ont été affectées à « ${lockedNeed.title} ».`,
+        'donations',
+      )
+    if (fresh.donorId !== admin.id)
+      await notify(
+        fresh.donorId,
+        'don',
+        'Votre don est affecté',
+        `${quantity} unité(s) de « ${fresh.item} » ont été affectées à la demande « ${lockedNeed.title} ».`,
+        'donations',
+      )
+  })
+  return c.json({ donation: await findDonationWithAffectations(donation.id) })
+})
+
+api.post('/api/affectations/:id/receive', async (c) => {
+  const user = requireActive(c)
+  if (user.role !== 'structure')
+    throw new HttpError(403, 'Seule la structure bénéficiaire confirme la réception.')
+  const affectation = await findAffectation(Number(c.req.param('id')))
+  if (!affectation) throw new HttpError(404, 'Affectation introuvable.')
+  if (affectation.needOwnerId !== user.id)
+    throw new HttpError(403, 'Cette affectation ne concerne pas votre structure.')
+  const body = await readBody(c)
+  only(body, ['quantityReceived', 'note'])
+  const quantityReceived = whole(body, 'quantityReceived', 'Quantité reçue', affectation.quantity)
+  const note = text(body, 'note', 'Note de réception', { max: 400, optional: true })
+  const donation = await findDonation(affectation.donationId)
+  if (!donation) throw new HttpError(404, 'Don introuvable.')
+  if (affectation.receptionConfirmedAt !== null)
+    throw new HttpError(409, 'La réception de cette affectation est déjà confirmée.')
+  if (donation.status !== 'distribue')
+    throw new HttpError(
+      409,
+      'La réception se confirme après l’enregistrement de la distribution.',
+    )
+  const now = Date.now()
+  await withTransaction(async () => {
+    await one('SELECT id FROM affectations WHERE id = ? FOR UPDATE', [affectation.id])
+    const locked = await findAffectation(affectation.id)
+    if (!locked || locked.receptionConfirmedAt !== null)
+      throw new HttpError(409, 'La réception de cette affectation est déjà confirmée.')
+    const updated = await execute(
+      `UPDATE affectations SET received_quantity = ?, reception_confirmed_at = ?, reception_note = ?
+       WHERE id = ? AND reception_confirmed_at IS NULL`,
+      [quantityReceived, now, note, affectation.id],
+    )
+    if (updated === 0)
+      throw new HttpError(409, 'La réception de cette affectation est déjà confirmée.')
+    const detail = [`${quantityReceived} / ${affectation.quantity} unité(s) reçue(s).`, note]
+      .filter(Boolean)
+      .join(' ')
+    await logOperation({
+      donationId: affectation.donationId,
+      needId: affectation.needId,
+      type: 'reception',
+      actorId: user.id,
+      location: '',
+      note: detail,
+    })
+    if (donation.donorId !== user.id)
+      await notify(
+        donation.donorId,
+        'reception',
+        'Réception confirmée',
+        `${user.organisation || user.displayName} a confirmé la réception de ${quantityReceived} unité(s) sur ${affectation.quantity} de « ${donation.item} ». Votre reçu est disponible.`,
+        'reports',
+      )
+  })
+  return c.json({
+    affectation: await findAffectation(affectation.id),
+    donation: await findDonationWithAffectations(donation.id),
+  })
 })
 
 api.get('/api/donations/:id/history', async (c) => {
   const user = requireUser(c)
   const donation = await findDonation(Number(c.req.param('id')))
   if (!donation) throw new HttpError(404, 'Don introuvable.')
-  const allowed =
-    user.role === 'admin' || donation.donorId === user.id || donation.needOwnerId === user.id
-  if (!allowed) throw new HttpError(403, 'Ce don ne vous concerne pas.')
+  if (!(await canAccessDonation(user, donation)))
+    throw new HttpError(403, 'Ce don ne vous concerne pas.')
   const rows = await query(`${OPERATION_SELECT} WHERE o.donation_id = ? ORDER BY o.created_at ASC, o.id ASC`, [donation.id]) as OperationRow[]
   return c.json({ operations: rows.map(toOperation) })
 })
@@ -798,16 +1068,19 @@ async function computeStats(user: User): Promise<Stats> {
 
   const donationAgg = await one(`SELECT COUNT(*) AS "total",
               COALESCE(SUM(CASE WHEN d.status = 'propose' THEN 1 ELSE 0 END), 0) AS "pending",
-              COALESCE(SUM(CASE WHEN d.status IN ('accepte', 'en_collecte', 'distribue') THEN d.quantity ELSE 0 END), 0) AS "donated",
-              COALESCE(SUM(CASE WHEN d.status = 'distribue' AND d.received_at IS NOT NULL THEN d.quantity ELSE 0 END), 0) AS "distributed",
+              COALESCE(SUM(CASE WHEN d.status IN ('accepte', 'en_collecte', 'distribue') THEN COALESCE(d.accepted_quantity, 0) ELSE 0 END), 0) AS "donated",
               COUNT(DISTINCT d.donor_id) AS "donors"
        FROM donations d WHERE ${donationsOf.sql}`, donationsOf.params) as {
     total: number
     pending: number
     donated: number
-    distributed: number
     donors: number
   }
+
+  // Received quantities are always aggregated from the affectations.
+  const receivedAgg = await one(`SELECT COALESCE(SUM(a.received_quantity), 0) AS "total"
+       FROM affectations a JOIN donations d ON d.id = a.donation_id
+       WHERE ${donationsOf.sql} AND a.reception_confirmed_at IS NOT NULL`, donationsOf.params) as { total: number }
 
   const structures = await one(`SELECT COUNT(DISTINCT n.owner_id) AS "total" FROM needs n WHERE ${needsOf.sql}`, needsOf.params) as { total: number }
 
@@ -819,15 +1092,15 @@ async function computeStats(user: User): Promise<Stats> {
         ))!.total
       : 0
 
-  const byCategory = await query(`SELECT d.category_id AS "categoryId", COALESCE(SUM(d.quantity), 0) AS "quantity", COUNT(*) AS "count"
+  const byCategory = await query(`SELECT d.category_id AS "categoryId", COALESCE(SUM(d.accepted_quantity), 0) AS "quantity", COUNT(*) AS "count"
        FROM donations d
-       WHERE ${donationsOf.sql} AND d.status <> 'propose'
+       WHERE ${donationsOf.sql} AND d.status IN ('accepte', 'en_collecte', 'distribue')
        GROUP BY d.category_id
        ORDER BY quantity DESC`, donationsOf.params) as { categoryId: string; quantity: number; count: number }[]
 
   const byRegion = await query(`SELECT n.region AS "region", COUNT(*) AS "needs", COALESCE(SUM(n.quantity), 0) AS "requested",
-              COALESCE(SUM((SELECT COALESCE(SUM(d2.quantity), 0) FROM donations d2
-                 WHERE d2.need_id = n.id AND d2.status = 'distribue' AND d2.received_at IS NOT NULL)), 0) AS "received"
+              COALESCE(SUM((SELECT COALESCE(SUM(a.received_quantity), 0) FROM affectations a
+                 WHERE a.need_id = n.id AND a.reception_confirmed_at IS NOT NULL)), 0) AS "received"
        FROM needs n WHERE ${needsOf.sql}
        GROUP BY n.region
        ORDER BY requested DESC`, needsOf.params) as {
@@ -839,8 +1112,8 @@ async function computeStats(user: User): Promise<Stats> {
 
   const byStructure = await query(`SELECT n.owner_id AS "ownerId", u.display_name AS "name", u.organisation AS "organisation",
               COUNT(*) AS "needs", COALESCE(SUM(n.quantity), 0) AS "requested",
-              COALESCE(SUM((SELECT COALESCE(SUM(d2.quantity), 0) FROM donations d2
-                 WHERE d2.need_id = n.id AND d2.status = 'distribue' AND d2.received_at IS NOT NULL)), 0) AS "received"
+              COALESCE(SUM((SELECT COALESCE(SUM(a.received_quantity), 0) FROM affectations a
+                 WHERE a.need_id = n.id AND a.reception_confirmed_at IS NOT NULL)), 0) AS "received"
        FROM needs n JOIN users u ON u.id = n.owner_id
        WHERE ${needsOf.sql}
        GROUP BY n.owner_id, u.display_name, u.organisation
@@ -863,7 +1136,7 @@ async function computeStats(user: User): Promise<Stats> {
     needsClosed: needAgg.closed,
     requestedQuantity: Number(needAgg.requested),
     donatedQuantity: Number(donationAgg.donated),
-    distributedQuantity: Number(donationAgg.distributed),
+    distributedQuantity: Number(receivedAgg.total),
     donationsCount: donationAgg.total,
     donationsPending: donationAgg.pending,
     donorsCount: donationAgg.donors,
@@ -901,10 +1174,10 @@ api.get('/api/map', async (c) => {
   const rows = await query(`SELECT n.region AS "region", n.category_id AS "categoryId", COUNT(*) AS "needs",
               COALESCE(SUM(CASE WHEN n.status = 'ouverte' THEN 1 ELSE 0 END), 0) AS "open",
               COALESCE(SUM(n.quantity), 0) AS "requested",
-              COALESCE(SUM((SELECT COALESCE(SUM(d.quantity), 0) FROM donations d
+              COALESCE(SUM((SELECT COALESCE(SUM(d.accepted_quantity), 0) FROM donations d
                  WHERE d.need_id = n.id AND d.status IN ('accepte', 'en_collecte', 'distribue'))), 0) AS "committed",
-              COALESCE(SUM((SELECT COALESCE(SUM(d.quantity), 0) FROM donations d
-                 WHERE d.need_id = n.id AND d.status = 'distribue' AND d.received_at IS NOT NULL)), 0) AS "received"
+              COALESCE(SUM((SELECT COALESCE(SUM(a.received_quantity), 0) FROM affectations a
+                 WHERE a.need_id = n.id AND a.reception_confirmed_at IS NOT NULL)), 0) AS "received"
        FROM needs n WHERE ${where.join(' AND ')}
        GROUP BY n.region, n.category_id`, params) as {
     region: string
@@ -973,9 +1246,12 @@ api.post('/api/notifications/read', async (c) => {
 })
 
 async function currentPlan(): Promise<AllocationPlan> {
-  const donationRows = await query(`${DONATION_SELECT} WHERE d.status = 'propose' AND d.need_id IS NULL ORDER BY d.created_at ASC`, []) as DonationRow[]
-  const needRows = await query(`${NEED_SELECT} WHERE n.status = 'ouverte' ORDER BY n.created_at ASC LIMIT 200`, []) as NeedRow[]
-  return buildAllocationPlan(donationRows.map(toDonation), needRows.map(toNeed))
+  const donationRows = await query(`${DONATION_SELECT} WHERE d.status = 'accepte' ORDER BY d.created_at ASC`, []) as DonationRow[]
+  const donations = (await withAffectations(donationRows.map(toDonation))).filter(
+    (donation) => donation.acceptedQuantity - donation.affectedQuantity > 0,
+  )
+  const needRows = await query(`${NEED_SELECT} WHERE n.status <> 'cloturee' ORDER BY n.created_at ASC LIMIT 200`, []) as NeedRow[]
+  return buildAllocationPlan(donations, needRows.map(toNeed))
 }
 
 api.get('/api/admin/allocations', async (c) => {
@@ -994,37 +1270,53 @@ api.post('/api/admin/allocations/apply', async (c) => {
   const applied = await withTransaction(async () => {
     let count = 0
     for (const proposal of plan.proposals) {
-      const changes = await execute(
-        "UPDATE donations SET need_id = ?, updated_at = ? WHERE id = ? AND need_id IS NULL AND status = 'propose'",
-        [proposal.needId, Date.now(), proposal.donationId],
+      await one('SELECT id FROM donations WHERE id = ? FOR UPDATE', [proposal.donationId])
+      const donation = await findDonation(proposal.donationId)
+      if (!donation || donation.status !== 'accepte') continue
+      if (proposal.quantity > donation.acceptedQuantity - donation.affectedQuantity) continue
+      await one('SELECT id FROM needs WHERE id = ? FOR UPDATE', [proposal.needId])
+      const need = await findNeed(proposal.needId)
+      if (!need) continue
+      if (need.id !== donation.needId && need.status !== 'ouverte') continue
+      if (need.id !== donation.needId && proposal.quantity > need.quantity - need.committed)
+        continue
+      const now = Date.now()
+      await execute(
+        `INSERT INTO affectations
+         (donation_id, need_id, quantity, received_quantity, note, admin_id, reception_confirmed_at, reception_note, created_at)
+         VALUES (?, ?, ?, NULL, ?, ?, NULL, '', ?)`,
+        [
+          donation.id,
+          need.id,
+          proposal.quantity,
+          `Affectation optimisée (score ${proposal.score}).`,
+          admin.id,
+          now,
+        ],
       )
-      if (changes === 0) continue
       count += 1
       await logOperation({
-        donationId: proposal.donationId,
-        needId: proposal.needId,
+        donationId: donation.id,
+        needId: need.id,
         type: 'affectation',
         actorId: admin.id,
         location: '',
-        note: `Affectation optimisée (score ${proposal.score}) vers la demande « ${proposal.needTitle} ».`,
+        note: `Affectation optimisée (score ${proposal.score}) vers la demande « ${need.title} » : ${proposal.quantity} unité(s).`,
       })
-      const need = await findNeed(proposal.needId)
-      if (need) {
+      if (need.ownerId !== admin.id)
         await notify(
           need.ownerId,
           'don',
           'Un don a été affecté à votre demande',
-          `${proposal.quantity} unité(s) de ${proposal.donationItem} ont été associées à « ${need.title} ».`,
+          `${proposal.quantity} unité(s) de ${donation.item} ont été affectées à « ${need.title} ».`,
           'donations',
         )
-      }
-      const donor = await one('SELECT donor_id FROM donations WHERE id = ?', [proposal.donationId]) as { donor_id: number } | null
-      if (donor)
+      if (donation.donorId !== admin.id)
         await notify(
-          donor.donor_id,
+          donation.donorId,
           'don',
           'Votre don est affecté',
-          `« ${proposal.donationItem} » a été associé à la demande « ${proposal.needTitle} ».`,
+          `${proposal.quantity} unité(s) de « ${donation.item} » ont été affectées à la demande « ${need.title} ».`,
           'donations',
         )
     }
@@ -1035,11 +1327,10 @@ api.post('/api/admin/allocations/apply', async (c) => {
 
 api.get('/api/donations/:id/receipt', async (c) => {
   const user = requireUser(c)
-  const donation = await findDonation(Number(c.req.param('id')))
+  const donation = await findDonationWithAffectations(Number(c.req.param('id')))
   if (!donation) throw new HttpError(404, 'Don introuvable.')
-  const allowed =
-    user.role === 'admin' || donation.donorId === user.id || donation.needOwnerId === user.id
-  if (!allowed) throw new HttpError(403, 'Ce don ne vous concerne pas.')
+  if (!(await canAccessDonation(user, donation)))
+    throw new HttpError(403, 'Ce don ne vous concerne pas.')
   if (donation.receivedAt === null)
     throw new HttpError(409, 'Le reçu sera disponible après la confirmation de réception.')
   const operations = await query(`${OPERATION_SELECT} WHERE o.donation_id = ? ORDER BY o.created_at ASC, o.id ASC`, [donation.id]) as OperationRow[]

@@ -87,7 +87,7 @@ export function ReportsView({ tick, notify }: ViewProps) {
                 <tr>
                   <th>Don</th>
                   <th>Structure</th>
-                  <th className="num">Quantité</th>
+                  <th className="num">Reçue</th>
                   <th>Réception</th>
                   <th></th>
                 </tr>
@@ -102,7 +102,7 @@ export function ReportsView({ tick, notify }: ViewProps) {
                       </span>
                     </td>
                     <td>{donation.needOwnerName ?? '—'}</td>
-                    <td className="num">{donation.quantity}</td>
+                    <td className="num">{donation.receivedQuantity}</td>
                     <td>{donation.receivedAt ? formatDate(donation.receivedAt) : '—'}</td>
                     <td className="num">
                       <a

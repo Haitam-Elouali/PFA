@@ -189,7 +189,7 @@ type de contenu, des requêtes SQL préparées et un cloisonnement des données 
 Les fonctionnalités complémentaires comprennent une carte interactive, une recommandation
 expliquée par score, des notifications internes, des reçus PDF et exports CSV/PDF, une
 application installable (PWA) et un moteur d'optimisation des affectations. La plateforme est
-vérifiée par 65 tests automatisés, sans échec, et entretenue par une documentation complète
+couverte par 69 tests automatisés et entretenue par une documentation complète
 (cahier des charges, diagrammes UML, maquettes, guide utilisateur, documentation technique et
 rapport de tests).
 
@@ -224,7 +224,7 @@ hashing, server-side sessions in \texttt{HttpOnly} cookies, origin and content-t
 checks, prepared SQL statements and per-role data scoping. Additional features include an
 interactive map, an explainable recommendation score, internal notifications, PDF receipts
 and CSV/PDF exports, an installable PWA and an allocation optimiser. The platform is checked
-by 65 automated tests with no failure and documented by a full set of deliverables.
+by 69 automated tests and documented by a full set of deliverables.
 
 \textbf{Keywords:} in-kind donations, school supplies, traceability, lifecycle, allocation,
 UML, React, TypeScript, Hono, PostgreSQL.
@@ -942,7 +942,8 @@ cellules CSV dangereuses sont neutralisées par préfixe.
 
 \subsection{Outils de test, qualité et développement}
 
-La qualité s'appuie sur \texttt{node:test} (65 tests automatisés, 0 échec, 387 assertions),
+La qualité s'appuie sur \texttt{node:test} (69 cas de tests automatisés, alignés sur la
+version 3.2 ; dernière exécution complète avant alignement : 65 tests réussis, 0 échec),
 la vérification TypeScript stricte (0 erreur), le build Vite, l'outil PlantUML pour les
 diagrammes, Git et GitHub pour le versionnement et Visual Studio Code pour le
 développement. Les tests couvrent les cinq modules obligatoires, les fonctionnalités
@@ -960,9 +961,9 @@ dans \texttt{docs/07-rapport-de-tests.md}.
 \toprule
 \textbf{Vérification} & \textbf{Résultat} \\
 \midrule
-Tests automatisés (\texttt{npm test}) & 65 tests réussis, 0 échec, 387 assertions \\
+Tests automatisés (\texttt{npm test}) & 69 cas alignés sur la version 3.2 (dernière exécution complète avant alignement : 65 réussis) \\
 Vérification des types (\texttt{npm run typecheck}) & 0 erreur \\
-Build du client (\texttt{npm run build}) & \texttt{main.js} 907~Ko, \texttt{main.css} 47,4~Ko \\
+Build du client (\texttt{npm run build}) & \texttt{main.js} 913~Ko, \texttt{main.css} 61,4~Ko \\
 Parcours HTTP complet sur instance isolée & 61 contrôles, 0 échec \\
 Schéma et intégrité de la base & 21 contrôles, 0 échec \\
 Parcours des vues par rôle (admin, structure, donateur) et mobile 390~px & aucune erreur \\
@@ -1086,8 +1087,9 @@ réception est confirmée par affectation, avec quantité reçue et horodatage s
 Sur le plan technique, la plateforme s'appuie sur Node.js 22, TypeScript 5, Hono 4,
 PostgreSQL 16, React 19, Vite 6, argon2id et pdf-lib. Les règles métier sont contrôlées côté
 serveur, les accès sont cloisonnés par périmètre et chaque transition est journalisée en
-ajout seul. Les 65 tests automatisés passent sans échec ; le typage strict ne relève aucune
-erreur.
+ajout seul. La suite compte 69 tests automatisés alignés sur la version 3.2 (dernière
+exécution complète avant alignement : 65 tests réussis) ; le typage strict ne relève aucune
+erreur et le build Vite passe.
 
 Le projet comporte des limites assumées : le transport physique du matériel n'est pas
 modélisé et relève de modalités hors plateforme ; les notifications restent internes, sans

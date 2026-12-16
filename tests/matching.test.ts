@@ -33,6 +33,7 @@ function need(overrides: Partial<Need> = {}): Need {
 }
 
 function donation(overrides: Partial<Donation> = {}): Donation {
+  const quantity = overrides.quantity ?? 40
   return {
     id: 1,
     donorId: 20,
@@ -42,14 +43,19 @@ function donation(overrides: Partial<Donation> = {}): Donation {
     needTitle: null,
     needOwnerId: null,
     needOwnerName: null,
+    needRemaining: null,
     categoryId: 'fournitures',
     item: 'Cahiers 200 pages',
-    quantity: 40,
-    status: 'propose',
+    quantity,
+    acceptedQuantity: quantity,
+    affectedQuantity: 0,
+    receivedQuantity: 0,
+    status: 'accepte',
     note: '',
     receivedAt: null,
     createdAt: Date.now() - 2 * DAY,
     updatedAt: Date.now() - 2 * DAY,
+    affectations: [],
     ...overrides,
   }
 }
@@ -108,21 +114,32 @@ describe('score de recommandation', () => {
 })
 
 describe('optimisation de l’affectation', () => {
-  test('un don non affecté est proposé sur une demande compatible', () => {
+  test('un don accepté est proposé sur une demande compatible', () => {
     const plan = buildAllocationPlan([donation()], [need({ quantity: 100 })])
     expect(plan.proposals).toHaveLength(1)
     expect(plan.proposals[0]!.needId).toBe(1)
+    expect(plan.proposals[0]!.quantity).toBe(40)
     expect(plan.coveredUnits).toBe(40)
     expect(plan.proposals[0]!.reasons.length).toBeGreaterThan(0)
   })
 
-  test('une quantité supérieure au reste à couvrir est écartée avec un motif', () => {
+  test('un don plus grand que le reste à couvrir est affecté partiellement', () => {
     const plan = buildAllocationPlan(
       [donation({ quantity: 80 })],
       [need({ quantity: 100, committed: 60 })],
     )
+    expect(plan.proposals).toHaveLength(1)
+    expect(plan.proposals[0]!.quantity).toBe(40)
+    expect(plan.coveredUnits).toBe(40)
+  })
+
+  test('une demande sans reste à couvrir écarte le don avec un motif', () => {
+    const plan = buildAllocationPlan(
+      [donation()],
+      [need({ quantity: 100, committed: 100 })],
+    )
     expect(plan.proposals).toHaveLength(0)
-    expect(plan.unmatched[0]!.reason).toContain('reste à couvrir')
+    expect(plan.unmatched[0]!.reason).toContain('couvertes')
   })
 
   test('les catégories différentes ne sont jamais rapprochées', () => {
@@ -134,13 +151,29 @@ describe('optimisation de l’affectation', () => {
     expect(plan.unmatched[0]!.reason).toContain('même catégorie')
   })
 
-  test('un don déjà affecté ou accepté n’entre pas dans le plan', () => {
+  test('un don non accepté, refusé ou déjà affecté n’entre pas dans le plan', () => {
     const plan = buildAllocationPlan(
-      [donation({ needId: 3 }), donation({ id: 2, status: 'accepte' })],
+      [
+        donation({ status: 'propose' }),
+        donation({ id: 2, status: 'refuse' }),
+        donation({ id: 3, affectedQuantity: 40 }),
+      ],
       [need()],
     )
     expect(plan.proposals).toHaveLength(0)
     expect(plan.unmatched).toHaveLength(0)
+  })
+
+  test('un don accepté peut être réparti entre plusieurs demandes', () => {
+    const plan = buildAllocationPlan(
+      [donation({ quantity: 60 })],
+      [
+        need({ id: 1, quantity: 30 }),
+        need({ id: 2, quantity: 20, categoryId: 'fournitures' }),
+      ],
+    )
+    expect(plan.proposals).toHaveLength(2)
+    expect(plan.coveredUnits).toBe(50)
   })
 
   test('le plan ne dépasse jamais la capacité d’une demande', () => {

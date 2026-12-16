@@ -2,17 +2,28 @@ export type Role = 'admin' | 'donateur' | 'structure'
 export type OrgType = 'etablissement' | 'association'
 export type AccountStatus = 'actif' | 'en_attente' | 'refuse'
 export type NeedStatus = 'ouverte' | 'satisfaite' | 'cloturee'
-export type DonationStatus = 'propose' | 'accepte' | 'en_collecte' | 'distribue'
+export type DonationStatus =
+  | 'propose'
+  | 'accepte'
+  | 'en_collecte'
+  | 'distribue'
+  | 'refuse'
+  | 'retire'
 export type OperationType =
   | 'proposition'
   | 'affectation'
   | 'acceptation'
+  | 'refus'
+  | 'retrait'
   | 'collecte'
   | 'distribution'
   | 'reception'
 
-/** Life-cycle actions available on a donation. */
-export type ActionName = 'accepter' | 'collecter' | 'distribuer' | 'recevoir'
+/**
+ * Life-cycle actions available on a donation. Reception is confirmed per
+ * affectation, not on the donation itself.
+ */
+export type ActionName = 'accepter' | 'refuser' | 'retirer' | 'collecter' | 'distribuer'
 
 export const CATEGORIES = [
   { id: 'fournitures', label: 'Fournitures scolaires' },
@@ -88,12 +99,16 @@ export const DONATION_STATUS_LABELS: Record<DonationStatus, string> = {
   accepte: 'Accepté',
   en_collecte: 'En collecte',
   distribue: 'Distribué',
+  refuse: 'Refusé',
+  retire: 'Retiré',
 }
 
 export const OPERATION_LABELS: Record<OperationType, string> = {
   proposition: 'Proposition de don',
   affectation: 'Affectation à une demande',
   acceptation: 'Acceptation',
+  refus: 'Refus de la proposition',
+  retrait: 'Retrait de la proposition',
   collecte: 'Collecte',
   distribution: 'Distribution',
   reception: 'Réception confirmée',
@@ -136,23 +151,55 @@ export type Need = {
   updatedAt: number
 }
 
+/**
+ * Quantitative link between one donation and one need, created by an
+ * administrator. Reception is confirmed on the affectation by the structure
+ * that owns the need.
+ */
+export type Affectation = {
+  id: number
+  donationId: number
+  needId: number
+  needTitle: string
+  needOwnerId: number
+  needOwnerName: string
+  quantity: number
+  receivedQuantity: number | null
+  note: string
+  adminId: number
+  adminName: string
+  receptionConfirmedAt: number | null
+  receptionNote: string
+  createdAt: number
+}
+
 export type Donation = {
   id: number
   donorId: number
   donorName: string
   donorRegion: string
+  /** Preferred need of the donor (F3.2); not the effective affectation. */
   needId: number | null
   needTitle: string | null
   needOwnerId: number | null
   needOwnerName: string | null
+  needRemaining: number | null
   categoryId: string
   item: string
   quantity: number
+  /** Quantity accepted by the structure (all or part of the proposal). */
+  acceptedQuantity: number
+  /** Sum of the quantities of the affectations. */
+  affectedQuantity: number
+  /** Sum of the quantities received, from the affectations. */
+  receivedQuantity: number
   status: DonationStatus
   note: string
+  /** Last reception confirmation among the affectations. */
   receivedAt: number | null
   createdAt: number
   updatedAt: number
+  affectations: Affectation[]
 }
 
 export type Operation = {
@@ -273,6 +320,11 @@ export function needProgress(need: Need): number {
 
 export function needRemaining(need: Need): number {
   return Math.max(0, need.quantity - need.committed)
+}
+
+/** Quantity accepted on a donation that is not yet affected to a need. */
+export function donationRemaining(donation: Donation): number {
+  return Math.max(0, donation.acceptedQuantity - donation.affectedQuantity)
 }
 
 export function formatDate(value: number): string {

@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react'
 import { MapPin, PackageCheck, Truck } from 'lucide-react'
 import type { Donation } from '../shared/types'
 import { api, errorMessage } from './api'
-import { DonationActions } from './donation-actions'
+import { AffectationList, DonationActions } from './donation-actions'
 import { Card, Empty } from './ui'
 import type { ViewProps } from './shell'
 
 const STAGES = [
-  { key: 'accepte', title: 'À collecter', icon: MapPin },
+  { key: 'accepte', title: 'À affecter et collecter', icon: MapPin },
   { key: 'en_collecte', title: 'En collecte', icon: Truck },
-  { key: 'distribue', title: 'À réceptionner', icon: PackageCheck },
+  { key: 'distribue', title: 'À réceptionner par affectation', icon: PackageCheck },
 ] as const
 
 export function DistributionView({ user, tick, refresh, notify }: ViewProps) {
@@ -45,7 +45,7 @@ export function DistributionView({ user, tick, refresh, notify }: ViewProps) {
     return (
       <Empty
         title="Aucune opération en cours"
-        description="Les dons acceptés apparaîtront ici pour la collecte et la distribution."
+        description="Les dons acceptés apparaîtront ici pour l’affectation, la collecte et la distribution."
       />
     )
 
@@ -93,6 +93,12 @@ export function DistributionView({ user, tick, refresh, notify }: ViewProps) {
                           onDone={refresh}
                         />
                       </div>
+                      <AffectationList
+                        donation={donation}
+                        user={user}
+                        notify={notify}
+                        onDone={refresh}
+                      />
                     </li>
                   ))}
                 </ul>

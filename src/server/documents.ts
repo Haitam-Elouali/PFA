@@ -173,18 +173,30 @@ export async function buildReceiptPdf(input: {
   section(frame, 'Don')
   fact(frame, 'Matériel', donation.item)
   fact(frame, 'Catégorie', CATEGORY_LABELS[donation.categoryId] ?? donation.categoryId)
-  fact(frame, 'Quantité', `${donation.quantity} unité(s)`)
+  fact(frame, 'Quantité proposée', `${donation.quantity} unité(s)`)
+  fact(frame, 'Quantité acceptée', `${donation.acceptedQuantity} unité(s)`)
   fact(frame, 'Statut', DONATION_STATUS_LABELS[donation.status])
 
-  section(frame, 'Bénéficiaire')
-  fact(frame, 'Structure', need ? need.ownerOrg || need.ownerName : 'Don non affecté à une demande')
-  if (need) {
-    fact(frame, 'Demande couverte', need.title)
-    fact(frame, 'Localisation', `${need.city}, ${need.region}`)
+  section(frame, 'Affectations et réceptions')
+  if (donation.affectations.length === 0) {
+    fact(frame, 'Structure', need ? need.ownerOrg || need.ownerName : 'Aucune affectation enregistrée')
+  } else {
+    for (const affectation of donation.affectations) {
+      const reception = affectation.receptionConfirmedAt
+        ? `${affectation.receivedQuantity ?? 0}/${affectation.quantity} unite(s), confirmee le ${formatDateTime(affectation.receptionConfirmedAt)}`
+        : `${affectation.quantity} unite(s) affectee(s), reception en attente`
+      fact(
+        frame,
+        `Demande - ${affectation.needOwnerName}`,
+        `${affectation.needTitle} : ${reception}`,
+        MARGIN,
+        420,
+      )
+    }
   }
   fact(
     frame,
-    'Réception confirmée le',
+    'Dernière réception confirmée le',
     donation.receivedAt ? formatDateTime(donation.receivedAt) : 'En attente de confirmation',
   )
 
@@ -361,7 +373,9 @@ export function donationsCsv(donations: Donation[]): string {
       'Région du donateur',
       'Matériel',
       'Catégorie',
-      'Quantité',
+      'Quantité proposée',
+      'Quantité acceptée',
+      'Quantité reçue',
       'Statut',
       'Demande',
       'Structure bénéficiaire',
@@ -377,8 +391,10 @@ export function donationsCsv(donations: Donation[]): string {
       donation.item,
       CATEGORY_LABELS[donation.categoryId] ?? donation.categoryId,
       donation.quantity,
+      donation.acceptedQuantity,
+      donation.receivedQuantity,
       DONATION_STATUS_LABELS[donation.status],
-      donation.needTitle ?? 'Non affecté',
+      donation.needTitle ?? 'Non rattaché',
       donation.needOwnerName ?? '',
       donation.receivedAt ? formatDateTime(donation.receivedAt) : '',
     ])

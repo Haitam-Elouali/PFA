@@ -18,7 +18,7 @@ PostgreSQL 16 (pool pg, transactions, contraintes déclaratives)
 - Le **client** est une application React compilée par `Vite 6` en un fichier JS et un fichier
   CSS. Aucun routeur côté client : une barre latérale change la vue affichée.
 - Le **serveur** expose une API JSON sous `/api/*` et sert les fichiers statiques de `public/`.
-- La **base** est un serveur PostgreSQL 16 : le schéma (six tables, index, contraintes) et le
+- La **base** est un serveur PostgreSQL 16 : le schéma (sept tables, index, contraintes) et le
   jeu de démonstration sont créés au premier démarrage.
 
 ## 2. Justification des choix techniques
@@ -39,9 +39,9 @@ PostgreSQL 16 (pool pg, transactions, contraintes déclaratives)
 
 ## 3. Modèle de données
 
-Cinq tables métier et une table de notifications. Les quantités sont des entiers contrôlés par
-`CHECK`, les identifiants des `bigint` générés par identité, les dates des `timestamptz` (UTC)
-lues en millisecondes par l'API.
+Six tables métier et une table de notifications, soit **sept tables** (version 3.2). Les
+quantités sont des entiers contrôlés par `CHECK`, les identifiants des `bigint` générés par
+identité, les dates des `timestamptz` (UTC) lues en millisecondes par l'API.
 
 Les **catégories de matériel** et les **régions** sont des référentiels fermés, définis une seule
 fois dans `src/shared/types.ts` et partagés par le client et le serveur. Ils restent dans le code
@@ -77,43 +77,61 @@ inutilisable côté serveur.
 `region`, `city`, `status` (`ouverte` \| `satisfaite` \| `cloturee`), `created_at`,
 `updated_at`.
 
-Les quantités **engagées** et **reçues** ne sont pas stockées : elles sont calculées par
-sous-requête, ce qui évite toute désynchronisation.
+Les quantités **engagées** (somme des quantités acceptées) et **reçues** (somme des quantités
+reçues sur les affectations) ne sont pas stockées : elles sont calculées par sous-requête, ce qui
+évite toute désynchronisation.
 
 ### 3.4 `donations`
 
-`id`, `donor_id` → `users.id`, `need_id` → `needs.id` (`NULL` si non affecté, `ON DELETE SET
-NULL`), `category_id`, `item`, `quantity`, `status` (`propose` \| `accepte` \| `en_collecte` \|
-`distribue`), `note`, `received_at` (`NULL` tant que la réception n'est pas confirmée),
-`created_at`, `updated_at`.
+`id`, `donor_id` → `users.id`, `need_id` → `needs.id` (`NULL` si aucune demande cible, `ON
+DELETE SET NULL` : simple préférence du donateur, F3.2), `category_id`, `item`, `quantity`
+(quantité proposée), `accepted_quantity` (`NULL` avant acceptation, sinon comprise entre 1 et
+`quantity`), `status` (`propose` \| `accepte` \| `en_collecte` \| `distribue` \| `refuse` \|
+`retire`), `note`, `created_at`, `updated_at`.
 
-### 3.5 `operations`
+### 3.5 `affectations`
+
+Table ajoutée en version 3.2 pour matérialiser le lien plusieurs-à-plusieurs entre un don et un
+besoin : `id`, `donation_id` → `donations.id` (cascade), `need_id` → `needs.id` (cascade),
+`quantity` (quantité affectée), `received_quantity` (`NULL` tant que la réception n'est pas
+confirmée), `note`, `admin_id` → `users.id` (administrateur qui réalise l'affectation),
+`reception_confirmed_at` (`NULL` tant que la réception n'est pas confirmée),
+`reception_note`, `created_at`.
+
+Elle porte la quantité reçue et les informations de réception, ce qui évite une table séparée.
+Un même don peut être réparti entre plusieurs besoins et un même besoin recevoir plusieurs
+dons.
+
+### 3.6 `operations`
 
 `id`, `donation_id` → `donations.id` (cascade), `need_id`, `type` (`proposition`,
-`affectation`, `acceptation`, `collecte`, `distribution`, `reception`), `actor_id` → `users.id`,
-`location`, `note`, `created_at`.
+`affectation`, `acceptation`, `refus`, `retrait`, `collecte`, `distribution`, `reception`),
+`actor_id` → `users.id`, `location`, `note`, `created_at`.
 
-C'est la table d'audit : chaque transition du don y écrit une ligne, ce qui rend l'historique
-reconstructible et opposable.
+C'est la table d'audit : chaque transition du don et chaque réception d'affectation y écrit une
+ligne, ce qui rend l'historique reconstructible et opposable.
 
-### 3.6 `notifications`
+### 3.7 `notifications`
 
 `id`, `user_id` → `users.id` (cascade), `kind`, `title`, `body`, `link` (vue à ouvrir),
 `read_at`, `created_at`. Une ligne par destinataire ; aucune notification n'est envoyée par
 e-mail.
 
-### 3.7 Index
+### 3.8 Index
 
 `users(status, role)`, `sessions(user_id)`, `needs(owner_id)`, `needs(region, category_id,
 status)`, `donations(need_id)`, `donations(donor_id)`, `donations(status)`,
-`operations(donation_id)`, `operations(created_at DESC)`,
-`notifications(user_id, created_at DESC)`.
+`affectations(donation_id)`, `affectations(need_id)`, `operations(donation_id)`,
+`operations(created_at DESC)`, `notifications(user_id, created_at DESC)`.
 
-### 3.8 Cardinalités
+### 3.9 Cardinalités
 
 - un `users` (structure) publie **0..n** `needs` ;
 - un `users` (donateur) émet **0..n** `donations` ;
-- une `needs` reçoit **0..n** `donations` ;
+- une `donation` peut viser **0..1** `need` (préférence F3.2) ;
+- une `donation` est répartie en **0..n** `affectations` ;
+- un `need` reçoit **0..n** `affectations` ;
+- un `users` (administrateur) réalise **0..n** `affectations` ;
 - une `donation` génère **1..n** `operations` ;
 - un `users` reçoit **0..n** `notifications` ;
 - un `users` possède **0..n** `sessions`.
@@ -121,22 +139,32 @@ status)`, `donations(need_id)`, `donations(donor_id)`, `donations(status)`,
 ## 4. Cycle de vie d'un don
 
 ```
-proposé ──accepter(struct.)──► accepté ──collecter(donateur)──► en collecte
-                                                                    │
-                                                        distribuer(donateur)
-                                                                    ▼
-                                                               distribué
-                                                                    │
-                                                     recevoir(struct.) → received_at
+proposé ──accepter ou refuser(structure)──► accepté / refusé
+   │
+   └──retirer(donateur, F3.7)──► retiré
+
+accepté ──affecter(admin)──► affectation(s) ──collecter(admin)──► en collecte
+                                                                     │
+                                                        distribuer(admin)
+                                                                     ▼
+                                                                 distribué
+                                                                     │
+                                   confirmer la réception(structure, par affectation)
 ```
 
 Règles invariantes :
 
-1. Seule la structure propriétaire de la demande accepte.
-2. Seul le donateur propriétaire collecte et distribue ; l'administrateur peut agir en secours.
-3. La réception n'est possible qu'après distribution et une seule fois.
-4. Une action hors séquence est refusée avec le statut courant dans le message.
-5. L'acceptation vérifie que la quantité ne dépasse pas le reste à couvrir.
+1. Seule la structure propriétaire du besoin accepte (tout ou partie), refuse ou confirme la
+   réception de chaque affectation.
+2. Seul le donateur propriétaire retire sa proposition avant acceptation (F3.7).
+3. Seul l'administrateur affecte une quantité à une demande, puis enregistre la collecte et la
+   distribution. Ces actions sont une coordination numérique, pas le transport physique.
+4. Une affectation respecte deux plafonds : somme affectée ≤ quantité acceptée du don ; somme
+   affectée à une demande ≤ reste à couvrir de la demande (sauf demande cible déjà réservée).
+5. La collecte exige au moins une affectation ; la réception n'est possible qu'après
+   distribution, une seule fois par affectation, et enregistre la quantité reçue.
+6. Une action hors séquence est refusée avec le code 409 et le statut courant dans le message.
+7. L'acceptation vérifie que la quantité acceptée ne dépasse pas le reste à couvrir.
 
 ## 5. Algorithmes des fonctionnalités complémentaires
 
@@ -163,24 +191,27 @@ Le score est arrondi et borné à 100. Chaque suggestion expose les raisons text
 correspondantes (« 198 km », « aucune promesse enregistrée »…) : le classement est
 explicable, pas une boîte noire.
 
-### 5.3 Optimisation de l'affectation
+### 5.3 Optimisation de l'affectation (F6.6)
 
-Problème : affecter des dons non affectés (`need_id NULL`, statut `propose`) à des demandes
-ouvertes, en respectant catégorie et capacité.
+Problème : répartir la quantité acceptée et non encore affectée des dons au statut `accepte`
+entre les demandes ouvertes, en respectant catégorie et capacité. La quantité affectée peut
+être partielle : un don peut être réparti entre plusieurs besoins et un besoin recevoir
+plusieurs dons.
 
-1. Construire tous les couples (don, demande) admissibles : même catégorie, reste à couvrir
-   supérieur ou égal à la quantité offerte.
-2. Noter chaque couple :
-   `35 × proximité + 20 × (quantité / reste) + 45 × priorité(demande)`,
+1. Construire tous les couples (don, demande) admissibles : même catégorie, reste à affecter
+   du don positif, demande non clôturée ; la demande cible du don (F3.2) est admise sans
+   consommer sa capacité, car la quantité acceptée l'a déjà réservée.
+2. Quantité proposée = minimum entre le reste à affecter du don et la capacité de la demande.
+   Noter chaque couple : `35 × proximité + 20 × (quantité / reste) + 45 × priorité(demande)`,
    avec `priorité = 0,75 × (reste / quantité) + 0,25 × min(1, ancienneté/45 j)`.
 3. Trier les couples par score décroissant, puis par priorité de la demande.
-4. Affecter gloutonnement, en décrémentant la capacité restante de chaque demande.
-5. Exposer les dons non affectés avec un motif (catégorie absente, capacité insuffisante,
-   demande déjà couverte par le plan).
+4. Affecter gloutonnement : décrémenter le reste du don et, hors demande cible, la capacité
+   restante de la demande.
+5. Exposer les dons non affectés avec un motif (catégorie absente, demandes déjà couvertes).
 
 Le calcul est **une prévisualisation** : rien n'est écrit avant validation par
-l'administrateur. L'application écrit alors `need_id`, journalise une opération
-`affectation` et notifie la structure et le donateur.
+l'administrateur. L'application insère alors une ligne `affectations`, journalise une
+opération `affectation` et notifie la structure et le donateur.
 
 ## 6. Sécurité
 

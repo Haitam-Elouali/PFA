@@ -1504,7 +1504,7 @@ textarea.input {
 
 .board {
   display: grid;
-  grid-template-columns: repeat(4, minmax(200px, 1fr));
+  grid-template-columns: repeat(6, minmax(185px, 1fr));
   gap: 1rem;
   align-items: start;
   overflow-x: auto;
@@ -3208,4 +3208,23 @@ h3,
 
 .leaflet-container {
   background: #ece4d2;
+}
+
+/* --------------------------------------------------------- affectations */
+.affectation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+
+.affectation-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem;
+  background: var(--sand-100);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 8px);
 }

@@ -143,6 +143,22 @@ async function act(cookie: string, donationId: number, action: string) {
   })
 }
 
+async function assign(cookie: string, donationId: number, needId: number, quantity: number) {
+  return call(`/api/donations/${donationId}/affectations`, {
+    method: 'POST',
+    cookie,
+    body: { needId, quantity, note: '' },
+  })
+}
+
+async function receive(cookie: string, affectationId: number, quantityReceived: number) {
+  return call(`/api/affectations/${affectationId}/receive`, {
+    method: 'POST',
+    cookie,
+    body: { quantityReceived, note: '' },
+  })
+}
+
 let adminCookie = ''
 let adminId = 0
 let structure = { id: 0, email: '', cookie: '' }
@@ -308,20 +324,39 @@ describe('notifications', () => {
     const need = await createNeed(structure.cookie, { title: 'Cycle notifié', quantity: 10 })
     const donation = await createDonation(donor.cookie, { needId: need.id, quantity: 10 })
 
-    const donorBefore = await call('/api/notifications', { cookie: donor.cookie })
+    const unreadDonor = async () =>
+      (await call('/api/notifications', { cookie: donor.cookie })).body.unread as number
+
+    let before = await unreadDonor()
     expect((await act(structure.cookie, donation.id, 'accepter')).status).toBe(200)
-    const donorAfter = await call('/api/notifications', { cookie: donor.cookie })
-    expect(donorAfter.body.unread).toBe(donorBefore.body.unread + 1)
-    expect(donorAfter.body.notifications[0].kind).toBe('don')
+    let after = await unreadDonor()
+    expect(after).toBe(before + 1)
+    const accepted = await call('/api/notifications', { cookie: donor.cookie })
+    expect(accepted.body.notifications[0].kind).toBe('don')
 
-    expect((await act(donor.cookie, donation.id, 'collecter')).status).toBe(200)
-    expect((await act(donor.cookie, donation.id, 'distribuer')).status).toBe(200)
+    before = await unreadDonor()
+    const assigned = await assign(adminCookie, donation.id, need.id, 10)
+    expect(assigned.status).toBe(200)
+    const affectationId = assigned.body.donation.affectations[0].id
+    after = await unreadDonor()
+    expect(after).toBe(before + 1)
 
-    const receiptBefore = await call('/api/notifications', { cookie: donor.cookie })
-    expect((await act(structure.cookie, donation.id, 'recevoir')).status).toBe(200)
-    const receiptAfter = await call('/api/notifications', { cookie: donor.cookie })
-    expect(receiptAfter.body.unread).toBe(receiptBefore.body.unread + 1)
-    expect(receiptAfter.body.notifications[0].kind).toBe('reception')
+    before = await unreadDonor()
+    expect((await act(adminCookie, donation.id, 'collecter')).status).toBe(200)
+    after = await unreadDonor()
+    expect(after).toBe(before + 1)
+
+    before = await unreadDonor()
+    expect((await act(adminCookie, donation.id, 'distribuer')).status).toBe(200)
+    after = await unreadDonor()
+    expect(after).toBe(before + 1)
+
+    before = await unreadDonor()
+    expect((await receive(structure.cookie, affectationId, 10)).status).toBe(200)
+    after = await unreadDonor()
+    expect(after).toBe(before + 1)
+    const receipt = await call('/api/notifications', { cookie: donor.cookie })
+    expect(receipt.body.notifications[0].kind).toBe('reception')
   })
 
   test('les notifications se marquent comme lues, pour soi uniquement', async () => {
@@ -355,9 +390,12 @@ describe('reçus et rapports', () => {
     const need = await createNeed(structure.cookie, { title: 'Reçu complet', quantity: 4 })
     const donation = await createDonation(donor.cookie, { needId: need.id, quantity: 4 })
     expect((await act(structure.cookie, donation.id, 'accepter')).status).toBe(200)
-    expect((await act(donor.cookie, donation.id, 'collecter')).status).toBe(200)
-    expect((await act(donor.cookie, donation.id, 'distribuer')).status).toBe(200)
-    expect((await act(structure.cookie, donation.id, 'recevoir')).status).toBe(200)
+    const assigned = await assign(adminCookie, donation.id, need.id, 4)
+    expect(assigned.status).toBe(200)
+    const affectationId = assigned.body.donation.affectations[0].id
+    expect((await act(adminCookie, donation.id, 'collecter')).status).toBe(200)
+    expect((await act(adminCookie, donation.id, 'distribuer')).status).toBe(200)
+    expect((await receive(structure.cookie, affectationId, 4)).status).toBe(200)
 
     const response = await raw(`/api/donations/${donation.id}/receipt`, donor.cookie)
     expect(response.status).toBe(200)
@@ -444,8 +482,9 @@ describe('optimisation de l’affectation', () => {
     const donation = await createDonation(donor.cookie, {
       categoryId: 'cartables',
       quantity: 12,
+      needId: need.id,
     })
-    expect(donation.needId).toBeNull()
+    expect((await act(structure.cookie, donation.id, 'accepter')).status).toBe(200)
 
     const preview = await call('/api/admin/allocations', { cookie: adminCookie })
     expect(preview.status).toBe(200)
@@ -454,6 +493,7 @@ describe('optimisation de l’affectation', () => {
     )
     expect(proposal).toBeTruthy()
     expect(proposal.needId).toBe(need.id)
+    expect(proposal.quantity).toBe(12)
     expect(proposal.reasons.length).toBeGreaterThan(0)
 
     const applied = await call('/api/admin/allocations/apply', {
@@ -464,10 +504,11 @@ describe('optimisation de l’affectation', () => {
     expect(applied.status).toBe(200)
     expect(applied.body.applied).toBeGreaterThanOrEqual(1)
 
-    const row = (await one<{ need_id: number }>('SELECT need_id FROM donations WHERE id = ?', [
-      donation.id,
-    ]))!
-    expect(row.need_id).toBe(need.id)
+    const row = (await one<{ total: number }>(
+      'SELECT COALESCE(SUM(quantity), 0) AS total FROM affectations WHERE donation_id = ? AND need_id = ?',
+      [donation.id, need.id],
+    ))!
+    expect(Number(row.total)).toBe(12)
 
     const after = await call('/api/admin/allocations', { cookie: adminCookie })
     const stillThere = after.body.plan.proposals.some(

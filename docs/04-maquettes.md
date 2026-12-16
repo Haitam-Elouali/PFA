@@ -64,7 +64,7 @@ L'icône PWA garde un octogone régulier et un carré ambre, généré par `scri
 
 `Button` (primary, ghost, danger, sand ; tailles md, sm, icon), `Card`, `CardHead`, `Field`,
 `Chip` (ok, wait, info, danger, neutral), `ProgressRing`, `Empty`, `Modal` (Radix),
-`Stat`, `Table`, `Board` (kanban 4 colonnes), `Flow` (journal), `Toast`.
+`Stat`, `Table`, `Board` (kanban 6 colonnes), `Flow` (journal), `Toast`.
 
 ## 2. Structure générale
 
@@ -106,7 +106,7 @@ d'adresse n'apparaissent que pour les structures.
 │  « La solidarité, en      │  Adresse e-mail  [________]│
 │    chiffres. »            │  Mot de passe    [________]│
 │  6 catégories · 12 régions│  [ Se connecter ]          │
-│  4 statuts de don         │  Comptes de démonstration  │
+│  6 statuts de don         │  Comptes de démonstration  │
 └───────────────────────────┴───────────────────────────┘
 ```
 
@@ -138,15 +138,20 @@ en-tête de carte.
 
 ### 3.5 Dons (kanban)
 
-Quatre colonnes : Proposé, Accepté, En collecte, Distribué. Chaque carte de don montre le
-matériel, la quantité, la catégorie, le donateur, la demande liée (ou « non affecté »), la note
-et les actions de l'étape. Le bouton « Proposer un don » ouvre une modale Radix.
+Six colonnes : Proposé, Accepté, En collecte, Distribué, Refusé, Retiré. Chaque carte de don
+montre le matériel, la quantité (et la quantité acceptée/reçue), la catégorie, le donateur, la
+demande cible (ou « non rattaché »), la note, les affectations avec leur état de réception et
+les actions autorisées : « Accepter » / « Refuser » (structure), « Retirer » (donateur),
+« Affecter » / « Collecte » / « Distribution » (administrateur), « Confirmer la réception »
+par affectation (structure destinataire). Le bouton « Proposer un don » ouvre une modale Radix.
 
 ### 3.6 Collecte et distribution
 
-Trois colonnes par étape logistique (à collecter, en collecte, à réceptionner), sans texte
-d'explication répété. Chaque ligne montre le matériel, la quantité, le donateur et la demande,
-puis l'action unique de l'étape : « Collecte », « Distribution » ou « Réception ».
+Trois colonnes par étape logistique (à affecter et collecter, en collecte, à réceptionner par
+affectation), sans texte d'explication répété. Chaque ligne montre le matériel, la quantité,
+le donateur et la demande, puis les actions de l'étape : « Affecter », « Collecte »,
+« Distribution » pour l'administrateur ; « Confirmer la réception » par affectation pour la
+structure destinataire, avec quantité reçue et note.
 
 ### 3.7 Recommandations
 
@@ -156,9 +161,9 @@ bouton « Proposer ce don ». La formule du score tient en une ligne sous la gri
 
 ### 3.8 Historique
 
-Trois filtres seulement — Toutes, Dons (proposition, affectation, acceptation), Livraisons
-(collecte, distribution, réception) — et journal vertical : icône par type, matériel, demande,
-date, acteur, lieu, note.
+Trois filtres seulement — Toutes, Dons (proposition, affectation, acceptation, refus, retrait),
+Livraisons (collecte, distribution, réception) — et journal vertical : icône par type, matériel,
+demande, date, acteur, lieu, note.
 
 ### 3.9 Reçus et rapports
 
@@ -170,8 +175,8 @@ des dons réceptionnés avec un seul bouton « PDF » par ligne. Aucun indicateu
 Cartes des comptes en attente (organisation, type, responsable, e-mail, téléphone, localisation,
 date) avec « Valider » / « Refuser ». La liste complète des comptes est repliée dans un bloc
 « Tous les comptes (N) » : elle ne s'affiche qu'à la demande. Vient ensuite la carte
-« Optimisation de l'affectation » : un bouton de calcul, puis le plan (don, demande, unités,
-score, justification) et « Appliquer le plan » une fois le plan calculé.
+« Optimisation de l'affectation » : un bouton de calcul, puis le plan (don accepté, demande,
+quantité proposée, score, justification) et « Appliquer le plan » une fois le plan calculé.
 
 ### 3.11 Profil
 
@@ -191,7 +196,7 @@ lignes : rôle, adresse e-mail, statut.
 
 | Largeur | Adaptation |
 | --- | --- |
-| ≥ 1180 px | barre latérale fixe de 262 px, kanban 4 colonnes, grilles 2 colonnes |
+| ≥ 1180 px | barre latérale fixe de 262 px, kanban 6 colonnes à défilement horizontal, grilles 2 colonnes |
 | 960 – 1179 px | kanban 2 colonnes |
 | ≤ 960 px | barre latérale repliée en bandeau en haut, navigation qui passe à la ligne, grilles sur une colonne, héro empilé |
 | ≤ 720 px | kanban et cartes sur une colonne, carte 340 px, onglets de navigation défilants, marges réduites, `safe-area-inset` respecté |

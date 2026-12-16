@@ -117,9 +117,12 @@ export type AllocationPlan = {
 }
 
 /**
- * Greedy allocation: the best (donation, request) pair is served first, then
- * the remaining capacity of each request is updated. Donations stay untouched
- * until the plan is applied, so the preview is always safe to recompute.
+ * Greedy allocation of accepted donations: the best (donation, request) pair is
+ * served first with the largest possible quantity. A donation can be split
+ * between several needs and a need can receive several donations. The
+ * donation's target need (F3.2) is served without consuming its remaining
+ * capacity, because the accepted quantity already reserves it. Nothing is
+ * written until the plan is applied, so the preview is safe to recompute.
  */
 export function buildAllocationPlan(
   donations: Donation[],
@@ -127,19 +130,28 @@ export function buildAllocationPlan(
   now = Date.now(),
 ): AllocationPlan {
   const candidates = donations.filter(
-    (donation) => donation.needId === null && donation.status === 'propose',
+    (donation) =>
+      donation.status === 'accepte' &&
+      donation.acceptedQuantity - donation.affectedQuantity > 0,
   )
-  const remaining = new Map(needs.map((need) => [need.id, remainingOf(need)]))
-  const pairs: { donation: Donation; need: Need; score: number; distanceKm: number; reasons: string[] }[] = []
+  const donationLeft = new Map(
+    candidates.map((donation) => [donation.id, donation.acceptedQuantity - donation.affectedQuantity]),
+  )
+  const needLeft = new Map(needs.map((need) => [need.id, remainingOf(need)]))
+  const pairs: { donation: Donation; need: Need; quantity: number; score: number; distanceKm: number; reasons: string[] }[] = []
 
   for (const donation of candidates) {
+    const available = donationLeft.get(donation.id) ?? 0
     for (const need of needs) {
-      const left = remaining.get(need.id) ?? 0
-      if (need.status !== 'ouverte' || left <= 0) continue
+      if (need.status === 'cloturee') continue
       if (need.categoryId !== donation.categoryId) continue
-      if (donation.quantity > left) continue
-      const match = scoreAssignment(donation, need, left, now)
-      pairs.push({ donation, need, ...match })
+      const reserved = need.id === donation.needId
+      if (!reserved && need.status !== 'ouverte') continue
+      const capacity = reserved ? available : (needLeft.get(need.id) ?? 0)
+      const quantity = Math.min(available, capacity)
+      if (quantity <= 0) continue
+      const match = scoreAssignment({ ...donation, quantity }, need, capacity, now)
+      pairs.push({ donation, need, quantity, ...match })
     }
   }
 
@@ -150,19 +162,21 @@ export function buildAllocationPlan(
       a.donation.id - b.donation.id,
   )
 
-  const used = new Set<number>()
   const proposals: AllocationProposal[] = []
   for (const pair of pairs) {
-    if (used.has(pair.donation.id)) continue
-    const left = remaining.get(pair.need.id) ?? 0
-    if (pair.donation.quantity > left) continue
-    used.add(pair.donation.id)
-    remaining.set(pair.need.id, left - pair.donation.quantity)
+    const available = donationLeft.get(pair.donation.id) ?? 0
+    if (available <= 0) continue
+    const reserved = pair.need.id === pair.donation.needId
+    const capacity = reserved ? available : (needLeft.get(pair.need.id) ?? 0)
+    const quantity = Math.min(available, capacity)
+    if (quantity <= 0) continue
+    donationLeft.set(pair.donation.id, available - quantity)
+    if (!reserved) needLeft.set(pair.need.id, capacity - quantity)
     proposals.push({
       donationId: pair.donation.id,
       donationItem: pair.donation.item,
       donorName: pair.donation.donorName,
-      quantity: pair.donation.quantity,
+      quantity,
       needId: pair.need.id,
       needTitle: pair.need.title,
       needOwnerName: pair.need.ownerOrg || pair.need.ownerName,
@@ -174,21 +188,19 @@ export function buildAllocationPlan(
 
   const unmatched: UnmatchedDonation[] = []
   for (const donation of candidates) {
-    if (used.has(donation.id)) continue
+    const left = donationLeft.get(donation.id) ?? 0
+    if (left <= 0) continue
     const sameCategory = needs.filter(
-      (need) => need.categoryId === donation.categoryId && need.status === 'ouverte',
+      (need) => need.categoryId === donation.categoryId && need.status !== 'cloturee',
     )
-    let reason = 'Aucune demande ouverte de la même catégorie.'
-    if (sameCategory.length > 0) {
-      const hasRoom = sameCategory.some((need) => (remaining.get(need.id) ?? 0) >= donation.quantity)
-      reason = hasRoom
-        ? 'Les demandes compatibles sont déjà couvertes par le plan.'
-        : 'Le reste à couvrir est inférieur à la quantité proposée.'
-    }
+    const reason =
+      sameCategory.length === 0
+        ? 'Aucune demande ouverte de la même catégorie.'
+        : 'Les demandes compatibles sont déjà couvertes par le plan.'
     unmatched.push({
       donationId: donation.id,
       donationItem: donation.item,
-      quantity: donation.quantity,
+      quantity: left,
       reason,
     })
   }

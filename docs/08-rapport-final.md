@@ -77,7 +77,7 @@ couvre les cinq modules obligatoires et les six fonctionnalités complémentaire
 | Livrable | Fichier |
 | --- | --- |
 | Cahier des charges | `docs/01-cahier-des-charges.pdf` (source LaTeX `.tex`) |
-| Diagrammes UML et modèle de données | `docs/03-uml/` (12 diagrammes de cas d'utilisation, 1 diagramme de classes, 1 diagramme de séquence) |
+| Diagrammes UML et modèle de données | `docs/03-uml/` (6 diagrammes de cas d'utilisation, 1 diagramme de classes, 1 diagramme de séquence) |
 | Maquettes | `docs/04-maquettes.md` |
 | Code source documenté | `src/`, `README.md` |
 | Plateforme fonctionnelle | `npm run dev` |

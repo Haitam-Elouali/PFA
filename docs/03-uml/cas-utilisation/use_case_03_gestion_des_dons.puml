@@ -1,0 +1,84 @@
+@startuml UC03_GestionDesDons
+' MadrassaSolidarité — Cas d'utilisation 03
+' Sources de dons et décisions de refus / retrait.
+' Refus et retrait = extension proposée F3.7, absente du cahier v3.1.
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 42
+skinparam ranksep 52
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 14
+skinparam ArrowColor #71869A
+skinparam ActorBorderColor #39845A
+skinparam ActorFontColor #15324B
+skinparam usecase {
+  BackgroundColor #EDF5EF
+  BorderColor #39845A
+  FontColor #15324B
+}
+skinparam rectangle {
+  BorderColor #39845A
+  FontColor #15324B
+  BackgroundColor #FCFDFE
+}
+skinparam note {
+  BackgroundColor #FFF8E5
+  BorderColor #D4BF7A
+}
+
+actor "Donateur" as Donateur
+actor "Structure bénéficiaire" as Structure
+
+rectangle "MadrassaSolidarité" {
+  usecase "Publier une proposition\nde don" as UC_Proposer
+  usecase "Associer un don à\nun besoin existant" as UC_Associer
+  usecase "Consulter le statut\nd'un don" as UC_Suivre
+  usecase "Retirer sa proposition\nde don" as UC_Retirer
+  usecase "Accepter tout ou partie\nd'un don" as UC_Accepter
+  usecase "Refuser une proposition\nde don" as UC_Refuser
+  usecase "Vérifier le reste\nà couvrir du besoin" as UC_Verifier
+  usecase "Tracer la décision\ndans le journal" as UC_Journal
+}
+
+Donateur -right-> UC_Proposer
+Donateur -right-> UC_Associer
+Donateur -right-> UC_Suivre
+Donateur -right-> UC_Retirer
+Structure -left-> UC_Accepter
+Structure -left-> UC_Refuser
+
+UC_Associer ..> UC_Proposer : <<extend>>
+UC_Accepter ..> UC_Verifier : <<include>>
+UC_Accepter ..> UC_Journal : <<include>>
+UC_Refuser ..> UC_Journal : <<include>>
+UC_Retirer ..> UC_Journal : <<include>>
+
+note bottom of UC_Accepter
+  La structure accepte tout ou partie de la quantité proposée.
+  Une quantité supérieure au reste à couvrir est refusée.
+end note
+
+note bottom of UC_Retirer
+  Le donateur peut retirer sa proposition uniquement
+  tant qu'elle est au statut « proposé » et avant acceptation.
+end note
+
+note bottom of UC_Refuser
+  La structure peut refuser une proposition non encore acceptée.
+  Le motif est facultatif et conservé dans la trace de décision.
+end note
+
+note bottom of UC_Suivre
+  Cycle normal : proposé → accepté →
+  en cours de collecte → distribué.
+  Refus et retrait sont des issues terminales proposées.
+  Aucune transition ne peut être sautée ni rejouée.
+end note
+
+note right of UC_Journal
+  Le refus et le retrait sont tracés comme
+  toute transition du cycle de vie du don.
+end note
+@enduml

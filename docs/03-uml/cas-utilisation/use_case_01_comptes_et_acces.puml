@@ -1,0 +1,70 @@
+@startuml UC01_ComptesEtAcces
+' MadrassaSolidarité — Cas d'utilisation 01
+' Source PlantUML éditable — basé sur le cahier des charges v3.1
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 38
+skinparam ranksep 48
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 14
+skinparam ArrowColor #71869A
+skinparam ActorBorderColor #286A91
+skinparam ActorFontColor #15324B
+skinparam usecase {
+  BackgroundColor #F1F6FA
+  BorderColor #286A91
+  FontColor #15324B
+}
+skinparam rectangle {
+  BorderColor #286A91
+  FontColor #15324B
+  BackgroundColor #FCFDFE
+}
+skinparam note {
+  BackgroundColor #FFF8E5
+  BorderColor #D4BF7A
+}
+
+actor "Visiteur" as Visiteur
+actor "Donateur" as Donateur
+actor "Structure bénéficiaire" as Structure
+actor "Administrateur" as Admin
+
+rectangle "MadrassaSolidarité" {
+  usecase "Créer un compte\ndonateur" as UC_CreerDonateur
+  usecase "Créer un compte\nstructure" as UC_CreerStructure
+  usecase "Se connecter" as UC_Connexion
+  usecase "Gérer son profil" as UC_Profil
+  usecase "Consulter les comptes\net leurs statuts" as UC_Comptes
+  usecase "Gérer les rôles et\nautorisations" as UC_Roles
+  usecase "Valider un compte\nstructure" as UC_Valider
+  usecase "Refuser un compte\nstructure" as UC_Refuser
+  usecase "Notifier le demandeur\nde la décision" as UC_Notifier
+}
+
+Visiteur -right-> UC_CreerDonateur
+Visiteur -right-> UC_CreerStructure
+Visiteur -right-> UC_Connexion
+Donateur -right-> UC_Profil
+Structure -right-> UC_Profil
+Admin -left-> UC_Comptes
+Admin -left-> UC_Roles
+Admin -left-> UC_Valider
+Admin -left-> UC_Refuser
+
+UC_Notifier ..> UC_Valider : <<extend>>
+UC_Notifier ..> UC_Refuser : <<extend>>
+
+note bottom of UC_CreerStructure
+  Le compte structure est créé en attente.
+  La publication des demandes est bloquée
+  jusqu'à la validation administrative.
+end note
+
+note bottom of UC_Notifier
+  Notification du demandeur après
+  la décision de validation ou de refus.
+end note
+@enduml

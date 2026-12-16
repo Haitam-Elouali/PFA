@@ -28,7 +28,7 @@ démonstration. La procédure de déploiement du prototype est décrite dans
 ## Rendre les diagrammes PlantUML
 
 Les sources sont dans `docs/03-uml/` (un fichier `.puml` par diagramme) et les images
-exportées dans `docs/03-uml/png/` (quatorze PNG). Trois façons de les afficher :
+exportées dans `docs/03-uml/png/` (huit PNG). Trois façons de les afficher :
 
 1. **VS Code** : installer l'extension « PlantUML » (`jebbs.plantuml`), puis
    `Alt + D` sur un fichier ouvert. L'extension peut fonctionner sans Java grâce au serveur

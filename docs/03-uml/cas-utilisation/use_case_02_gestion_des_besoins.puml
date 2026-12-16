@@ -1,0 +1,61 @@
+@startuml UC02_GestionDesBesoins
+' MadrassaSolidarité — Cas d'utilisation 02
+' Source PlantUML éditable — basé sur le cahier des charges v3.1
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 42
+skinparam ranksep 50
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 14
+skinparam ArrowColor #71869A
+skinparam ActorBorderColor #267C78
+skinparam ActorFontColor #15324B
+skinparam usecase {
+  BackgroundColor #EAF5F3
+  BorderColor #267C78
+  FontColor #15324B
+}
+skinparam rectangle {
+  BorderColor #267C78
+  FontColor #15324B
+  BackgroundColor #FCFDFE
+}
+skinparam note {
+  BackgroundColor #FFF8E5
+  BorderColor #D4BF7A
+}
+
+actor "Structure bénéficiaire" as Structure
+actor "Donateur" as Donateur
+actor "Administrateur" as Admin
+
+rectangle "MadrassaSolidarité" {
+  usecase "Publier une demande\nde matériel" as UC_Publier
+  usecase "Modifier une demande" as UC_Modifier
+  usecase "Mettre à jour le statut\n(ouverte / satisfaite / clôturée)" as UC_Statut
+  usecase "Consulter et filtrer\nles besoins" as UC_Consulter
+  usecase "Vérifier la cohérence\ndes quantités et engagements" as UC_Verifier
+}
+
+Structure -right-> UC_Publier
+Structure -right-> UC_Modifier
+Structure -right-> UC_Statut
+Structure -right-> UC_Consulter
+Donateur -left-> UC_Consulter
+Admin -left-> UC_Consulter
+
+UC_Publier ..> UC_Verifier : <<include>>
+UC_Modifier ..> UC_Verifier : <<include>>
+
+note bottom of UC_Publier
+  Une demande précise l'intitulé, la description,
+  la catégorie, la quantité, la région et la ville.
+end note
+
+note bottom of UC_Statut
+  Le statut « satisfaite » est appliqué automatiquement
+  lorsque les quantités promises couvrent le besoin.
+end note
+@enduml

@@ -1,0 +1,431 @@
+@startuml DiagrammeDeClasses_MadrassaSolidarite
+' =============================================================
+' MadrassaSolidarité — Diagramme de classes complet
+' Fondé sur le sujet PFA et le cahier des charges v3.1.
+' Les refus/retraits de dons sont une extension proposée (F3.7).
+' =============================================================
+top to bottom direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 48
+skinparam ranksep 58
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #607D8B
+skinparam class {
+  BackgroundColor #F7FAFC
+  BorderColor #607D8B
+  FontColor #17324D
+  AttributeFontColor #263746
+  FontSize 12
+  AttributeFontSize 11
+  StereotypeFontSize 10
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #9AAEBB
+  FontColor #17324D
+}
+skinparam note {
+  BackgroundColor #FFF8E5
+  BorderColor #D4BF7A
+  FontColor #4A412A
+}
+
+' ---------------------- COMPTES ET ACCES ----------------------
+package "Comptes et accès" {
+  abstract class Utilisateur {
+    - id : UUID
+    - nom : String
+    - email : String
+    - motDePasseHash : String
+    - telephone : String [0..1]
+    - organisme : String [0..1]
+    - region : String [0..1]
+    - ville : String [0..1]
+    - creeLe : DateTime
+    -- Opérations communes
+    + modifierProfil(nom : String, telephone : String, organisme : String, region : String, ville : String) : void
+    + changerMotDePasse(ancien : String, nouveau : String) : void
+    + verifierMotDePasse(motDePasse : String) : boolean
+    + consulterEtFiltrerBesoins(filtres : String) : List<Besoin>
+    + consulterNotifications() : List<Notification>
+    + consulterHistorique(filtres : String) : List<EntreeJournal>
+    + consulterTableauDeBord() : void
+    -- Accesseurs
+    + getId() : UUID
+    + getNom() : String
+    + setNom(nom : String) : void
+    + getEmail() : String
+    + setEmail(email : String) : void
+    + getTelephone() : String
+    + setTelephone(telephone : String) : void
+    + getOrganisme() : String
+    + setOrganisme(organisme : String) : void
+    + getRegion() : String
+    + setRegion(region : String) : void
+    + getVille() : String
+    + setVille(ville : String) : void
+    + getCreeLe() : DateTime
+  }
+
+  class Donateur {
+    - typeDonateur : TypeDonateur
+    -- Fonctionnalités du donateur
+    + publierPropositionDon(description : String, categorie : CategorieMateriel, quantite : int) : Don
+    + associerDonABesoin(don : Don, besoin : Besoin) : void
+    + consulterStatutDon(don : Don) : StatutDon
+    + retirerPropositionDon(don : Don, motif : String) : void
+    + organiserCollecte(don : Don, lieu : String, commentaire : String) : void
+    + declarerDistribution(don : Don, lieu : String, commentaire : String) : void
+    + consulterHistoriqueContributions() : List<EntreeJournal>
+    + demanderRecuPDF(don : Don) : PDF
+    -- Accesseurs
+    + getTypeDonateur() : TypeDonateur
+    + setTypeDonateur(type : TypeDonateur) : void
+  }
+
+  class StructureBeneficiaire {
+    - typeStructure : TypeStructure
+    - statutValidation : StatutCompte
+    -- Fonctionnalités de la structure
+    + publierBesoin(intitule : String, description : String, categorie : CategorieMateriel, quantite : int, region : String, ville : String) : Besoin
+    + modifierBesoin(besoin : Besoin, donnees : String) : void
+    + mettreAJourStatutBesoin(besoin : Besoin, statut : StatutBesoin) : void
+    + accepterToutOuPartie(don : Don, quantiteAcceptee : int) : void
+    + refuserPropositionDon(don : Don, motif : String = null) : void
+    + confirmerReception(don : Don, quantiteRecue : int, note : String) : void
+    -- Accesseurs
+    + getTypeStructure() : TypeStructure
+    + setTypeStructure(type : TypeStructure) : void
+    + getStatutValidation() : StatutCompte
+    # setStatutValidation(statut : StatutCompte) : void
+  }
+
+  class Administrateur {
+    -- Fonctionnalités administratives
+    + consulterComptes() : List<Utilisateur>
+    + gererRolesEtAutorisations(utilisateur : Utilisateur, autorisations : String) : void
+    + validerCompteStructure(structure : StructureBeneficiaire) : void
+    + refuserCompteStructure(structure : StructureBeneficiaire, motif : String) : void
+    + previsualiserAffectations() : List<Affectation>
+    + affecterDon(don : Don, besoin : Besoin, quantite : int, commentaire : String) : Affectation
+    + optimiserPlanAffectation() : List<Affectation>
+    + consulterStatistiquesRegionEtStructure() : void
+    + exporterRapportCSV(filtres : String) : CSV
+    + exporterRapportPDF(filtres : String) : PDF
+  }
+
+  class Session {
+    - id : UUID
+    - jetonHash : String
+    - creeLe : DateTime
+    - expireLe : DateTime
+    - revoqueLe : DateTime [0..1]
+    + estValide() : boolean
+    + revoquer() : void
+    -- Accesseurs
+    + getId() : UUID
+    + getCreeLe() : DateTime
+    + getExpireLe() : DateTime
+    + getRevoqueLe() : DateTime
+  }
+
+  class Notification {
+    - id : UUID
+    - type : TypeNotification
+    - message : String
+    - creeLe : DateTime
+    -- Accesseurs (notification interne)
+    + getId() : UUID
+    + getType() : TypeNotification
+    + getMessage() : String
+    + getCreeLe() : DateTime
+  }
+
+  class ServiceAuthentification <<service>> {
+    + inscrireDonateur(donnees : String) : Donateur
+    + inscrireStructure(donnees : String) : StructureBeneficiaire
+    + authentifier(email : String, motDePasse : String) : Session
+    + fermerSession(session : Session) : void
+    + verifierSession(session : Session) : boolean
+  }
+
+  class ServiceNotifications <<service>> {
+    + notifierDecisionCompte(utilisateur : Utilisateur, decision : String) : Notification
+    + notifierTransitionDon(don : Don) : Notification
+    + notifierNouvelleProposition(structure : StructureBeneficiaire, don : Don) : Notification
+  }
+}
+
+' ---------------------- BESOINS ET DONS -----------------------
+package "Gestion des besoins et des dons" {
+  class Besoin {
+    - id : UUID
+    - intitule : String
+    - description : String
+    - categorie : CategorieMateriel
+    - quantiteDemandee : int
+    - region : String
+    - ville : String
+    - statut : StatutBesoin
+    - creeLe : DateTime
+    - modifieLe : DateTime
+    + estOuvert() : boolean
+    + calculerQuantiteEngagee() : int
+    + calculerQuantiteReceptionnee() : int
+    + calculerResteACouvrir() : int
+    + calculerStatut() : StatutBesoin
+    -- Accesseurs
+    + getId() : UUID
+    + getIntitule() : String
+    + setIntitule(intitule : String) : void
+    + getDescription() : String
+    + setDescription(description : String) : void
+    + getCategorie() : CategorieMateriel
+    + setCategorie(categorie : CategorieMateriel) : void
+    + getQuantiteDemandee() : int
+    + setQuantiteDemandee(quantite : int) : void
+    + getRegion() : String
+    + setRegion(region : String) : void
+    + getVille() : String
+    + setVille(ville : String) : void
+    + getStatut() : StatutBesoin
+    + getCreeLe() : DateTime
+    + getModifieLe() : DateTime
+  }
+
+  class Don {
+    - id : UUID
+    - description : String
+    - categorie : CategorieMateriel
+    - quantiteProposee : int
+    - quantiteAcceptee : int
+    - statut : StatutDon
+    - creeLe : DateTime
+    + accepter(quantite : int) : void
+    + refuser(motif : String = null) : void
+    + retirer(motif : String = null) : void
+    + demarrerCollecte() : void
+    + marquerDistribue() : void
+    + verifierTransition(statutCible : StatutDon) : boolean
+    + estRetirable() : boolean
+    + calculerQuantiteAffectee() : int
+    -- Accesseurs
+    + getId() : UUID
+    + getDescription() : String
+    + setDescription(description : String) : void
+    + getCategorie() : CategorieMateriel
+    + setCategorie(categorie : CategorieMateriel) : void
+    + getQuantiteProposee() : int
+    + setQuantiteProposee(quantite : int) : void
+    + getQuantiteAcceptee() : int
+    + getStatut() : StatutDon
+    + getCreeLe() : DateTime
+  }
+
+  class Affectation {
+    - id : UUID
+    - quantiteAffectee : int
+    - creeLe : DateTime
+    - commentaire : String [0..1]
+    + verifierPlafonds() : boolean
+    -- Accesseurs
+    + getId() : UUID
+    + getQuantiteAffectee() : int
+    + setQuantiteAffectee(quantite : int) : void
+    + getCreeLe() : DateTime
+    + getCommentaire() : String
+    + setCommentaire(commentaire : String) : void
+  }
+}
+
+' ---------------------- JOURNAL ET PILOTAGE -------------------
+package "Traçabilité et pilotage" {
+  class EntreeJournal {
+    - id : UUID
+    - type : TypeOperation
+    - cibleType : String
+    - cibleId : UUID
+    - lieu : String [0..1]
+    - note : String [0..1]
+    - horodatageServeur : DateTime
+    {static} + enregistrer(auteur : Utilisateur, type : TypeOperation, cibleType : String, cibleId : UUID, lieu : String, note : String) : EntreeJournal
+    -- Accesseurs (lecture seule)
+    + getId() : UUID
+    + getType() : TypeOperation
+    + getCibleType() : String
+    + getCibleId() : UUID
+    + getLieu() : String
+    + getNote() : String
+    + getHorodatageServeur() : DateTime
+  }
+
+  class ServiceStatistiques <<service>> {
+    + construireTableauDeBord(utilisateur : Utilisateur) : void
+    + suivreDemandesParStatut(utilisateur : Utilisateur) : void
+    + calculerVolumesDemandesPromisRecus(utilisateur : Utilisateur) : void
+    + visualiserDonsParCategorie(utilisateur : Utilisateur) : void
+    + calculerStatistiquesParRegionEtStructure() : void
+    + afficherCarteInteractiveDesBesoins(filtres : String) : void
+  }
+
+  class ServiceDocuments <<service>> {
+    + genererRecuPDF(don : Don) : PDF
+    + exporterRapportCSV(filtres : String) : CSV
+    + exporterRapportPDF(filtres : String) : PDF
+  }
+}
+
+' --------------------------- ENUMS -----------------------------
+enum TypeDonateur {
+  PARTICULIER
+  ENTREPRISE
+}
+
+enum TypeStructure {
+  ETABLISSEMENT_SCOLAIRE
+  ASSOCIATION
+}
+
+enum StatutCompte {
+  EN_ATTENTE
+  VALIDE
+  REFUSE
+}
+
+enum StatutBesoin {
+  OUVERTE
+  SATISFAITE
+  CLOTUREE
+}
+
+enum StatutDon {
+  PROPOSE
+  ACCEPTE
+  EN_COURS_COLLECTE
+  DISTRIBUE
+  REFUSE
+  RETIRE
+}
+
+enum CategorieMateriel {
+  FOURNITURES
+  LIVRES
+  CARTABLES
+  INFORMATIQUE
+  PAPETERIE
+  AUTRE
+}
+
+enum TypeNotification {
+  DECISION_COMPTE
+  NOUVELLE_PROPOSITION
+  CHANGEMENT_STATUT_DON
+  INFORMATION
+}
+
+enum TypeOperation {
+  CREATION_COMPTE
+  VALIDATION_STRUCTURE
+  REFUS_STRUCTURE
+  PUBLICATION_BESOIN
+  MODIFICATION_BESOIN
+  PROPOSITION_DON
+  ACCEPTATION_DON
+  REFUS_DON
+  RETRAIT_DON
+  AFFECTATION
+  COLLECTE
+  DISTRIBUTION
+  RECEPTION
+  CHANGEMENT_STATUT
+}
+
+' ---------------------- HERITAGE ET LIENS ---------------------
+Utilisateur <|-- Donateur
+Utilisateur <|-- StructureBeneficiaire
+Utilisateur <|-- Administrateur
+
+Utilisateur "1" -- "0..*" Session : possède
+Utilisateur "1" -- "0..*" Notification : reçoit
+Utilisateur "1" -- "0..*" EntreeJournal : auteur
+
+Donateur "1" -- "0..*" Don : propose
+StructureBeneficiaire "1" -- "0..*" Besoin : publie
+
+' Lien facultatif exprimant la cible souhaitée par le donateur (F3.2).
+Don "0..*" ..> "0..1" Besoin : besoin cible souhaité
+
+' Affectation = quantité réellement répartie sur un besoin, par l'administrateur.
+Don "1" -- "0..*" Affectation : quantités affectées
+Besoin "1" -- "0..*" Affectation : quantités reçues
+Administrateur "1" -- "0..*" Affectation : réalise
+
+ServiceAuthentification ..> Utilisateur : crée / authentifie
+ServiceAuthentification ..> Session : ouvre / ferme
+ServiceNotifications ..> Notification : crée
+ServiceNotifications ..> Don
+ServiceNotifications ..> StructureBeneficiaire
+ServiceStatistiques ..> Besoin
+ServiceStatistiques ..> Don
+ServiceDocuments ..> Don
+ServiceDocuments ..> EntreeJournal
+
+Donateur ..> ServiceDocuments : demande un reçu
+Administrateur ..> ServiceDocuments : exporte les rapports
+Utilisateur ..> ServiceStatistiques : consulte son tableau de bord
+
+Don --> StatutDon
+Don --> CategorieMateriel
+Besoin --> StatutBesoin
+Besoin --> CategorieMateriel
+StructureBeneficiaire --> StatutCompte
+StructureBeneficiaire --> TypeStructure
+Donateur --> TypeDonateur
+Notification --> TypeNotification
+EntreeJournal --> TypeOperation
+
+' ---------------------- NOTES DE CONCEPTION -------------------
+note right of Don
+  Un don est d'abord une proposition de matériel.
+  Cycle normal : proposé → accepté → collecte → distribué.
+  REFUSE et RETIRE sont les deux issues terminales
+  ajoutées comme extension proposée F3.7.
+end note
+
+note bottom of Affectation
+  Affectation conserve la quantité pour chaque couple
+  Don–Besoin et l'administrateur qui l'a réalisée.
+  Elle permet de répartir un don sur plusieurs besoins
+  et de couvrir un besoin avec plusieurs dons.
+end note
+
+note bottom of Besoin
+  Les quantités engagées et réceptionnées sont calculées
+  à partir des dons / affectations ; elles ne sont pas
+  stockées en double.
+end note
+
+note left of EntreeJournal
+  Journal métier en ajout seul : aucune méthode setter,
+  modification ou suppression. Chaque transition est
+  horodatée côté serveur avec son auteur.
+end note
+
+note bottom of Utilisateur
+  Les identifiants, dates de création et empreintes de mot
+  de passe ne sont pas exposés en écriture/lecture directe.
+  Le mot de passe passe par les méthodes sécurisées.
+end note
+
+note top of Don
+  Deux relations de sens différent :
+  1) lien pointillé = cible éventuellement choisie par le donateur ;
+  2) Affectation = répartition effective de quantités validée
+     par l'administrateur.
+end note
+
+@enduml

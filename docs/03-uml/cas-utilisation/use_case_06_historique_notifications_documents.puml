@@ -1,0 +1,63 @@
+@startuml UC06_HistoriqueNotificationsDocuments
+' MadrassaSolidarité — Cas d'utilisation 06
+' Source PlantUML éditable — basé sur le cahier des charges v3.1
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 42
+skinparam ranksep 50
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 14
+skinparam ArrowColor #71869A
+skinparam ActorBorderColor #286A91
+skinparam ActorFontColor #15324B
+skinparam usecase {
+  BackgroundColor #F3F7FA
+  BorderColor #286A91
+  FontColor #15324B
+}
+skinparam rectangle {
+  BorderColor #286A91
+  FontColor #15324B
+  BackgroundColor #FCFDFE
+}
+skinparam note {
+  BackgroundColor #FFF8E5
+  BorderColor #D4BF7A
+}
+
+actor "Donateur" as Donateur
+actor "Structure bénéficiaire" as Structure
+actor "Administrateur" as Admin
+
+rectangle "MadrassaSolidarité" {
+  usecase "Consulter l'historique\ndes contributions / opérations" as UC_Historique
+  usecase "Consulter les notifications\ninternes" as UC_Notifications
+  usecase "Générer un reçu PDF" as UC_Recu
+  usecase "Exporter les rapports\nCSV / PDF" as UC_Export
+}
+
+Donateur -right-> UC_Historique
+Structure -right-> UC_Historique
+Admin -left-> UC_Historique
+Donateur -right-> UC_Notifications
+Structure -right-> UC_Notifications
+Admin -left-> UC_Notifications
+Donateur -right-> UC_Recu
+Admin -left-> UC_Export
+
+note bottom of UC_Historique
+  Les résultats sont limités au périmètre du compte.
+  L'historique exportable est une fonctionnalité prévue.
+end note
+
+note bottom of UC_Notifications
+  Notifications internes ; notifications automatiques
+  aux étapes du cycle de vie : fonctionnalité complémentaire.
+end note
+
+note bottom of UC_Recu
+  Reçu PDF destiné à documenter la contribution.
+end note
+@enduml

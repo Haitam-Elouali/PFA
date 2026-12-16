@@ -1,0 +1,66 @@
+@startuml UC04_CollecteDistributionTracabilite
+' MadrassaSolidarité — Cas d'utilisation 04
+' Source PlantUML éditable — basé sur le cahier des charges v3.1
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 38
+skinparam ranksep 48
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 14
+skinparam ArrowColor #71869A
+skinparam ActorBorderColor #69549A
+skinparam ActorFontColor #15324B
+skinparam usecase {
+  BackgroundColor #F1EEF8
+  BorderColor #69549A
+  FontColor #15324B
+}
+skinparam rectangle {
+  BorderColor #69549A
+  FontColor #15324B
+  BackgroundColor #FCFDFE
+}
+skinparam note {
+  BackgroundColor #FFF8E5
+  BorderColor #D4BF7A
+}
+
+actor "Administrateur" as Admin
+actor "Donateur" as Donateur
+actor "Structure bénéficiaire" as Structure
+actor "Utilisateur connecté" as Utilisateur
+
+rectangle "MadrassaSolidarité" {
+  usecase "Affecter les dons aux\nbesoins / structures" as UC_Affecter
+  usecase "Optimiser le plan\nd'affectation" as UC_Optimiser
+  usecase "Organiser la collecte\n(lieu, commentaire)" as UC_Collecter
+  usecase "Déclarer la distribution\ndu don" as UC_Distribuer
+  usecase "Confirmer la réception\ndu matériel" as UC_Recevoir
+  usecase "Enregistrer la transition\ndans le journal" as UC_Journal
+  usecase "Consulter l'historique\nselon son périmètre" as UC_Historique
+}
+
+Admin -right-> UC_Affecter
+Donateur -left-> UC_Collecter
+Donateur -left-> UC_Distribuer
+Structure -left-> UC_Recevoir
+Utilisateur -right-> UC_Historique
+
+UC_Optimiser ..> UC_Affecter : <<extend>>
+UC_Affecter ..> UC_Journal : <<include>>
+UC_Collecter ..> UC_Journal : <<include>>
+UC_Distribuer ..> UC_Journal : <<include>>
+UC_Recevoir ..> UC_Journal : <<include>>
+
+note bottom of UC_Recevoir
+  La réception est possible uniquement après distribution,
+  une seule fois, avec horodatage côté serveur.
+end note
+
+note bottom of UC_Journal
+  Journal métier en ajout seul : acteur, type, lieu,
+  note et date. Aucune modification ni suppression.
+end note
+@enduml

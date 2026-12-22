@@ -1,0 +1,71 @@
+@startuml Classes_03_Enumerations
+title Classes — États et énumérations
+top to bottom direction
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 14
+skinparam nodesep 30
+skinparam ranksep 35
+
+enum TypeDonateur {
+  PARTICULIER
+  ENTREPRISE
+}
+enum TypeStructure {
+  ETABLISSEMENT_SCOLAIRE
+  ASSOCIATION
+}
+enum StatutCompte {
+  EN_ATTENTE
+  VALIDE
+  REFUSE
+}
+enum StatutBesoin {
+  OUVERTE
+  SATISFAITE
+  CLOTUREE
+}
+enum StatutDon {
+  PROPOSE
+  ACCEPTE
+  EN_COURS_COLLECTE
+  DISTRIBUE
+  REFUSE
+  RETIRE
+}
+enum CategorieMateriel {
+  FOURNITURES
+  LIVRES
+  CARTABLES
+  INFORMATIQUE
+  PAPETERIE
+  AUTRE
+}
+enum TypeNotification {
+  DECISION_COMPTE
+  NOUVELLE_PROPOSITION
+  CHANGEMENT_STATUT_DON
+  RECEPTION
+  INFORMATION
+}
+enum TypeOperation {
+  CREATION_COMPTE
+  VALIDATION_STRUCTURE
+  REFUS_STRUCTURE
+  PUBLICATION_BESOIN
+  MODIFICATION_BESOIN
+  PROPOSITION_DON
+  ACCEPTATION_DON
+  REFUS_DON
+  RETRAIT_DON
+  AFFECTATION
+  COLLECTE
+  DISTRIBUTION
+  RECEPTION
+  CHANGEMENT_STATUT
+}
+@enduml

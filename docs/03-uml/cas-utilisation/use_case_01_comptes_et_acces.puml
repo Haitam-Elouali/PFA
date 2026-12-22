@@ -1,7 +1,4 @@
 @startuml UC01_ComptesEtAcces
-'MadrassaSolidarité — cas d'utilisation
-' Monochrome, acteurs à gauche, système et cas d'utilisation empilés à droite.
-' Les acteurs spécialisés héritent de l'acteur abstrait Utilisateur authentifié.
 left to right direction
 skinparam monochrome true
 skinparam backgroundColor white
@@ -20,8 +17,6 @@ skinparam UsecaseBorderColor black
 skinparam UsecaseFontColor black
 skinparam packageBackgroundColor white
 skinparam packageBorderColor black
-skinparam NoteBackgroundColor white
-skinparam NoteBorderColor black
 title 01 — Comptes et accès
 actor "Visiteur" as Visiteur
 actor "Utilisateur authentifié" as Utilisateur
@@ -53,10 +48,4 @@ Admin --> UC_comptes
 Admin --> UC_roles
 Admin --> UC_valider
 Admin --> UC_refuser
-note bottom of UC_refuser
-F1.1 à F1.5. F1.6 : la décision de validation ou de refus
-déclenche une notification interne. F6.5 : la PWA conserve
-la coquille hors ligne ; les données et mutations nécessitent
-le réseau. La déconnexion révoque la session côté serveur.
-end note
 @enduml

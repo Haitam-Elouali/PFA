@@ -1,7 +1,4 @@
 @startuml UC03_GestionDesDons
-'MadrassaSolidarité — cas d'utilisation
-' Monochrome, acteurs à gauche, système et cas d'utilisation empilés à droite.
-' Les acteurs spécialisés héritent de l'acteur abstrait Utilisateur authentifié.
 left to right direction
 skinparam monochrome true
 skinparam backgroundColor white
@@ -20,8 +17,6 @@ skinparam UsecaseBorderColor black
 skinparam UsecaseFontColor black
 skinparam packageBackgroundColor white
 skinparam packageBorderColor black
-skinparam NoteBackgroundColor white
-skinparam NoteBorderColor black
 title 03 — Gestion des dons
 actor "Utilisateur authentifié" as Utilisateur
 actor "Donateur" as Donateur
@@ -43,12 +38,4 @@ Donateur --> UC_retirer
 Structure --> UC_accepter
 Structure --> UC_refuser
 UC_associer ..> UC_proposer : <<extend>>
-note bottom of UC_refuser
-F3.1 à F3.6 : le donateur propose la quantité ; la structure
-propriétaire accepte tout ou partie, sans dépasser le reste à couvrir.
-Cycle : proposé → accepté → en cours de collecte → distribué ;
-aucune étape ne peut être sautée ou rejouée. F3.7 refus/retrait
-avant acceptation est une extension proposée à valider, non incluse
-dans la v3.1.
-end note
 @enduml

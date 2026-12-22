@@ -1,7 +1,4 @@
 @startuml UC04_CollecteDistributionTracabilite
-'MadrassaSolidarité — cas d'utilisation
-' Monochrome, acteurs à gauche, système et cas d'utilisation empilés à droite.
-' Les acteurs spécialisés héritent de l'acteur abstrait Utilisateur authentifié.
 left to right direction
 skinparam monochrome true
 skinparam backgroundColor white
@@ -20,8 +17,6 @@ skinparam UsecaseBorderColor black
 skinparam UsecaseFontColor black
 skinparam packageBackgroundColor white
 skinparam packageBorderColor black
-skinparam NoteBackgroundColor white
-skinparam NoteBorderColor black
 title 04 — Collecte, distribution et traçabilité
 actor "Utilisateur authentifié" as Utilisateur
 actor "Administrateur" as Admin
@@ -43,12 +38,4 @@ Admin --> UC_suivre_collecte
 Admin --> UC_suivre_distribution
 Structure --> UC_recevoir
 UC_optimiser ..> UC_affecter : <<extend>>
-note bottom of UC_recevoir
-Répartition proposée : l’administrateur est le responsable de la
-plateforme ; il coordonne et enregistre les étapes de collecte et
-distribution dans la plateforme, sans transporter physiquement le
-matériel. Le donateur propose le matériel et consulte son suivi.
-La structure bénéficiaire confirme la réception une seule fois,
-avec horodatage serveur. F4.1 à F4.4 et F6.6.
-end note
 @enduml

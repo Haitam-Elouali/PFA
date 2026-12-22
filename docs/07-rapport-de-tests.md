@@ -236,8 +236,8 @@ Toutes les vues listées ont été parcourues lors de la campagne de re-vérific
 - Aucun test de charge : la base de démonstration est volontairement petite.
 - Pas de test d'accessibilité automatisé (WCAG) ; les choix sont documentés dans
   `04-maquettes.md`.
-- Les huit diagrammes PlantUML sont exportés en PNG (`docs/03-uml/png/`) à partir des sources
-  fournies ; deux images ont été relues, les autres non.
+- Les onze diagrammes PlantUML sont exportés en PNG (`docs/03-uml/png/`) à partir des sources
+  fournies ; les figures du rapport ont été vérifiées.
 - L'installation réelle de la PWA n'a pas été testée sur un appareil Android/iOS ; seuls le
   manifeste, le service worker et les icônes sont vérifiés.
 

@@ -1,7 +1,4 @@
 @startuml UC02_GestionDesBesoins
-'MadrassaSolidarité — cas d'utilisation
-' Monochrome, acteurs à gauche, système et cas d'utilisation empilés à droite.
-' Les acteurs spécialisés héritent de l'acteur abstrait Utilisateur authentifié.
 left to right direction
 skinparam monochrome true
 skinparam backgroundColor white
@@ -20,9 +17,8 @@ skinparam UsecaseBorderColor black
 skinparam UsecaseFontColor black
 skinparam packageBackgroundColor white
 skinparam packageBorderColor black
-skinparam NoteBackgroundColor white
-skinparam NoteBorderColor black
 title 02 — Gestion des besoins
+actor "Visiteur" as Visiteur
 actor "Utilisateur authentifié" as Utilisateur
 actor "Structure bénéficiaire" as Structure
 actor "Donateur" as Donateur
@@ -36,17 +32,9 @@ rectangle "MadrassaSolidarité" {
   usecase "Modifier une demande propriétaire" as UC_modifier
   usecase "Mettre à jour le statut d’une demande" as UC_statut
 }
+Visiteur --> UC_consulter
 Utilisateur --> UC_consulter
 Structure --> UC_publier
 Structure --> UC_modifier
 Structure --> UC_statut
-note bottom of UC_statut
-F2.1 : intitulé, description, catégorie, quantité, région et ville.
-F2.2 : seule la structure propriétaire modifie sa demande, sans
-passer sous les quantités engagées. F2.3 : recherche et filtres
-par région, catégorie et statut. F2.4 : statuts ouverte, satisfaite,
-clôturée ; passage automatique à satisfaite lorsque les engagements
-couvrent le besoin. F2.5 : quantités nulles, négatives ou
-incohérentes refusées.
-end note
 @enduml

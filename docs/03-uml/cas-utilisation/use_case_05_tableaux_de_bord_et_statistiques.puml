@@ -1,7 +1,4 @@
 @startuml UC05_TableauxDeBordStatistiques
-'MadrassaSolidarité — cas d'utilisation
-' Monochrome, acteurs à gauche, système et cas d'utilisation empilés à droite.
-' Les acteurs spécialisés héritent de l'acteur abstrait Utilisateur authentifié.
 left to right direction
 skinparam monochrome true
 skinparam backgroundColor white
@@ -20,8 +17,6 @@ skinparam UsecaseBorderColor black
 skinparam UsecaseFontColor black
 skinparam packageBackgroundColor white
 skinparam packageBorderColor black
-skinparam NoteBackgroundColor white
-skinparam NoteBorderColor black
 title 05 — Tableaux de bord et statistiques
 actor "Utilisateur authentifié" as Utilisateur
 actor "Donateur" as Donateur
@@ -50,11 +45,4 @@ Utilisateur --> UC_carte
 Donateur --> UC_recommandations
 Structure --> UC_stats_structure
 Admin --> UC_stats_globales
-note bottom of UC_stats_globales
-F5.1 à F5.6 : indicateurs et périmètres adaptés au rôle. La structure
-consulte ses propres statistiques ; l’administrateur consulte les
-agrégats globaux. F6.1 : carte interactive accessible aux utilisateurs
-authentifiés. F6.2 : recommandations ciblées au donateur selon besoin
-et proximité.
-end note
 @enduml

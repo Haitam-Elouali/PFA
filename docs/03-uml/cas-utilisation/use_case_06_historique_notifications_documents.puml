@@ -1,7 +1,4 @@
 @startuml UC06_HistoriqueNotificationsDocuments
-'MadrassaSolidarité — cas d'utilisation
-' Monochrome, acteurs à gauche, système et cas d'utilisation empilés à droite.
-' Les acteurs spécialisés héritent de l'acteur abstrait Utilisateur authentifié.
 left to right direction
 skinparam monochrome true
 skinparam backgroundColor white
@@ -20,8 +17,6 @@ skinparam UsecaseBorderColor black
 skinparam UsecaseFontColor black
 skinparam packageBackgroundColor white
 skinparam packageBorderColor black
-skinparam NoteBackgroundColor white
-skinparam NoteBorderColor black
 title 06 — Historique, notifications et documents
 actor "Utilisateur authentifié" as Utilisateur
 actor "Donateur" as Donateur
@@ -44,11 +39,4 @@ Utilisateur --> UC_notifications
 Utilisateur --> UC_export_historique
 Donateur --> UC_recu
 Admin --> UC_export
-note bottom of UC_export
-F1.6 et F6.3 : notifications internes lors des décisions de compte et
-des transitions du don. F4.4 : chaque étape est journalisée en ajout
-seul avec acteur, type, lieu, note et date serveur. F4.5 : historique
-filtré et cloisonné par périmètre. F6.4 et F6.7 : reçus, rapports et
-historique exportables.
-end note
 @enduml

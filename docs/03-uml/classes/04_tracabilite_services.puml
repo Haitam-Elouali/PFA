@@ -1,0 +1,60 @@
+@startuml Classes_04_TracabiliteServices
+title Classes — Traçabilité, statistiques et documents
+left to right direction
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 14
+skinparam nodesep 18
+skinparam ranksep 60
+
+class EntreeJournal {
+  - id : UUID
+  - type : TypeOperation
+  - cibleType : String
+  - cibleId : UUID
+  - lieu : String [0..1]
+  - note : String [0..1]
+  - horodatageServeur : DateTime
+  --
+  {static} + enregistrer(auteur, type, cibleType, cibleId, lieu, note) : EntreeJournal
+}
+
+class ServiceAuthentification <<service>> {
+  + inscrireDonateur(donnees) : Donateur
+  + inscrireStructure(donnees) : StructureBeneficiaire
+  + authentifier(email, motDePasse) : Session
+  + deconnecter(session) : void
+  + verifierSession(session) : boolean
+}
+
+class ServiceNotifications <<service>> {
+  + notifierDecisionCompte(utilisateur, decision) : Notification
+  + notifierNouvelleProposition(structure, don) : Notification
+  + notifierTransitionDon(don) : List<Notification>
+  + notifierReception(donateur, affectation) : Notification
+}
+
+class ServiceStatistiques <<service>> {
+  + construireTableauDeBord(utilisateur) : TableauDeBord
+  + suivreDemandesParStatut(utilisateur) : Statistiques
+  + calculerVolumesDemandesPromisRecus(utilisateur) : Statistiques
+  + visualiserDonsParCategorie(utilisateur) : Statistiques
+  + calculerStatistiquesParRegionEtStructure(utilisateur) : Statistiques
+  + afficherCarteInteractiveDesBesoins(filtres) : Carte
+  + recommanderDonsSelonBesoinEtProximite(donateur) : List<Besoin>
+}
+
+class ServiceDocuments <<service>> {
+  + genererRecuPDF(don) : DocumentPDF
+  + exporterRapportCSV(filtres) : DocumentCSV
+  + exporterRapportPDF(filtres) : DocumentPDF
+  + exporterHistoriqueCSV(filtres) : DocumentCSV
+  + exporterHistoriquePDF(filtres) : DocumentPDF
+}
+
+ServiceDocuments ..> EntreeJournal : exporte
+@enduml

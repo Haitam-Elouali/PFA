@@ -93,6 +93,12 @@
   \includegraphics[width=0.94\textwidth,height=0.76\textheight,keepaspectratio]{#1}
   \caption{#2}\label{#3}
   \end{figure}}
+\newcommand{\clsfig}[3]{%
+  \begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth,height=0.74\textheight,keepaspectratio]{#1}
+  \caption{#2}\label{#3}
+  \end{figure}}
 \newcommand{\logo}[3]{%
   \begin{figure}[H]
   \centering
@@ -410,15 +416,16 @@ les fonctionnalités attendues, module par module, et les critères de qualité 
 
 \section{Les acteurs}
 
-La plateforme accueille quatre profils. Un \textbf{visiteur} non authentifié peut créer un
-compte ou se connecter ; une fois connecté, il agit sous l'un des trois rôles métier :
-donateur, structure bénéficiaire ou administrateur. Chaque rôle dispose d'un espace adapté à
-ses responsabilités.
+La plateforme accueille quatre profils. Un \textbf{visiteur} non authentifié peut consulter
+les besoins en lecture seule, créer un compte ou se connecter ; une fois connecté, il agit
+sous l'un des trois rôles métier : donateur, structure bénéficiaire ou administrateur.
+Chaque rôle dispose d'un espace adapté à ses responsabilités.
 
 \begin{itemize}[leftmargin=1.2em,itemsep=3pt]
-  \item \textbf{Visiteur} : personne non authentifiée. Il peut créer un compte donateur,
-        un compte établissement ou association, se connecter et installer l'application
-        installable (PWA). Il n'accède à aucune donnée métier.
+  \item \textbf{Visiteur} : personne non authentifiée. Il peut consulter la liste des
+        besoins en lecture seule. Il peut aussi créer un compte donateur, un compte
+        établissement ou association, se connecter et installer l'application installable
+        (PWA). Il ne peut ni proposer de don, ni publier de besoin, ni modifier une donnée.
   \item \textbf{Donateur} : particulier ou entreprise qui propose du matériel. Il crée et
         gère son profil, publie une proposition de don en précisant le matériel, la
         catégorie, la quantité et les caractéristiques, l'associe facultativement à un
@@ -656,9 +663,9 @@ Chaque source \texttt{.puml} a son image \texttt{.png} dans \texttt{docs/03-uml/
 Les cas d'utilisation sont regroupés en six diagrammes correspondant aux domaines
 fonctionnels. Pour alléger la lecture, les trois rôles authentifiés --- donateur, structure
 bénéficiaire et administrateur --- héritent de l'acteur abstrait \emph{Utilisateur
-authentifié} ; le \emph{Visiteur} reste externe et n'accède qu'à la création de compte, à la
-connexion et à l'installation de la PWA. Les notes de chaque diagramme rappellent les
-exigences couvertes.
+authentifié}. Le \emph{Visiteur} est non authentifié : il peut consulter les besoins en
+lecture seule, créer un compte, se connecter et installer la PWA, sans aucune autre action.
+Il ne peut pas proposer de don.
 
 \subsection{Comptes et accès}
 
@@ -674,10 +681,10 @@ La déconnexion révoque la session côté serveur.
 
 \ucfig{03-uml/png/use_case_02_gestion_des_besoins.png}{Cas d'utilisation --- gestion des besoins}{fig:uc02}
 
-La figure~\ref{fig:uc02} montre que tout utilisateur authentifié peut consulter et filtrer
-les besoins, tandis que la structure bénéficiaire publie une demande, modifie sa propre
-demande et met à jour son statut. Le plafonnement par les engagements déjà pris et le
-passage automatique à \emph{satisfaite} sont rappelés dans la note.
+La figure~\ref{fig:uc02} montre que le visiteur et tout utilisateur authentifié peuvent
+consulter et filtrer les besoins, tandis que la structure bénéficiaire publie une demande,
+modifie sa propre demande et met à jour son statut. Le plafonnement par les engagements déjà
+pris et le passage automatique à \emph{satisfaite} sont appliqués par le serveur.
 
 \subsection{Gestion des dons}
 
@@ -698,9 +705,8 @@ La figure~\ref{fig:uc04} attribue à l'administrateur l'affectation des dons aux
 aux structures, l'optimisation du plan d'affectation, la coordination de la collecte et
 l'enregistrement et le suivi des étapes de collecte et de distribution. La structure
 bénéficiaire confirme la réception du matériel. Le donateur ne participe pas à ces
-opérations numériques : il propose le matériel et consulte son suivi. La note du diagramme
-précise que la coordination enregistrée dans la plateforme ne désigne pas le transport
-physique.
+opérations numériques : il propose le matériel et consulte son suivi. La coordination
+enregistrée dans la plateforme ne désigne pas le transport physique.
 
 \subsection{Tableaux de bord et statistiques}
 
@@ -724,18 +730,18 @@ cloisonné selon le périmètre de l'utilisateur.
 \section{Diagramme de classes}
 
 Le diagramme de classes décrit l'organisation de l'information : les entités, leurs
-attributs, leurs opérations et leurs relations. Il est organisé en trois paquets : comptes
-et accès ; gestion des besoins, dons et affectations ; traçabilité, statistiques et documents.
-
-\begin{figure}[p]
-\centering
-\includegraphics[width=\textwidth,height=\textheight,keepaspectratio]{03-uml/png/diagramme_de_classes.png}
-\caption{Diagramme de classes de MadrassaSolidarité}\label{fig:classes}
-\end{figure}
+attributs, leurs opérations et leurs relations. La classe abstraite \texttt{Utilisateur}
+regroupe les comptes authentifiés ; le visiteur n'est pas une classe métier : il consulte
+les besoins en lecture seule, sans compte ni action d'écriture. Pour rester lisible, le
+diagramme est présenté en quatre figures : comptes et accès ; besoins, dons et affectations ;
+états et énumérations ; traçabilité, statistiques et documents.
 
 \subsection{Les utilisateurs et les sessions}
 
-La classe abstraite \texttt{Utilisateur} porte l'identité, l'adresse e-mail, l'empreinte du
+\clsfig{03-uml/png/classe_01_comptes_acces.png}{Diagramme de classes --- comptes et accès}{fig:classes-comptes}
+
+La figure~\ref{fig:classes-comptes} présente les comptes et les sessions. La classe abstraite
+\texttt{Utilisateur} porte l'identité, l'adresse e-mail, l'empreinte du
 mot de passe, le téléphone, l'organisme, la région et la ville, ainsi que les opérations
 communes : modifier son profil, changer ou vérifier son mot de passe, consulter et filtrer
 les besoins, consulter ses notifications, son historique et son tableau de bord. Trois
@@ -746,6 +752,9 @@ haché, les dates de création, d'expiration et de révocation.
 
 \subsection{Besoins, dons et affectations}
 
+\clsfig{03-uml/png/classe_02_besoins_dons_affectations.png}{Diagramme de classes --- besoins, dons et affectations}{fig:classes-metier}
+
+La figure~\ref{fig:classes-metier} présente les besoins, les dons et les affectations.
 La classe \texttt{Besoin} porte l'intitulé, la description, la catégorie, la quantité
 demandée, la région, la ville et le statut ; elle calcule la quantité engagée, la quantité
 réceptionnée, le reste à couvrir et le statut correspondant. La classe \texttt{Don} porte
@@ -763,7 +772,10 @@ l'affectation effective réalisée par l'administrateur.
 
 \subsection{États et énumérations}
 
-Les énumérations fixent les valeurs autorisées : \texttt{StatutCompte} (en attente, validé,
+\clsfig{03-uml/png/classe_03_enumerations.png}{Diagramme de classes --- états et énumérations}{fig:classes-enums}
+
+La figure~\ref{fig:classes-enums} fixe les valeurs autorisées : \texttt{TypeDonateur},
+\texttt{TypeStructure}, \texttt{StatutCompte} (en attente, validé,
 refusé), \texttt{StatutBesoin} (ouverte, satisfaite, clôturée), \texttt{StatutDon} (proposé,
 accepté, en cours de collecte, distribué, refusé, retiré), \texttt{CategorieMateriel}
 (fournitures, livres, cartables, informatique, papeterie, autre), \texttt{TypeNotification}
@@ -773,16 +785,23 @@ métier ; les identifiants et les dates serveur n'ont pas de setter.
 
 \subsection{Les traces d'activité}
 
-La classe \texttt{EntreeJournal} représente une ligne du journal métier : identifiant, type
+\clsfig{03-uml/png/classe_04_tracabilite_services.png}{Diagramme de classes --- traçabilité, statistiques et documents}{fig:classes-services}
+
+La figure~\ref{fig:classes-services} présente le journal et les services. La classe
+\texttt{EntreeJournal} représente une ligne du journal métier : identifiant, type
 d'opération, cible, lieu, note et horodatage serveur. Elle est en ajout seul : aucune
-méthode de modification ni de suppression n'existe. La classe \texttt{Notification} porte
-le type, le message et la date de création. Les services \texttt{ServiceNotifications} et
+méthode de modification ni de suppression n'existe. La classe \texttt{Notification}, présentée
+avec les comptes (figure~\ref{fig:classes-comptes}), porte le type, le message et la date de
+création. Les services \texttt{ServiceNotifications} et
 \texttt{ServiceDocuments} produisent les notifications et les documents (reçu PDF, exports
 CSV et PDF) ; \texttt{ServiceAuthentification} gère l'inscription, l'authentification et la
 vérification des sessions ; \texttt{ServiceStatistiques} construit les tableaux de bord,
 les volumes, les statistiques régionales, la carte et les recommandations.
 
 \subsection{Les liens entre ces éléments}
+
+Les liens internes à chaque domaine figurent sur les figures des sous-sections précédentes.
+Les liens entre domaines sont les suivants :
 
 \begin{itemize}[leftmargin=1.2em,itemsep=2pt]
   \item un utilisateur possède 0 à n sessions, reçoit 0 à n notifications et est l'auteur de

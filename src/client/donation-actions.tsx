@@ -11,7 +11,7 @@ import {
   type Need,
 } from '../shared/types'
 import type { User } from '../shared/types'
-import { api, errorMessage, isAdmin } from './api'
+import { api, errorMessage, isAdmin, isLogistics } from './api'
 import { Button, Field, Modal } from './ui'
 import type { Notify } from './shell'
 
@@ -35,13 +35,13 @@ const STEPS: Record<ActionKey, Omit<Step, 'key' | 'label'>> = {
   refuser: {
     title: 'Refuser cette proposition',
     description:
-      'La proposition est refusée avant acceptation (F3.7). Le motif est facultatif.',
+      'La proposition est refusée avant acceptation. Le motif est facultatif.',
     icon: X,
   },
   retirer: {
     title: 'Retirer cette proposition',
     description:
-      'Vous retirez votre proposition avant acceptation (F3.7). Le motif est facultatif.',
+      'Vous retirez votre proposition avant acceptation. Le motif est facultatif.',
     icon: Undo2,
   },
   affecter: {
@@ -53,19 +53,20 @@ const STEPS: Record<ActionKey, Omit<Step, 'key' | 'label'>> = {
   collecter: {
     title: 'Enregistrer la collecte',
     description:
-      'L’administrateur coordonne et enregistre la collecte dans la plateforme : lieu et commentaire.',
+      'Le responsable logistique coordonne et enregistre la collecte dans la plateforme : lieu et commentaire.',
     icon: MapPin,
   },
   distribuer: {
     title: 'Enregistrer la distribution',
     description:
-      'L’administrateur enregistre la distribution ; chaque structure destinataire confirmera la réception de son affectation.',
+      'Le responsable logistique enregistre la distribution ; chaque structure destinataire confirmera la réception de son affectation.',
     icon: Truck,
   },
 }
 
 export function donationSteps(donation: Donation, user: User): Step[] {
   const admin = isAdmin(user)
+  const logistics = isLogistics(user)
   const steps: Step[] = []
   if (donation.status === 'propose') {
     if (donation.needId !== null && donation.needOwnerId === user.id)
@@ -76,13 +77,11 @@ export function donationSteps(donation: Donation, user: User): Step[] {
     if (donation.donorId === user.id)
       steps.push({ key: 'retirer', label: 'Retirer', ...STEPS.retirer })
   }
-  if (donation.status === 'accepte' && admin) {
-    if (donationRemaining(donation) > 0)
-      steps.push({ key: 'affecter', label: 'Affecter', ...STEPS.affecter })
-    if (donation.affectedQuantity > 0)
-      steps.push({ key: 'collecter', label: 'Collecte', ...STEPS.collecter })
-  }
-  if (donation.status === 'en_collecte' && admin)
+  if (donation.status === 'accepte' && admin && donationRemaining(donation) > 0)
+    steps.push({ key: 'affecter', label: 'Affecter', ...STEPS.affecter })
+  if (donation.status === 'accepte' && logistics && donation.affectedQuantity > 0)
+    steps.push({ key: 'collecter', label: 'Collecte', ...STEPS.collecter })
+  if (donation.status === 'en_collecte' && logistics)
     steps.push({ key: 'distribuer', label: 'Distribution', ...STEPS.distribuer })
   return steps
 }

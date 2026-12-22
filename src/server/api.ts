@@ -585,7 +585,7 @@ api.patch('/api/needs/:id/status', async (c) => {
 // ---------------------------------------------------------------------------
 
 function donationScope(user: User): { sql: string; params: number[] } {
-  if (user.role === 'admin') return { sql: '1 = 1', params: [] }
+  if (user.role === 'admin' || user.role === 'logistique') return { sql: '1 = 1', params: [] }
   if (user.role === 'donateur') return { sql: 'd.donor_id = ?', params: [user.id] }
   return {
     sql: `(EXISTS (SELECT 1 FROM needs sn WHERE sn.id = d.need_id AND sn.owner_id = ?)
@@ -595,9 +595,9 @@ function donationScope(user: User): { sql: string; params: number[] } {
   }
 }
 
-/** A donation is visible to the admin, its donor, its target structure and affected structures. */
+/** A donation is visible to the admin, the logistics manager, its donor, its target and affected structures. */
 async function canAccessDonation(user: User, donation: Donation): Promise<boolean> {
-  if (user.role === 'admin' || donation.donorId === user.id) return true
+  if (user.role === 'admin' || user.role === 'logistique' || donation.donorId === user.id) return true
   if (donation.needOwnerId === user.id) return true
   const row = await one(
     `SELECT 1 AS "ok" FROM affectations a JOIN needs n ON n.id = a.need_id
@@ -608,7 +608,7 @@ async function canAccessDonation(user: User, donation: Donation): Promise<boolea
 }
 
 function needScope(user: User): { sql: string; params: number[] } {
-  if (user.role === 'admin') return { sql: '1 = 1', params: [] }
+  if (user.role === 'admin' || user.role === 'logistique') return { sql: '1 = 1', params: [] }
   if (user.role === 'structure') return { sql: 'n.owner_id = ?', params: [user.id] }
   return {
     sql: 'EXISTS (SELECT 1 FROM donations sd WHERE sd.need_id = n.id AND sd.donor_id = ?)',
@@ -617,7 +617,7 @@ function needScope(user: User): { sql: string; params: number[] } {
 }
 
 function operationScope(user: User): { sql: string; params: number[] } {
-  if (user.role === 'admin') return { sql: '1 = 1', params: [] }
+  if (user.role === 'admin' || user.role === 'logistique') return { sql: '1 = 1', params: [] }
   if (user.role === 'donateur') return { sql: 'd.donor_id = ?', params: [user.id] }
   return {
     sql: `(EXISTS (SELECT 1 FROM needs sn WHERE sn.id = o.need_id AND sn.owner_id = ?)
@@ -707,19 +707,19 @@ api.post('/api/donations', async (c) => {
 })
 
 /**
- * Transitions reserved by actor (cahier des charges 3.2, table des transitions):
- * the structure owner accepts or refuses; the donor withdraws before acceptance;
- * the administrator records collection and distribution.
+ * Transitions reserved by actor: the structure owner accepts or refuses; the
+ * donor withdraws before acceptance; the logistics manager records collection
+ * and distribution.
  */
 const TRANSITIONS: Record<
   ActionName,
-  { from: string; to: string; by: 'donor' | 'beneficiary' | 'admin'; label: OperationType }
+  { from: string; to: string; by: 'donor' | 'beneficiary' | 'logistic'; label: OperationType }
 > = {
   accepter: { from: 'propose', to: 'accepte', by: 'beneficiary', label: 'acceptation' },
   refuser: { from: 'propose', to: 'refuse', by: 'beneficiary', label: 'refus' },
   retirer: { from: 'propose', to: 'retire', by: 'donor', label: 'retrait' },
-  collecter: { from: 'accepte', to: 'en_collecte', by: 'admin', label: 'collecte' },
-  distribuer: { from: 'en_collecte', to: 'distribue', by: 'admin', label: 'distribution' },
+  collecter: { from: 'accepte', to: 'en_collecte', by: 'logistic', label: 'collecte' },
+  distribuer: { from: 'en_collecte', to: 'distribue', by: 'logistic', label: 'distribution' },
 }
 
 api.post('/api/donations/:id/action', async (c) => {
@@ -737,9 +737,9 @@ api.post('/api/donations/:id/action', async (c) => {
   ] as const)
   const transition = TRANSITIONS[action]
 
-  if (transition.by === 'admin') {
-    if (user.role !== 'admin')
-      throw new HttpError(403, 'Cette action est réservée à l’administrateur.')
+  if (transition.by === 'logistic') {
+    if (user.role !== 'logistique')
+      throw new HttpError(403, 'Cette action est réservée au responsable logistique.')
   } else if (transition.by === 'donor') {
     if (donation.donorId !== user.id)
       throw new HttpError(403, 'Vous n’êtes pas autorisé à effectuer cette action.')
@@ -747,7 +747,7 @@ api.post('/api/donations/:id/action', async (c) => {
     if (donation.needOwnerId === null || donation.needOwnerId !== user.id)
       throw new HttpError(403, 'Vous n’êtes pas autorisé à effectuer cette action.')
   }
-  if (transition.by !== 'admin' && user.status !== 'actif')
+  if (user.status !== 'actif')
     throw new HttpError(403, 'Votre compte doit être validé par un administrateur.')
 
   if (donation.status !== transition.from)
@@ -1356,7 +1356,7 @@ function pdfResponse(bytes: Uint8Array, filename: string): Response {
 }
 
 function scopeLabel(user: User): string {
-  if (user.role === 'admin') return 'ensemble de la plateforme'
+  if (user.role === 'admin' || user.role === 'logistique') return 'ensemble de la plateforme'
   if (user.role === 'donateur') return 'vos dons'
   return 'les demandes de votre structure'
 }

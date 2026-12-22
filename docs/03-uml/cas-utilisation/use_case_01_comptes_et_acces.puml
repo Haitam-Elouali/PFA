@@ -22,15 +22,16 @@ actor "Visiteur" as Visiteur
 actor "Utilisateur authentifié" as Utilisateur
 actor "Donateur" as Donateur
 actor "Structure bénéficiaire" as Structure
+actor "Responsable logistique" as Logistique
 actor "Administrateur" as Admin
 Donateur --|> Utilisateur
 Structure --|> Utilisateur
+Logistique --|> Utilisateur
 Admin --|> Utilisateur
 rectangle "MadrassaSolidarité" {
   usecase "Créer un compte donateur" as UC_creer_don
   usecase "Créer un compte structure" as UC_creer_structure
   usecase "Se connecter" as UC_connexion
-  usecase "Installer / ouvrir la PWA\n(coquille hors ligne)" as UC_pwa
   usecase "Gérer son profil" as UC_profil
   usecase "Se déconnecter" as UC_logout
   usecase "Consulter les comptes et leurs statuts" as UC_comptes
@@ -41,7 +42,6 @@ rectangle "MadrassaSolidarité" {
 Visiteur --> UC_creer_don
 Visiteur --> UC_creer_structure
 Visiteur --> UC_connexion
-Visiteur --> UC_pwa
 Utilisateur --> UC_profil
 Utilisateur --> UC_logout
 Admin --> UC_comptes

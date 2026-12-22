@@ -20,8 +20,10 @@ skinparam packageBorderColor black
 title 04 — Collecte, distribution et traçabilité
 actor "Utilisateur authentifié" as Utilisateur
 actor "Administrateur" as Admin
+actor "Responsable logistique" as Logistique
 actor "Structure bénéficiaire" as Structure
 Admin --|> Utilisateur
+Logistique --|> Utilisateur
 Structure --|> Utilisateur
 rectangle "MadrassaSolidarité" {
   usecase "Affecter les dons aux besoins / structures" as UC_affecter
@@ -33,9 +35,9 @@ rectangle "MadrassaSolidarité" {
 }
 Admin --> UC_affecter
 Admin --> UC_optimiser
-Admin --> UC_organiser
-Admin --> UC_suivre_collecte
-Admin --> UC_suivre_distribution
+Logistique --> UC_organiser
+Logistique --> UC_suivre_collecte
+Logistique --> UC_suivre_distribution
 Structure --> UC_recevoir
 UC_optimiser ..> UC_affecter : <<extend>>
 @enduml

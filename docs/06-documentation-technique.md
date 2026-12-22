@@ -6,7 +6,7 @@
 - **PostgreSQL 16** accessible en local ou sur un serveur dédié, avec un rôle applicatif
   capable de créer ses tables (au premier démarrage).
 - Un navigateur récent (Chrome, Edge, Firefox, Safari).
-- Accès réseau pour les tuiles OpenStreetMap et les polices Google Fonts (facultatif).
+- Accès réseau pour les tuiles OpenStreetMap (facultatif).
 
 ## 2. Installation et exécution
 
@@ -46,8 +46,8 @@ Le serveur affiche `MadrassaSolidarité — http://127.0.0.1:<port>`.
 | `npm start` | serveur seul (client déjà construit) |
 | `npm run build` | construit `public/build/main.js` et `main.css` avec Vite |
 | `npm run typecheck` | `tsc --noEmit` sur `src`, `tests` et `scripts` |
-| `npm test` | suite complète (69 tests, `node:test`) |
-| `npm run icons` | régénère les icônes PWA dans `public/icons/` |
+| `npm test` | suite complète (65 tests, `node:test`) |
+| `npm run icons` | régénère les icônes de l'application dans `public/icons/` |
 
 ### Déploiement du prototype
 
@@ -60,7 +60,7 @@ conteneur ni service managé.
 3. Construire et démarrer : `npm run build` puis
    `DATABASE_URL=postgres://app:secret@127.0.0.1:5432/madrassa PORT=8080 HOST=127.0.0.1 npm start`.
 4. Placer un reverse proxy HTTPS devant `127.0.0.1:8080` (Caddy, nginx). HTTPS est nécessaire
-   pour installer la PWA et pour des cookies marqués `Secure`.
+   pour des cookies marqués `Secure`.
 5. Sauvegarder avec `pg_dump --format=custom madrassa` (quotidien) et archiver les journaux de
    transactions pour une restauration à un instant précis.
 6. Contrôler : `curl -I http://127.0.0.1:8080/` renvoie 200 et `/api/session` renvoie du JSON.
@@ -133,7 +133,7 @@ Toutes les routes `/api/*` répondent en JSON, sauf les téléchargements (`appl
 | --- | --- | --- | --- |
 | GET | `/api/donations?status=&category=&needId=&mine=1` | connecté, cloisonné | liste |
 | POST | `/api/donations` | donateur actif | proposition |
-| POST | `/api/donations/:id/action` | selon l'étape | `accepter` (structure), `refuser` (structure, F3.7), `retirer` (donateur, F3.7), `collecter` (admin), `distribuer` (admin) |
+| POST | `/api/donations/:id/action` | selon l'étape | `accepter` (structure), `refuser` (structure), `retirer` (donateur), `collecter` (responsable logistique), `distribuer` (responsable logistique) |
 | POST | `/api/donations/:id/affectations` | admin | affectation quantitative à une demande (`needId`, `quantity`, `note`) |
 | POST | `/api/affectations/:id/receive` | structure propriétaire du besoin | réception unique par affectation (`quantityReceived`, `note`) |
 | GET | `/api/donations/:id/history` | parties prenantes | journal du don |
@@ -176,9 +176,9 @@ Les messages d'erreur sont en français et destinés à l'utilisateur final.
 - Migrations idempotentes au démarrage pour les bases existantes : colonne
   `donations.accepted_quantity`, contraintes de statut (`refuse`, `retire`) et de type
   d'opération (`refus`, `retrait`).
-- Contraintes déclaratives : clés étrangères, `UNIQUE` sur l'e-mail, `CHECK` sur les rôles,
-  les statuts, les quantités strictement positives et la quantité acceptée comprise entre 1 et
-  la quantité proposée.
+- Contraintes déclaratives : clés étrangères, `UNIQUE` sur l'e-mail, `CHECK` sur les rôles
+  (`admin`, `logistique`, `donateur`, `structure`), les statuts, les quantités strictement
+  positives et la quantité acceptée comprise entre 1 et la quantité proposée.
 - Le jeu de démonstration est inséré **une seule fois**, dans une base vide.
 - Réinitialiser : `DROP DATABASE madrassa; CREATE DATABASE madrassa;` puis relancer.
 - Sauvegarder : `pg_dump --format=custom madrassa`, archivage WAL pour un point de restauration.
@@ -220,7 +220,7 @@ ORDER BY d.created_at DESC;
 ## 7. Tests
 
 ```bash
-npm test                                  # 69 tests, base PostgreSQL jetable
+npm test                                  # 65 tests, base PostgreSQL jetable
 node --import tsx --import ./tests/setup.ts --test tests/matching.test.ts
 node --import tsx --import ./tests/setup.ts --test --test-name-pattern "notifications" tests/features.test.ts
 ```
@@ -228,16 +228,7 @@ node --import tsx --import ./tests/setup.ts --test --test-name-pattern "notifica
 `tests/setup.ts` (préchargé par `--import`) recrée la base `madrassa_test` puis son schéma :
 les tests n'écrivent jamais dans la base de développement. Détail dans [`07-rapport-de-tests.md`](./07-rapport-de-tests.md).
 
-## 8. PWA et mobile
-
-- `public/manifest.webmanifest` : nom, couleurs, icônes 192/512/maskable, raccourcis.
-- `public/sw.js` : précache de la coquille, réseau d'abord pour `/build/*`, jamais de cache
-  pour `/api/*`.
-- `navigator.serviceWorker.register('/sw.js')` au chargement (`src/client/main.tsx`).
-- Icônes générées sans dépendance par `scripts/make-icons.ts`.
-- Installation et hors ligne nécessitent HTTPS (ou `localhost`).
-
-## 9. Ajouter une fonctionnalité
+## 8. Ajouter une fonctionnalité
 
 1. Ajouter le type et les libellés dans `src/shared/types.ts`.
 2. Si nécessaire, ajouter une table ou une colonne dans `src/server/db.ts` (idempotent).
@@ -249,10 +240,10 @@ les tests n'écrivent jamais dans la base de développement. Détail dans [`07-r
 6. Écrire les tests : cas nominal, refus, cloisonnement.
 7. Mettre à jour `docs/06` et `docs/07`.
 
-## 10. Limites techniques connues
+## 9. Limites techniques connues
 
-- La coordination de la collecte et de la distribution par l'administrateur est numérique :
-  le transport physique n'est pas modélisé et reste hors du périmètre de la version 3.2.
+- La coordination de la collecte et de la distribution par le responsable logistique est
+  numérique : le transport physique n'est pas modélisé et reste hors du périmètre.
 - Prototype **non hébergé publiquement** : aucune instance en ligne n'est maintenue, mais la
   procédure de déploiement (section 2) est documentée et reproductible.
 - PostgreSQL **unique instance** : pas de réplication ni de bascule automatique dans ce

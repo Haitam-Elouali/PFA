@@ -8,6 +8,7 @@ skinparam sequenceMessageAlign center
 actor "Donateur" as Donateur
 actor "Structure" as Structure
 actor "Administrateur" as Admin
+actor "Responsable\nlogistique" as Logistique
 participant "MadrassaSolidarité" as App
 database "Base de données" as Base
 
@@ -27,12 +28,12 @@ Base --> App : affectation enregistrée
 App --> Structure : signaler l'affectation
 App --> Donateur : informer de l'affectation
 
-Admin -> App : coordonner et enregistrer la collecte
+Logistique -> App : coordonner et enregistrer la collecte
 App -> Base : enregistrer l'étape de collecte
 Base --> App : étape enregistrée
 App --> Donateur : signaler l'avancement
 
-Admin -> App : enregistrer la distribution
+Logistique -> App : enregistrer la distribution
 App -> Base : enregistrer l'étape de distribution
 Base --> App : étape enregistrée
 

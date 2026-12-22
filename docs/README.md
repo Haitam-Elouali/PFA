@@ -29,8 +29,8 @@ démonstration. La procédure de déploiement du prototype est décrite dans
 ## Rendre les diagrammes PlantUML
 
 Les sources sont dans `docs/03-uml/` (un fichier `.puml` par diagramme ; le diagramme de
-classes est découpé en quatre figures dans `docs/03-uml/classes/`) et les images exportées
-dans `docs/03-uml/png/` (onze PNG). Trois façons de les afficher :
+classes est un seul fichier dans `docs/03-uml/classes/`) et les images exportées dans
+`docs/03-uml/png/` (huit PNG). Trois façons de les afficher :
 
 1. **VS Code** : installer l'extension « PlantUML » (`jebbs.plantuml`), puis
    `Alt + D` sur un fichier ouvert. L'extension peut fonctionner sans Java grâce au serveur
@@ -48,7 +48,7 @@ dans `docs/03-uml/png/` (onze PNG). Trois façons de les afficher :
 npm install
 createdb madrassa    # une seule fois : base PostgreSQL 16
 npm run dev          # construit le client puis démarre le serveur (PORT, par défaut 5173)
-npm test             # 69 tests automatisés (base PostgreSQL jetable)
+npm test             # 65 tests automatisés (base PostgreSQL jetable)
 npm run typecheck    # TypeScript strict, 0 erreur
 npm run build        # public/build/main.js + main.css (Vite)
 ```
@@ -58,6 +58,7 @@ Comptes de démonstration (mot de passe entre parenthèses) :
 | Rôle | Adresse |
 | --- | --- |
 | Administrateur | `admin@madrassa.ma` (`Admin1234`) |
+| Responsable logistique | `logistique@madrassa.ma` (`Logistique1234`) |
 | Établissement validé | `ecole@madrassa.ma` (`Structure1234`) |
 | Association validée | `asso@madrassa.ma` (`Structure1234`) |
 | Structure en attente | `attente@madrassa.ma` (`Structure1234`) |
@@ -68,8 +69,8 @@ Comptes de démonstration (mot de passe entre parenthèses) :
 - **Modules obligatoires 1 à 5** du sujet : utilisateurs et rôles, besoins, dons, collecte et
   distribution, tableau de bord et statistiques.
 - **Fonctionnalités complémentaires** (facultatives) : cartographie interactive,
-  recommandation par proximité, notifications automatiques, reçus et rapports, application
-  mobile (PWA), optimisation de l'affectation des dons.
+  recommandation par proximité, notifications automatiques, reçus et rapports, optimisation
+  de l'affectation des dons.
 
 ## Limites connues du dépôt
 
@@ -78,4 +79,4 @@ Comptes de démonstration (mot de passe entre parenthèses) :
 - La carte consomme les tuiles d'OpenStreetMap : sans accès réseau le fond de carte reste
   vide, les cercles et les fiches régionales restent utilisables.
 - Les diagrammes UML sont fournis en source PlantUML et exportés en PNG dans
-  `docs/03-uml/png/` ; les images n'ont pas été relues une par une.
+  `docs/03-uml/png/`.

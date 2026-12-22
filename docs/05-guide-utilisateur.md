@@ -11,6 +11,7 @@ Ce guide décrit les gestes de chaque profil sur la plateforme MadrassaSolidarit
 | Rôle | Adresse | Mot de passe |
 | --- | --- | --- |
 | Administrateur | `admin@madrassa.ma` | `Admin1234` |
+| Responsable logistique | `logistique@madrassa.ma` | `Logistique1234` |
 | Établissement | `ecole@madrassa.ma` | `Structure1234` |
 | Association | `asso@madrassa.ma` | `Structure1234` |
 | Structure en attente | `attente@madrassa.ma` | `Structure1234` |
@@ -53,16 +54,17 @@ notification.
 ### 3.3 Suivre sa proposition
 
 Le donateur propose le matériel et suit son avancement. Il ne déclenche pas les étapes
-logistiques : l'administrateur coordonne et enregistre la collecte et la distribution.
+logistiques : le responsable logistique coordonne et enregistre la collecte et la
+distribution.
 
 | Étape | Qui agit | Action |
 | --- | --- | --- |
-| Proposé → Refusé | structure propriétaire | « Refuser » avec motif facultatif (F3.7) |
-| Proposé → Retiré | donateur | « Retirer » avec motif facultatif, avant acceptation (F3.7) |
+| Proposé → Refusé | structure propriétaire | « Refuser » avec motif facultatif |
+| Proposé → Retiré | donateur | « Retirer » avec motif facultatif, avant acceptation |
 | Proposé → Accepté | structure propriétaire | « Accepter » tout ou partie de la quantité proposée |
 | Accepté → Affectation | administrateur | « Affecter » une quantité à une demande |
-| Accepté → En collecte | administrateur | « Collecte » : lieu et commentaire |
-| En collecte → Distribué | administrateur | « Distribution » : lieu et commentaire |
+| Accepté → En collecte | responsable logistique | « Collecte » : lieu et commentaire |
+| En collecte → Distribué | responsable logistique | « Distribution » : lieu et commentaire |
 | Distribué → Réception | structure destinataire | « Confirmer la réception » de chaque affectation, avec quantité reçue |
 
 ### 3.4 Télécharger un reçu
@@ -92,8 +94,8 @@ traçabilité complète.
 
 - **Dons** → colonne Proposé : « Accepter » une proposition rattachée à votre demande, en
   choisissant la quantité acceptée (tout ou partie, dans la limite du reste à couvrir), ou
-  « Refuser » avec un motif facultatif (F3.7).
-- Après l'enregistrement de la distribution par l'administrateur : « Confirmer la réception »
+  « Refuser » avec un motif facultatif.
+- Après l'enregistrement de la distribution par le responsable logistique : « Confirmer la réception »
   pour chaque affectation destinée à un de vos besoins, avec la quantité reçue et une note
   facultative. Cette action est unique par affectation et horodatée côté serveur.
 - L'historique conserve chaque geste (acteur, date, lieu, note).
@@ -112,18 +114,15 @@ Le tableau de bord administrateur agrège toute la plateforme : quatre indicateu
 satisfaites, volumes demandés et reçus), dons par catégorie, puis tableau basculable entre les
 régions et les structures, et dernières opérations.
 
-### 5.3 Affecter, collecter et distribuer
+### 5.3 Affecter et optimiser
 
 1. Sur un don **Accepté**, l'administrateur peut « Affecter » une quantité à une demande
    compatible (même catégorie), dans la limite de la quantité acceptée et du reste à couvrir.
    Un même don peut être réparti entre plusieurs demandes.
-2. Une fois au moins une affectation enregistrée, « Collecte » enregistre le lieu et le
-   commentaire ; puis « Distribution » enregistre la remise. Ces actions sont une coordination
-   numérique : elles ne désignent pas le transporteur physique.
-3. **Validation des comptes** → carte « Optimisation de l'affectation » → « Calculer le plan ».
+2. **Validation des comptes** → carte « Optimisation de l'affectation » → « Calculer le plan ».
    Le plan propose, pour chaque don accepté restant à affecter, une demande compatible avec
    une quantité, un score et une justification. Rien n'est enregistré à ce stade.
-4. « Appliquer le plan » crée les affectations, journalise une opération `affectation` et
+3. « Appliquer le plan » crée les affectations, journalise une opération `affectation` et
    notifie la structure et le donateur.
 
 ### 5.4 Exporter
@@ -131,26 +130,22 @@ régions et les structures, et dernières opérations.
 **Reçus & rapports** propose la liste des dons (CSV), la synthèse (CSV) et la synthèse (PDF).
 Les exports respectent le périmètre du compte connecté.
 
-## 6. Notifications
+## 6. Parcours du responsable logistique
+
+1. **Collecte & distribution** présente les dons acceptés à collecter, en collecte et à
+   réceptionner par affectation.
+2. Sur un don **Accepté** déjà affecté, « Collecte » enregistre le lieu et le commentaire ;
+   puis « Distribution » enregistre la remise. Ces actions sont une coordination numérique :
+   elles ne désignent pas le transporteur physique.
+3. La structure destinataire confirme ensuite la réception de chaque affectation.
+
+## 7. Notifications
 
 La cloche de l'en-tête affiche le nombre de notifications non lues. Un clic ouvre la liste et
 marque tout comme lu. Types : compte (validation, refus), besoin (nouvelle demande dans votre
 région), don (proposition, acceptation, refus, retrait, affectation), collecte (collecte et
 distribution enregistrées), réception (confirmation et reçu disponible). Cliquer sur une
 notification ouvre la vue correspondante.
-
-## 7. Installer l'application mobile (PWA)
-
-La plateforme est une application web progressive : elle s'installe depuis le navigateur et
-fonctionne hors ligne pour la coquille de l'application.
-
-- **Android / Chrome** : menu ⋮ → « Installer l'application » (ou « Ajouter à l'écran
-  d'accueil »).
-- **iPhone / Safari** : bouton Partager → « Sur l'écran d'accueil ».
-- L'icône Madrassa apparaît alors comme une application ; les données restent celles du serveur.
-
-> L'installation complète et le mode hors ligne exigent HTTPS (ou `localhost`). La coquille
-> (HTML, CSS, JS, icônes) est mise en cache ; les appels à l'API ne sont jamais mis en cache.
 
 ## 8. Questions fréquentes
 
@@ -170,5 +165,5 @@ structure.
 régionales restent affichés même sans réseau.
 
 **Puis-je annuler un don ?** Oui, avant acceptation : le donateur peut « Retirer » sa
-proposition (F3.7). Une structure peut aussi « Refuser » la proposition avant acceptation.
-Ensuite, le don suit le cycle normal.
+proposition. Une structure peut aussi « Refuser » la proposition avant acceptation. Ensuite,
+le don suit le cycle normal.

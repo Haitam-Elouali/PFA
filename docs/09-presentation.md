@@ -31,11 +31,12 @@ Chaque diapositive indique le message à retenir et, le cas échéant, l'écran 
 
 | Acteur | Ce qu'il fait |
 | --- | --- |
-| Structure bénéficiaire | publie ses demandes, accepte tout ou partie d'une proposition, refuse avant acceptation (F3.7), confirme la réception par affectation |
-| Donateur | propose du matériel, retire sa proposition avant acceptation (F3.7), suit et télécharge ses reçus |
-| Administrateur | valide les comptes, supervise, affecte les dons aux besoins, coordonne et enregistre la collecte et la distribution, optimise les affectations, exporte |
+| Structure bénéficiaire | publie ses demandes, accepte tout ou partie d'une proposition, refuse avant acceptation, confirme la réception par affectation |
+| Donateur | propose du matériel, retire sa proposition avant acceptation, suit et télécharge ses reçus |
+| Responsable logistique | coordonne la collecte, enregistre et suit les étapes de collecte et de distribution |
+| Administrateur | valide les comptes, supervise, affecte les dons aux besoins, optimise les affectations, exporte |
 
-Message : trois rôles, des droits vérifiés côté serveur, aucune action réservée accessible par
+Message : quatre rôles, des droits vérifiés côté serveur, aucune action réservée accessible par
 l'interface seule.
 
 ## Diapositive 5 — Architecture
@@ -69,8 +70,8 @@ Montrer les diagrammes de cas d'utilisation (`docs/03-uml/cas-utilisation/`) et 
 
 1. Consultation des besoins (filtres, carte, recommandations).
 2. Proposition de don, plafonnée par le reste à couvrir ; retrait possible avant acceptation.
-3. Suivi : acceptation par la structure, affectation puis collecte et distribution enregistrées
-   par l'administrateur.
+3. Suivi : acceptation par la structure, affectation par l'administrateur puis collecte et
+   distribution enregistrées par le responsable logistique.
 4. Reçu PDF dès la réception confirmée par la structure.
 
 ## Diapositive 9 — Vie d'un don (machine à états)
@@ -80,7 +81,8 @@ Montrer les diagrammes de cas d'utilisation (`docs/03-uml/cas-utilisation/`) et 
 
 - Transitions interdites si l'étape précédente n'est pas atteinte (code 409).
 - Droits distincts : acceptation, refus et réception par la structure propriétaire ; retrait par
-  le donateur avant acceptation ; affectation, collecte et distribution par l'administrateur.
+  le donateur avant acceptation ; affectation par l'administrateur ; collecte et distribution par
+  le responsable logistique.
 - La réception est unique par affectation et horodatée côté serveur.
 - Chaque transition écrit une ligne dans le journal.
 
@@ -98,7 +100,6 @@ Montrer les diagrammes de cas d'utilisation (`docs/03-uml/cas-utilisation/`) et 
 - Notifications à chaque étape (acceptation, refus/retrait, affectation, collecte,
   distribution, réception).
 - Reçus PDF et exports CSV/PDF.
-- PWA installable, coquille hors ligne.
 - Optimisation de l'affectation : plan prévisualisé puis appliqué.
 
 ## Diapositive 12 — Sécurité
@@ -110,23 +111,23 @@ Montrer les diagrammes de cas d'utilisation (`docs/03-uml/cas-utilisation/`) et 
 
 ## Diapositive 13 — Tests et résultats
 
-- **69 cas de tests alignés sur la version 3.2** (dernière exécution complète avant
-  alignement : 65 tests réussis, 0 échec ; suite à relancer avec `npm test`).
+- **65 cas de tests alignés sur la version 3.2** (suite à relancer avec `npm test`).
 - TypeScript strict : **0 erreur** ; build client Vite 6 OK.
 - Parcours complet : publication → proposition → acceptation → affectation → collecte →
   distribution → réception par affectation → reçu.
-- Base de démonstration : 5 comptes, 7 demandes, 7 dons, 3 affectations, 18 opérations.
+- Base de démonstration : 6 comptes, 7 demandes, 7 dons, 3 affectations, 18 opérations.
 
 ## Diapositive 14 — Démonstration (7 minutes)
 
 1. Connexion **structure** : demande « Cahiers et stylos pour 60 élèves », progression.
 2. Connexion **donateur** : recommandations, proposition de 100 cahiers.
 3. **Structure** : notification, acceptation tout ou partie.
-4. **Administrateur** : affectation à la demande, puis collecte et distribution enregistrées.
+4. **Administrateur** : affectation à la demande. **Responsable logistique** : collecte et
+   distribution enregistrées.
 5. **Structure** : confirmation de réception de l'affectation, reçu PDF.
 6. **Historique** : six opérations datées.
 7. **Administrateur** : validation d'un compte, plan d'affectation appliqué.
-8. **Mobile** : largeur téléphone, installation PWA.
+8. **Mobile** : affichage adapté en largeur téléphone.
 
 ## Diapositive 15 — Limites et perspectives
 
@@ -137,9 +138,9 @@ Montrer les diagrammes de cas d'utilisation (`docs/03-uml/cas-utilisation/`) et 
 
 ## Diapositive 16 — Conclusion
 
-- Les cinq modules obligatoires et les six fonctionnalités complémentaires sont livrés.
+- Les cinq modules obligatoires et les cinq fonctionnalités complémentaires sont livrés.
 - La traçabilité est assurée de la demande jusqu'au reçu.
-- Le prototype est installable, testé et documenté.
+- Le prototype est testé et documenté.
 
 **Questions.**
 

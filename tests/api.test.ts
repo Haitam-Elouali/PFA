@@ -52,7 +52,7 @@ const uniqueEmail = (prefix: string) => `${prefix}${++counter}@test.ma`
 const PASSWORD = 'Password123'
 
 async function insertUser(options: {
-  role: 'donateur' | 'structure' | 'admin'
+  role: 'donateur' | 'structure' | 'admin' | 'logistique'
   status?: 'actif' | 'en_attente'
   orgType?: 'etablissement' | 'association' | null
   email?: string
@@ -112,6 +112,7 @@ async function makeDonor() {
 
 let adminCookie = ''
 let adminId = 0
+let logisticsCookie = ''
 
 before(async () => {
   const admin = await insertUser({
@@ -121,6 +122,12 @@ before(async () => {
   })
   adminId = admin.id
   adminCookie = await login('admin@test.ma')
+  const logistics = await insertUser({
+    role: 'logistique',
+    email: 'logistique@test.ma',
+    name: 'Logistique test',
+  })
+  logisticsCookie = await login(logistics.email)
 })
 
 async function createNeed(
@@ -594,17 +601,18 @@ describe('Module 3 — gestion des dons', () => {
     const donation = await proposeDonation(donor.cookie, { needId: need.id, quantity: 10 })
     const id = donation.body.donation.id
 
-    expect((await act(adminCookie, id, 'collecter')).status).toBe(409)
+    expect((await act(adminCookie, id, 'collecter')).status).toBe(403)
+    expect((await act(logisticsCookie, id, 'collecter')).status).toBe(409)
     await act(structure.cookie, id, 'accepter')
     expect((await act(donor.cookie, id, 'collecter')).status).toBe(403)
-    expect((await act(adminCookie, id, 'collecter')).status).toBe(409)
-    expect((await act(adminCookie, id, 'distribuer')).status).toBe(409)
+    expect((await act(logisticsCookie, id, 'collecter')).status).toBe(409)
+    expect((await act(logisticsCookie, id, 'distribuer')).status).toBe(409)
     expect((await assign(adminCookie, id, need.id, 10)).status).toBe(200)
-    expect((await act(adminCookie, id, 'collecter')).status).toBe(200)
-    expect((await act(adminCookie, id, 'distribuer')).status).toBe(200)
+    expect((await act(logisticsCookie, id, 'collecter')).status).toBe(200)
+    expect((await act(logisticsCookie, id, 'distribuer')).status).toBe(200)
   })
 
-  test('acceptation partielle et refus ou retrait avant acceptation (F3.7)', async () => {
+  test('acceptation partielle et refus ou retrait avant acceptation', async () => {
     const structure = await makeStructure()
     const donor = await makeDonor()
     const need = await createNeed(structure.cookie, { quantity: 20 })
@@ -649,8 +657,8 @@ describe('Module 4 — collecte, distribution et réception', () => {
     const assigned = await assign(adminCookie, id, need.id, 25)
     expect(assigned.status).toBe(200)
     const affectationId = assigned.body.donation.affectations[0].id
-    expect((await act(adminCookie, id, 'collecter', { location: 'Casablanca' })).status).toBe(200)
-    expect((await act(adminCookie, id, 'distribuer', { location: 'Chichaoua' })).status).toBe(200)
+    expect((await act(logisticsCookie, id, 'collecter', { location: 'Casablanca' })).status).toBe(200)
+    expect((await act(logisticsCookie, id, 'distribuer', { location: 'Chichaoua' })).status).toBe(200)
     const received = await receive(structure.cookie, affectationId, 25, '25 unités vérifiées.')
 
     expect(received.status).toBe(200)
@@ -685,8 +693,8 @@ describe('Module 4 — collecte, distribution et réception', () => {
     await act(structure.cookie, id, 'accepter')
     const assigned = await assign(adminCookie, id, need.id, 5)
     const affectationId = assigned.body.donation.affectations[0].id
-    await act(adminCookie, id, 'collecter')
-    await act(adminCookie, id, 'distribuer')
+    await act(logisticsCookie, id, 'collecter')
+    await act(logisticsCookie, id, 'distribuer')
     expect((await receive(structure.cookie, affectationId, 5)).status).toBe(200)
     expect((await receive(structure.cookie, affectationId, 5)).status).toBe(409)
   })
@@ -703,8 +711,8 @@ describe('Module 4 — collecte, distribution et réception', () => {
     const affectationId = assigned.body.donation.affectations[0].id
     // La réception est impossible avant la distribution.
     expect((await receive(structure.cookie, affectationId, 3)).status).toBe(409)
-    await act(adminCookie, id, 'collecter')
-    await act(adminCookie, id, 'distribuer')
+    await act(logisticsCookie, id, 'collecter')
+    await act(logisticsCookie, id, 'distribuer')
 
     expect((await receive(other.cookie, affectationId, 3)).status).toBe(403)
     expect((await receive(donor.cookie, affectationId, 3)).status).toBe(403)
@@ -736,7 +744,7 @@ describe('Module 4 — collecte, distribution et réception', () => {
     const row = listed.body.donations.find((entry: any) => entry.id === id)
     expect(row.affectedQuantity).toBe(30)
     expect(row.affectations).toHaveLength(2)
-    expect((await act(adminCookie, id, 'collecter')).status).toBe(200)
+    expect((await act(logisticsCookie, id, 'collecter')).status).toBe(200)
   })
 
   test('l’historique est cloisonné par périmètre', async () => {
@@ -775,8 +783,8 @@ describe('Module 5 — tableau de bord et statistiques', () => {
     await act(structure.cookie, id, 'accepter')
     const assigned = await assign(adminCookie, id, need.id, 8)
     const affectationId = assigned.body.donation.affectations[0].id
-    await act(adminCookie, id, 'collecter')
-    await act(adminCookie, id, 'distribuer')
+    await act(logisticsCookie, id, 'collecter')
+    await act(logisticsCookie, id, 'distribuer')
     await receive(structure.cookie, affectationId, 8)
 
     const structureStats = await call('/api/stats', { cookie: structure.cookie })

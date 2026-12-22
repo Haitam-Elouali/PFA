@@ -9,6 +9,7 @@ type AccountType = 'etablissement' | 'association' | 'donateur'
 
 const DEMOS: { email: string; password: string; role: string }[] = [
   { email: 'admin@madrassa.ma', password: 'Admin1234', role: 'Administrateur' },
+  { email: 'logistique@madrassa.ma', password: 'Logistique1234', role: 'Responsable logistique' },
   { email: 'ecole@madrassa.ma', password: 'Structure1234', role: 'École Al Amal' },
   { email: 'donateur@madrassa.ma', password: 'Donateur1234', role: 'Donateur' },
 ]

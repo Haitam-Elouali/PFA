@@ -1,4 +1,4 @@
-export type Role = 'admin' | 'donateur' | 'structure'
+export type Role = 'admin' | 'logistique' | 'donateur' | 'structure'
 export type OrgType = 'etablissement' | 'association'
 export type AccountStatus = 'actif' | 'en_attente' | 'refuse'
 export type NeedStatus = 'ouverte' | 'satisfaite' | 'cloturee'
@@ -57,6 +57,7 @@ export const REGIONS = [
 
 export const ROLE_LABELS: Record<Role, string> = {
   admin: 'Administrateur',
+  logistique: 'Responsable logistique',
   donateur: 'Donateur',
   structure: 'Structure bénéficiaire',
 }

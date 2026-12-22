@@ -50,7 +50,7 @@ const unique = (prefix: string) => `${prefix}${++counter}@features.ma`
 const PASSWORD = 'Password123'
 
 async function insertUser(options: {
-  role: 'donateur' | 'structure' | 'admin'
+  role: 'donateur' | 'structure' | 'admin' | 'logistique'
   status?: 'actif' | 'en_attente'
   region?: string
   city?: string
@@ -86,7 +86,7 @@ async function login(email: string): Promise<string> {
   return response.cookie!
 }
 
-async function makeUser(role: 'donateur' | 'structure', region = 'Casablanca-Settat') {
+async function makeUser(role: 'donateur' | 'structure' | 'logistique', region = 'Casablanca-Settat') {
   const user = await insertUser({
     role,
     region,
@@ -161,6 +161,7 @@ async function receive(cookie: string, affectationId: number, quantityReceived: 
 
 let adminCookie = ''
 let adminId = 0
+let logisticsCookie = ''
 let structure = { id: 0, email: '', cookie: '' }
 let donor = { id: 0, email: '', cookie: '' }
 
@@ -172,6 +173,12 @@ before(async () => {
   })
   adminId = admin.id
   adminCookie = await login(admin.email)
+  const logistics = await insertUser({
+    role: 'logistique',
+    email: 'logistique@features.ma',
+    name: 'Logistique',
+  })
+  logisticsCookie = await login(logistics.email)
   structure = await makeUser('structure', 'Marrakech-Safi')
   donor = await makeUser('donateur', 'Marrakech-Safi')
 })
@@ -342,12 +349,12 @@ describe('notifications', () => {
     expect(after).toBe(before + 1)
 
     before = await unreadDonor()
-    expect((await act(adminCookie, donation.id, 'collecter')).status).toBe(200)
+    expect((await act(logisticsCookie, donation.id, 'collecter')).status).toBe(200)
     after = await unreadDonor()
     expect(after).toBe(before + 1)
 
     before = await unreadDonor()
-    expect((await act(adminCookie, donation.id, 'distribuer')).status).toBe(200)
+    expect((await act(logisticsCookie, donation.id, 'distribuer')).status).toBe(200)
     after = await unreadDonor()
     expect(after).toBe(before + 1)
 
@@ -393,8 +400,8 @@ describe('reçus et rapports', () => {
     const assigned = await assign(adminCookie, donation.id, need.id, 4)
     expect(assigned.status).toBe(200)
     const affectationId = assigned.body.donation.affectations[0].id
-    expect((await act(adminCookie, donation.id, 'collecter')).status).toBe(200)
-    expect((await act(adminCookie, donation.id, 'distribuer')).status).toBe(200)
+    expect((await act(logisticsCookie, donation.id, 'collecter')).status).toBe(200)
+    expect((await act(logisticsCookie, donation.id, 'distribuer')).status).toBe(200)
     expect((await receive(structure.cookie, affectationId, 4)).status).toBe(200)
 
     const response = await raw(`/api/donations/${donation.id}/receipt`, donor.cookie)
@@ -519,43 +526,6 @@ describe('optimisation de l’affectation', () => {
     const history = await call(`/api/donations/${donation.id}/history`, { cookie: donor.cookie })
     const types = history.body.operations.map((operation: { type: string }) => operation.type)
     expect(types).toContain('affectation')
-  })
-})
-
-describe('application mobile (PWA)', () => {
-  test('le manifeste est servi avec ses icônes', async () => {
-    const response = await call('/manifest.webmanifest')
-    expect(response.status).toBe(200)
-    expect(response.headers.get('content-type')).toContain('application/manifest+json')
-    expect(response.body.name).toBe('MadrassaSolidarité')
-    expect(response.body.display).toBe('standalone')
-    expect(response.body.icons.length).toBeGreaterThanOrEqual(3)
-  })
-
-  test('le service worker est servi en JavaScript', async () => {
-    const response = await call('/sw.js')
-    expect(response.status).toBe(200)
-    expect(response.headers.get('content-type')).toContain('javascript')
-    expect(response.text).toContain("self.addEventListener('fetch'")
-  })
-
-  test('les icônes PNG sont valides', async () => {
-    for (const path of ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png']) {
-      const response = await raw(path, donor.cookie)
-      expect(response.status).toBe(200)
-      expect(response.headers.get('content-type')).toBe('image/png')
-      const bytes = new Uint8Array(await response.arrayBuffer())
-      expect([...bytes.slice(0, 4)]).toEqual([137, 80, 78, 71])
-    }
-  })
-
-  test('la page d’accueil déclare le manifeste et le thème', async () => {
-    const response = await raw('/', donor.cookie)
-    const html = await response.text()
-    expect(html).toContain('rel="manifest"')
-    expect(html).toContain('name="theme-color"')
-    expect(html).toContain('apple-touch-icon')
-    expect(html).toContain('viewport-fit=cover')
   })
 })
 

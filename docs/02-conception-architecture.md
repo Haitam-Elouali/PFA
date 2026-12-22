@@ -55,7 +55,7 @@ l'écriture : toute valeur est validée par `choice(...)` avant insertion, et le
 | Colonne | Type | Contrainte |
 | --- | --- | --- |
 | `id` | bigint | identité, clé primaire |
-| `role` | TEXT | `admin` \| `donateur` \| `structure` |
+| `role` | TEXT | `admin` \| `logistique` \| `donateur` \| `structure` |
 | `org_type` | TEXT | `etablissement` \| `association` (structures seulement) |
 | `display_name` | TEXT | nom du responsable |
 | `organisation` | TEXT | raison sociale (structures) |
@@ -141,14 +141,14 @@ status)`, `donations(need_id)`, `donations(donor_id)`, `donations(status)`,
 ```
 proposé ──accepter ou refuser(structure)──► accepté / refusé
    │
-   └──retirer(donateur, F3.7)──► retiré
+   └──retirer(donateur)──► retiré
 
-accepté ──affecter(admin)──► affectation(s) ──collecter(admin)──► en collecte
-                                                                     │
-                                                        distribuer(admin)
-                                                                     ▼
-                                                                 distribué
-                                                                     │
+accepté ──affecter(admin)──► affectation(s) ──collecter(logistique)──► en collecte
+                                                                           │
+                                                          distribuer(logistique)
+                                                                           ▼
+                                                                       distribué
+                                                                           │
                                    confirmer la réception(structure, par affectation)
 ```
 
@@ -156,9 +156,10 @@ Règles invariantes :
 
 1. Seule la structure propriétaire du besoin accepte (tout ou partie), refuse ou confirme la
    réception de chaque affectation.
-2. Seul le donateur propriétaire retire sa proposition avant acceptation (F3.7).
-3. Seul l'administrateur affecte une quantité à une demande, puis enregistre la collecte et la
-   distribution. Ces actions sont une coordination numérique, pas le transport physique.
+2. Seul le donateur propriétaire retire sa proposition avant acceptation.
+3. Seul l'administrateur affecte une quantité à une demande. Seul le responsable logistique
+   enregistre ensuite la collecte et la distribution. Ces actions sont une coordination
+   numérique, pas le transport physique.
 4. Une affectation respecte deux plafonds : somme affectée ≤ quantité acceptée du don ; somme
    affectée à une demande ≤ reste à couvrir de la demande (sauf demande cible déjà réservée).
 5. La collecte exige au moins une affectation ; la réception n'est possible qu'après
@@ -254,9 +255,9 @@ tests/
   features.test.ts       modules complémentaires
   matching.test.ts       algorithmes (distance, scores, affectation)
   rules.test.ts          règles d'affichage
-scripts/make-icons.ts    génération des icônes PWA (encodeur PNG + rasterisation)
+scripts/make-icons.ts    génération des icônes de l'application (encodeur PNG + rasterisation)
 docs/                    livrables
-public/                  index.html, build généré, manifeste, service worker, icônes
+public/                  index.html, build généré, icônes
 ```
 
 ## 8. Interfaces

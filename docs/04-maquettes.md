@@ -57,7 +57,7 @@ Une étoile à huit branches (khatam) est tracée en SVG (data-URI), en deux ver
 Le panneau de connexion et le bloc d'accueil reprennent le motif sombre, adouci par un masque.
 Le fond de page, lui, ne porte aucun motif.
 
-L'icône PWA garde un octogone régulier et un carré ambre, généré par `scripts/make-icons.ts`
+L'icône de l'application garde un octogone régulier et un carré ambre, généré par `scripts/make-icons.ts`
 (`npm run icons`).
 
 ### Composants du design system
@@ -142,7 +142,7 @@ Six colonnes : Proposé, Accepté, En collecte, Distribué, Refusé, Retiré. Ch
 montre le matériel, la quantité (et la quantité acceptée/reçue), la catégorie, le donateur, la
 demande cible (ou « non rattaché »), la note, les affectations avec leur état de réception et
 les actions autorisées : « Accepter » / « Refuser » (structure), « Retirer » (donateur),
-« Affecter » / « Collecte » / « Distribution » (administrateur), « Confirmer la réception »
+« Affecter » (administrateur), « Collecte » / « Distribution » (responsable logistique), « Confirmer la réception »
 par affectation (structure destinataire). Le bouton « Proposer un don » ouvre une modale Radix.
 
 ### 3.6 Collecte et distribution
@@ -150,7 +150,7 @@ par affectation (structure destinataire). Le bouton « Proposer un don » ouvre 
 Trois colonnes par étape logistique (à affecter et collecter, en collecte, à réceptionner par
 affectation), sans texte d'explication répété. Chaque ligne montre le matériel, la quantité,
 le donateur et la demande, puis les actions de l'étape : « Affecter », « Collecte »,
-« Distribution » pour l'administrateur ; « Confirmer la réception » par affectation pour la
+« Distribution » pour le responsable logistique ; « Confirmer la réception » par affectation pour la
 structure destinataire, avec quantité reçue et note.
 
 ### 3.7 Recommandations
@@ -200,7 +200,6 @@ lignes : rôle, adresse e-mail, statut.
 | 960 – 1179 px | kanban 2 colonnes |
 | ≤ 960 px | barre latérale repliée en bandeau en haut, navigation qui passe à la ligne, grilles sur une colonne, héro empilé |
 | ≤ 720 px | kanban et cartes sur une colonne, carte 340 px, onglets de navigation défilants, marges réduites, `safe-area-inset` respecté |
-| PWA installée | affichage `standalone`, thème pin, icône masquable |
 
 ## 6. Accessibilité
 

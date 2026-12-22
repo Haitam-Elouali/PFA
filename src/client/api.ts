@@ -24,6 +24,7 @@ export function errorMessage(cause: unknown): string {
 }
 
 export const isAdmin = (user: User) => user.role === 'admin'
+export const isLogistics = (user: User) => user.role === 'logistique'
 export const canPublishNeed = (user: User) =>
   user.role === 'structure' && user.status === 'actif'
 export const canDonate = (user: User) =>

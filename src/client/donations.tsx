@@ -17,11 +17,11 @@ import type { ViewProps } from './shell'
 
 const COLUMNS: { key: DonationStatus; hint: string }[] = [
   { key: 'propose', hint: 'En attente d’acceptation ou de refus par la structure' },
-  { key: 'accepte', hint: 'Quantité acceptée ; affectation puis collecte par l’administrateur' },
-  { key: 'en_collecte', hint: 'Collecte enregistrée par l’administrateur' },
+  { key: 'accepte', hint: 'Quantité acceptée ; affectation par l’administrateur puis collecte par le responsable logistique' },
+  { key: 'en_collecte', hint: 'Collecte enregistrée par le responsable logistique' },
   { key: 'distribue', hint: 'Distribution enregistrée ; réception par affectation' },
-  { key: 'refuse', hint: 'Proposition refusée par la structure (F3.7)' },
-  { key: 'retire', hint: 'Proposition retirée par le donateur (F3.7)' },
+  { key: 'refuse', hint: 'Proposition refusée par la structure' },
+  { key: 'retire', hint: 'Proposition retirée par le donateur' },
 ]
 
 export function DonationsView({ user, tick, refresh, notify }: ViewProps) {

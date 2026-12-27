@@ -5,11 +5,10 @@ skinparam backgroundColor white
 skinparam shadowing false
 skinparam linetype polyline
 skinparam roundcorner 0
-skinparam nodesep 30
-skinparam ranksep 85
+skinparam nodesep 34
+skinparam ranksep 100
 skinparam defaultFontName "DejaVu Sans"
 skinparam defaultFontSize 14
-skinparam ArrowColor black
 skinparam ActorBorderColor black
 skinparam ActorFontColor black
 skinparam UsecaseBackgroundColor white
@@ -24,41 +23,16 @@ actor "Responsable logistique" as Logistique
 actor "Administrateur" as Admin
 rectangle "MadrassaSolidarité" {
   usecase "Consulter le tableau de bord adapté au rôle" as UC_dashboard
-  usecase "Suivre les demandes en attente, satisfaites et clôturées" as UC_demandes
-  usecase "Consulter les volumes demandés, promis et réceptionnés" as UC_volumes
-  usecase "Visualiser les dons par catégorie" as UC_categories
-  usecase "Consulter les contributions récentes" as UC_recents
-  usecase "Afficher / filtrer la carte par région et catégorie" as UC_carte
   usecase "Consulter les recommandations selon le besoin et la proximité" as UC_recommandations
   usecase "Consulter les statistiques de sa structure" as UC_stats_structure
   usecase "Consulter les statistiques globales par région et structure" as UC_stats_globales
 }
-Donateur --> UC_dashboard
-Donateur --> UC_demandes
-Donateur --> UC_volumes
-Donateur --> UC_categories
-Donateur --> UC_recents
-Donateur --> UC_carte
-Donateur --> UC_recommandations
-Structure --> UC_dashboard
-Structure --> UC_demandes
-Structure --> UC_volumes
-Structure --> UC_categories
-Structure --> UC_recents
-Structure --> UC_carte
-Structure --> UC_stats_structure
-Logistique --> UC_dashboard
-Logistique --> UC_demandes
-Logistique --> UC_volumes
-Logistique --> UC_categories
-Logistique --> UC_recents
-Logistique --> UC_carte
-Logistique --> UC_stats_globales
-Admin --> UC_dashboard
-Admin --> UC_demandes
-Admin --> UC_volumes
-Admin --> UC_categories
-Admin --> UC_recents
-Admin --> UC_carte
-Admin --> UC_stats_globales
+Donateur -- UC_dashboard
+Structure -- UC_dashboard
+Logistique -- UC_dashboard
+Admin -- UC_dashboard
+Donateur -- UC_recommandations
+Structure -- UC_stats_structure
+Logistique -- UC_stats_globales
+Admin -- UC_stats_globales
 @enduml

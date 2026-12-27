@@ -5,11 +5,10 @@ skinparam backgroundColor white
 skinparam shadowing false
 skinparam linetype polyline
 skinparam roundcorner 0
-skinparam nodesep 30
-skinparam ranksep 85
+skinparam nodesep 34
+skinparam ranksep 100
 skinparam defaultFontName "DejaVu Sans"
 skinparam defaultFontSize 14
-skinparam ArrowColor black
 skinparam ActorBorderColor black
 skinparam ActorFontColor black
 skinparam UsecaseBackgroundColor white
@@ -27,26 +26,19 @@ rectangle "MadrassaSolidarité" {
   usecase "Créer un compte donateur" as UC_creer_don
   usecase "Créer un compte structure" as UC_creer_structure
   usecase "Se connecter" as UC_connexion
-  usecase "Gérer son profil" as UC_profil
-  usecase "Se déconnecter" as UC_logout
+  usecase "Gérer son compte (profil, déconnexion)" as UC_compte
   usecase "Consulter les comptes et leurs statuts" as UC_comptes
-  usecase "Gérer les rôles et autorisations" as UC_roles
   usecase "Valider un compte structure" as UC_valider
   usecase "Refuser un compte structure" as UC_refuser
 }
-Visiteur --> UC_creer_don
-Visiteur --> UC_creer_structure
-Visiteur --> UC_connexion
-Donateur --> UC_profil
-Donateur --> UC_logout
-Structure --> UC_profil
-Structure --> UC_logout
-Logistique --> UC_profil
-Logistique --> UC_logout
-Admin --> UC_profil
-Admin --> UC_logout
-Admin --> UC_comptes
-Admin --> UC_roles
-Admin --> UC_valider
-Admin --> UC_refuser
+Visiteur -- UC_creer_don
+Visiteur -- UC_creer_structure
+Visiteur -- UC_connexion
+Donateur -- UC_compte
+Structure -- UC_compte
+Logistique -- UC_compte
+Admin -- UC_compte
+Admin -- UC_comptes
+Admin -- UC_valider
+Admin -- UC_refuser
 @enduml

@@ -5,11 +5,10 @@ skinparam backgroundColor white
 skinparam shadowing false
 skinparam linetype polyline
 skinparam roundcorner 0
-skinparam nodesep 30
-skinparam ranksep 85
+skinparam nodesep 34
+skinparam ranksep 100
 skinparam defaultFontName "DejaVu Sans"
 skinparam defaultFontSize 14
-skinparam ArrowColor black
 skinparam ActorBorderColor black
 skinparam ActorFontColor black
 skinparam UsecaseBackgroundColor white
@@ -28,11 +27,11 @@ rectangle "MadrassaSolidarité" {
   usecase "Accepter tout ou partie d’une proposition" as UC_accepter
   usecase "Refuser une proposition de don" as UC_refuser
 }
-Donateur --> UC_suivre
-Donateur --> UC_proposer
-Donateur --> UC_associer
-Donateur --> UC_retirer
-Structure --> UC_suivre
-Structure --> UC_accepter
-Structure --> UC_refuser
+Donateur -- UC_suivre
+Donateur -- UC_proposer
+Donateur -- UC_associer
+Donateur -- UC_retirer
+Structure -- UC_suivre
+Structure -- UC_accepter
+Structure -- UC_refuser
 @enduml

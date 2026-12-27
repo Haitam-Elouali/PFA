@@ -1,236 +1,136 @@
 @startuml Diagramme_de_Classes
-left to right direction
+top to bottom direction
 skinparam monochrome true
 skinparam backgroundColor white
 skinparam shadowing false
 skinparam linetype ortho
 skinparam classAttributeIconSize 0
 skinparam defaultFontName "DejaVu Sans"
-skinparam defaultFontSize 14
-skinparam nodesep 10
-skinparam ranksep 22
+skinparam defaultFontSize 11
+skinparam nodesep 26
+skinparam ranksep 60
 skinparam padding 2
-skinparam packageStyle rectangle
 hide circle
 hide empty members
-skinparam package {
-  BackgroundColor white
-  BorderColor black
+
+abstract class Utilisateur {
+  - id : UUID
+  - nom : String
+  - email : String
+  - motDePasseHash : String
+  - region : String
+}
+class Donateur {
+  - typeDonateur : TypeDonateur
+  + publierPropositionDon()
+  + retirerPropositionDon()
+}
+class StructureBeneficiaire {
+  - typeStructure : TypeStructure
+  - statutValidation : StatutCompte
+  + publierBesoin()
+  + accepterToutOuPartie()
+}
+class ResponsableLogistique {
+  - perimetre : String
+  + organiserCollecte()
+  + enregistrerCollecte()
+}
+class Administrateur {
+  + validerCompteStructure()
+  + affecterDon()
+}
+class Session {
+  - jetonHash : String
+  - expireLe : DateTime
+  + estValide()
+}
+class Notification {
+  - type : TypeNotification
+  - luLe : DateTime
+  + marquerCommeLue()
+}
+class EntreeJournal {
+  - type : TypeOperation
+  - horodatageServeur : DateTime
+  + enregistrer()
+}
+class Don {
+  - description : String
+  - quantiteProposee : int
+  - quantiteAcceptee : int
+  - statut : StatutDon
+  + accepter()
+}
+class Besoin {
+  - intitule : String
+  - categorie : CategorieMateriel
+  - quantiteDemandee : int
+  - statut : StatutBesoin
+  + calculerStatut()
+}
+class Affectation {
+  - quantiteAffectee : int
+  - quantiteRecue : int
+  - receptionConfirmeeLe : DateTime
+  - noteReception : String
+  + confirmerReception()
+}
+class ServiceAuthentification <<service>> {
+  + authentifier()
+}
+class ServiceNotifications <<service>> {
+  + notifierTransitionDon()
+}
+class ServiceStatistiques <<service>> {
+  + construireTableauDeBord()
+}
+class ServiceDocuments <<service>> {
+  + genererRecuPDF()
+}
+enum TypeDonateur {
+}
+enum TypeStructure {
+}
+enum StatutCompte {
+}
+enum StatutBesoin {
+}
+enum StatutDon {
+}
+enum CategorieMateriel {
+}
+enum TypeNotification {
+}
+enum TypeOperation {
 }
 
-package "Comptes et accès" {
-  abstract class Utilisateur {
-    - id : UUID
-    - nom : String
-    - email : String
-    - motDePasseHash : String
-    - region : String
-    --
-    + modifierProfil()
-    + verifierMotDePasse()
-    + consulterBesoins()
-    + consulterTableauDeBord()
-  }
-
-  class Donateur {
-    - typeDonateur : TypeDonateur
-    --
-    + publierPropositionDon()
-    + associerDon()
-    + retirerPropositionDon()
-    + demanderRecuPDF()
-  }
-
-  class StructureBeneficiaire {
-    - typeStructure : TypeStructure
-    - statutValidation : StatutCompte
-    --
-    + publierBesoin()
-    + accepterToutOuPartie()
-    + refuserPropositionDon()
-    + confirmerReception()
-  }
-
-  class ResponsableLogistique {
-    - perimetre : String
-    --
-    + organiserCollecte()
-    + enregistrerCollecte()
-    + enregistrerDistribution()
-  }
-
-  class Administrateur {
-    --
-    + validerCompteStructure()
-    + refuserCompteStructure()
-    + affecterDon()
-    + optimiserPlanAffectation()
-    + exporterRapport()
-  }
-
-  class Session {
-    - id : UUID
-    - jetonHash : String
-    - expireLe : DateTime
-    - revoqueLe : DateTime
-    --
-    + estValide()
-    + revoquer()
-  }
-
-  class Notification {
-    - id : UUID
-    - type : TypeNotification
-    - message : String
-    - luLe : DateTime
-    --
-    + marquerCommeLue()
-  }
-}
-
-package "Besoins, dons et affectations" {
-  class Besoin {
-    - id : UUID
-    - intitule : String
-    - categorie : CategorieMateriel
-    - quantiteDemandee : int
-    - statut : StatutBesoin
-    --
-    + calculerQuantiteEngagee()
-    + calculerQuantiteReceptionnee()
-    + calculerStatut()
-  }
-
-  class Don {
-    - id : UUID
-    - description : String
-    - quantiteProposee : int
-    - quantiteAcceptee : int
-    - statut : StatutDon
-    --
-    + accepter()
-    + refuser()
-    + retirer()
-    + verifierTransition()
-  }
-
-  class Affectation {
-    - id : UUID
-    - quantiteAffectee : int
-    - quantiteRecue : int
-    - receptionConfirmeeLe : DateTime
-    --
-    + verifierPlafonds()
-    + confirmerReception()
-  }
-}
-
-package "Traçabilité et services" {
-  class EntreeJournal {
-    - id : UUID
-    - type : TypeOperation
-    - cible : String
-    - lieu : String
-    - horodatageServeur : DateTime
-    --
-    + enregistrer()
-  }
-
-  class ServiceAuthentification <<service>> {
-    + inscrireDonateur()
-    + inscrireStructure()
-    + authentifier()
-  }
-
-  class ServiceNotifications <<service>> {
-    + notifierNouvelleProposition()
-    + notifierTransitionDon()
-    + notifierReception()
-  }
-
-  class ServiceStatistiques <<service>> {
-    + construireTableauDeBord()
-    + volumesEtCategories()
-    + afficherCarte()
-    + recommanderDons()
-  }
-
-  class ServiceDocuments <<service>> {
-    + genererRecuPDF()
-    + exporterRapport()
-    + exporterHistorique()
-  }
-}
-
-package "Énumérations" {
-  enum TypeDonateur {
-    PARTICULIER,
-    ENTREPRISE
-  }
-  enum TypeStructure {
-    ETABLISSEMENT_SCOLAIRE,
-    ASSOCIATION
-  }
-  enum StatutCompte {
-    EN_ATTENTE, VALIDE,
-    REFUSE
-  }
-  enum StatutBesoin {
-    OUVERTE, SATISFAITE,
-    CLOTUREE
-  }
-  enum StatutDon {
-    PROPOSE, ACCEPTE,
-    EN_COURS_COLLECTE,
-    DISTRIBUE, REFUSE,
-    RETIRE
-  }
-  enum CategorieMateriel {
-    FOURNITURES, LIVRES,
-    CARTABLES, INFORMATIQUE,
-    PAPETERIE, AUTRE
-  }
-  enum TypeNotification {
-    DECISION_COMPTE,
-    NOUVELLE_PROPOSITION,
-    CHANGEMENT_STATUT_DON,
-    RECEPTION, INFORMATION
-  }
-  enum TypeOperation {
-    CREATION_COMPTE,
-    VALIDATION_STRUCTURE,
-    REFUS_STRUCTURE,
-    PUBLICATION_BESOIN,
-    MODIFICATION_BESOIN,
-    PROPOSITION_DON,
-    ACCEPTATION_DON,
-    REFUS_DON, RETRAIT_DON,
-    AFFECTATION, COLLECTE,
-    DISTRIBUTION, RECEPTION,
-    CHANGEMENT_STATUT
-  }
-}
 Utilisateur <|-- Donateur
 Utilisateur <|-- StructureBeneficiaire
 Utilisateur <|-- ResponsableLogistique
 Utilisateur <|-- Administrateur
-Utilisateur "1" -- "0..*" Session : possède
-Utilisateur "1" -- "0..*" Notification : reçoit
-Utilisateur "1" -- "0..*" EntreeJournal : écrit
-Donateur "1" -- "0..*" Don : propose
-StructureBeneficiaire "1" -- "0..*" Besoin : publie
-Administrateur "1" -- "0..*" Affectation : réalise
-StructureBeneficiaire "1" -- "0..*" Affectation : confirme
-Don "1" -- "0..*" Affectation : répartit
-Besoin "1" -- "0..*" Affectation : reçoit
-Don "0..1" ..> "0..1" Besoin
+Utilisateur "1" -- "0..*" Session
+Utilisateur "1" -- "0..*" Notification
+Utilisateur "1" -- "0..*" EntreeJournal
+Donateur "1" -- "0..*" Don
+StructureBeneficiaire "1" -- "0..*" Besoin
+Administrateur "1" -- "0..*" Affectation
+StructureBeneficiaire "1" -- "0..*" Affectation
+Don "1" -- "0..*" Affectation
+Besoin "1" -- "0..*" Affectation
+Don ..> Besoin
 ServiceAuthentification ..> Utilisateur
 ServiceAuthentification ..> Session
 ServiceNotifications ..> Notification
 ServiceStatistiques ..> Besoin
 ServiceDocuments ..> EntreeJournal
-"Comptes et accès" -[hidden]right- "Besoins, dons et affectations"
-"Comptes et accès" -[hidden]down- "Traçabilité et services"
-"Besoins, dons et affectations" -[hidden]down- "Énumérations"
-"Traçabilité et services" -[hidden]right- "Énumérations"
+
+Affectation -[hidden]down- TypeDonateur
+TypeDonateur -[hidden]right- TypeStructure
+TypeStructure -[hidden]right- StatutCompte
+StatutCompte -[hidden]right- StatutBesoin
+StatutBesoin -[hidden]right- StatutDon
+StatutDon -[hidden]right- CategorieMateriel
+CategorieMateriel -[hidden]right- TypeNotification
+TypeNotification -[hidden]right- TypeOperation
 @enduml

@@ -5,11 +5,10 @@ skinparam backgroundColor white
 skinparam shadowing false
 skinparam linetype polyline
 skinparam roundcorner 0
-skinparam nodesep 30
-skinparam ranksep 85
+skinparam nodesep 34
+skinparam ranksep 100
 skinparam defaultFontName "DejaVu Sans"
 skinparam defaultFontSize 14
-skinparam ArrowColor black
 skinparam ActorBorderColor black
 skinparam ActorFontColor black
 skinparam UsecaseBackgroundColor white
@@ -29,10 +28,10 @@ rectangle "MadrassaSolidarité" {
   usecase "Enregistrer et suivre l’étape de distribution" as UC_suivre_distribution
   usecase "Confirmer la réception du matériel" as UC_recevoir
 }
-Admin --> UC_affecter
-Admin --> UC_optimiser
-Logistique --> UC_organiser
-Logistique --> UC_suivre_collecte
-Logistique --> UC_suivre_distribution
-Structure --> UC_recevoir
+Admin -- UC_affecter
+Admin -- UC_optimiser
+Logistique -- UC_organiser
+Logistique -- UC_suivre_collecte
+Logistique -- UC_suivre_distribution
+Structure -- UC_recevoir
 @enduml

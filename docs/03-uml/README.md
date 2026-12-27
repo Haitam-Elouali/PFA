@@ -12,8 +12,10 @@ dossier contient trois familles de diagrammes :
 
 Les sources des cas d'utilisation proviennent du dossier fourni
 `MadrassaSolidarite_Diagrammes_v7/sources/plantuml` ; elles ont été simplifiées (sans
-commentaires ni notes) et les images PNG ont été régénérées. Le diagramme de classes est un
-diagramme unique, sans commentaires ni accesseurs triviaux. Le scénario de séquence a été
+commentaires ni notes, avec des liens directs lisibles) et les images PNG ont été
+régénérées. Le diagramme de classes est un diagramme unique, sans paquetages, sans
+commentaires ni accesseurs triviaux ; il montre les membres principaux et les
+multiplicités, et les énumérations y figurent par leur nom. Le scénario de séquence a été
 harmonisé sur les mêmes responsabilités : le donateur propose, la structure accepte tout ou
 partie, l'administrateur réalise l'affectation, le responsable logistique coordonne et
 enregistre la collecte et la distribution, la structure destinataire confirme la réception de
@@ -42,7 +44,11 @@ Aucun Graphviz n'est requis pour ces diagrammes.
   les besoins en lecture seule et ne peut ni proposer de don ni modifier une donnée.
 - La classe abstraite `Utilisateur` regroupe les comptes authentifiés ; le visiteur n'est pas
   une classe métier.
-- Les flèches vont toujours de l'acteur vers le cas d'utilisation.
+- Chaque acteur est relié à ses cas d'utilisation par une association simple (trait plein
+  sans flèche), conformément à UML ; un cas d'utilisation partagé est relié directement à
+  chaque acteur concerné.
+- Le diagramme de classes est présenté sans paquetages ; chaque association porte ses
+  multiplicités, et le rôle de chaque association est décrit dans le rapport.
 - Le diagramme de classes est un modèle métier logique : les services et les énumérations ne
   sont pas des tables. `Affectation` conserve la quantité pour chaque couple don–besoin,
   ainsi que la quantité reçue et la confirmation de réception.

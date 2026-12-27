@@ -5,11 +5,10 @@ skinparam backgroundColor white
 skinparam shadowing false
 skinparam linetype polyline
 skinparam roundcorner 0
-skinparam nodesep 30
-skinparam ranksep 85
+skinparam nodesep 34
+skinparam ranksep 100
 skinparam defaultFontName "DejaVu Sans"
 skinparam defaultFontSize 14
-skinparam ArrowColor black
 skinparam ActorBorderColor black
 skinparam ActorFontColor black
 skinparam UsecaseBackgroundColor white
@@ -23,30 +22,15 @@ actor "Structure bénéficiaire" as Structure
 actor "Responsable logistique" as Logistique
 actor "Administrateur" as Admin
 rectangle "MadrassaSolidarité" {
-  usecase "Consulter l’historique des contributions et opérations" as UC_historique
-  usecase "Filtrer l’historique par type d’opération et périmètre" as UC_filtrer
-  usecase "Recevoir les notifications internes" as UC_notifications
-  usecase "Exporter l’historique (CSV / PDF)" as UC_export_historique
+  usecase "Consulter l’historique et les notifications internes" as UC_historique
   usecase "Consulter / générer un reçu PDF" as UC_recu
   usecase "Exporter les rapports CSV / PDF" as UC_export
 }
-Donateur --> UC_historique
-Donateur --> UC_filtrer
-Donateur --> UC_notifications
-Donateur --> UC_export_historique
-Donateur --> UC_recu
-Structure --> UC_historique
-Structure --> UC_filtrer
-Structure --> UC_notifications
-Structure --> UC_export_historique
-Logistique --> UC_historique
-Logistique --> UC_filtrer
-Logistique --> UC_notifications
-Logistique --> UC_export_historique
-Logistique --> UC_export
-Admin --> UC_historique
-Admin --> UC_filtrer
-Admin --> UC_notifications
-Admin --> UC_export_historique
-Admin --> UC_export
+Donateur -- UC_historique
+Structure -- UC_historique
+Logistique -- UC_historique
+Admin -- UC_historique
+Donateur -- UC_recu
+Logistique -- UC_export
+Admin -- UC_export
 @enduml

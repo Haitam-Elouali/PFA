@@ -458,8 +458,8 @@ proposition avant acceptation ; consulter les dons affectés ; confirmer la réc
 consulter son historique et ses statistiques. \\
 Responsable logistique & Organiser la collecte ; enregistrer et suivre les étapes de
 collecte et de distribution ; consulter les dons et l'historique logistique. \\
-Administrateur & Valider ou refuser les comptes structures ; gérer rôles et autorisations ;
-superviser utilisateurs, demandes et dons ; réaliser les affectations quantitatives ;
+Administrateur & Valider ou refuser les comptes structures ; superviser les comptes, les
+demandes et les dons ; réaliser les affectations quantitatives ;
 optimiser les affectations ; contrôler le journal ; produire rapports et statistiques
 globales. \\
 \bottomrule
@@ -548,7 +548,7 @@ statistiques ; il n'est jamais modifiable ni supprimable par l'application.
 \toprule
 \textbf{Module} & \textbf{Objet} \\
 \midrule
-1 --- Utilisateurs & Comptes, sessions, profils, rôles et autorisations, validation des structures, notification. \\
+1 --- Utilisateurs & Comptes, sessions, profils, validation des structures, notification. \\
 2 --- Besoins & Publication, modification, consultation, filtrage, statuts, contrôle des quantités. \\
 3 --- Dons & Proposition, association facultative, quantités, cycle de vie, transitions réservées, refus et retrait avant acceptation. \\
 4 --- Collecte et distribution & Coordination de la collecte, affectations quantitatives, réception par affectation, journal et historique. \\
@@ -652,19 +652,19 @@ sans aucune autre action. Il ne peut pas proposer de don.
 \ucfig{03-uml/png/use_case_01_comptes_et_acces.png}{Cas d'utilisation --- comptes et accès}{fig:uc01}
 
 La figure~\ref{fig:uc01} regroupe la création de compte donateur ou structure, la connexion,
-la gestion du profil, la déconnexion et les actions d'administration : consulter les comptes
-et leurs statuts, gérer les rôles et autorisations, valider ou refuser un compte structure.
-Chaque décision déclenche une notification interne. La déconnexion révoque la session côté
-serveur.
+la gestion du compte (profil et déconnexion) et les actions d'administration : consulter les
+comptes et leurs statuts, valider ou refuser un compte structure. Chaque décision déclenche
+une notification interne. La déconnexion révoque la session côté serveur.
 
 \subsection{Gestion des besoins}
 
 \ucfig{03-uml/png/use_case_02_gestion_des_besoins.png}{Cas d'utilisation --- gestion des besoins}{fig:uc02}
 
 La figure~\ref{fig:uc02} montre que le visiteur et les acteurs authentifiés peuvent
-consulter et filtrer les besoins, tandis que la structure bénéficiaire publie une demande,
-modifie sa propre demande et met à jour son statut. Le plafonnement par les engagements déjà
-pris et le passage automatique à \emph{satisfaite} sont appliqués par le serveur.
+consulter et filtrer les besoins, sur la liste ou sur la carte, tandis que la structure
+bénéficiaire publie une demande, modifie sa propre demande et met à jour son statut. Le
+plafonnement par les engagements déjà pris et le passage automatique à \emph{satisfaite}
+sont appliqués par le serveur.
 
 \subsection{Gestion des dons}
 
@@ -691,9 +691,9 @@ coordination enregistrée dans la plateforme ne désigne pas le transport physiq
 
 \ucfig{03-uml/png/use_case_05_tableaux_de_bord_et_statistiques.png}{Cas d'utilisation --- tableaux de bord et statistiques}{fig:uc05}
 
-La figure~\ref{fig:uc05} présente le tableau de bord adapté au rôle, le suivi des demandes
-par statut, les volumes demandés, promis et réceptionnés, les dons par catégorie, les
-contributions récentes, la carte interactive, les recommandations pour le donateur, les
+La figure~\ref{fig:uc05} présente le tableau de bord adapté au rôle, qui regroupe le suivi
+des demandes par statut, les volumes demandés, promis et réceptionnés, les dons par catégorie
+et les contributions récentes. Elle ajoute les recommandations pour le donateur, les
 statistiques de la structure et les statistiques globales de l'administrateur et du
 responsable logistique. Le périmètre de chaque indicateur est contrôlé côté serveur.
 
@@ -701,11 +701,10 @@ responsable logistique. Le périmètre de chaque indicateur est contrôlé côt�
 
 \ucfig{03-uml/png/use_case_06_historique_notifications_documents.png}{Cas d'utilisation --- historique, notifications et documents}{fig:uc06}
 
-La figure~\ref{fig:uc06} couvre la consultation et le filtrage de l'historique, les
-notifications internes, l'export de l'historique, le reçu PDF demandé par le donateur et les
-rapports exportés par l'administrateur et le responsable logistique. Le journal est en ajout
-seul ; l'historique est
-cloisonné selon le périmètre de l'utilisateur.
+La figure~\ref{fig:uc06} montre que tous les acteurs authentifiés consultent et filtrent
+l'historique et reçoivent les notifications internes ; le donateur demande le reçu PDF d'un
+don et l'administrateur et le responsable logistique exportent les rapports CSV ou PDF. Le
+journal est en ajout seul ; l'historique est cloisonné selon le périmètre de l'utilisateur.
 
 \section{Diagramme de classes}
 
@@ -713,33 +712,22 @@ Le diagramme de classes décrit l'organisation de l'information : les entités, 
 attributs, leurs opérations et leurs relations. La classe abstraite \texttt{Utilisateur}
 regroupe les comptes authentifiés ; le visiteur n'est pas une classe métier : il consulte
 les besoins en lecture seule, sans compte ni action d'écriture. Le diagramme complet est
-présenté en une seule figure, sur une page au format A3, sans rotation, pour que chaque
-classe reste lisible.
+présenté en une seule figure, sur une page A4. Pour rester lisible, la figure montre les
+membres principaux de chaque classe ; le texte ci-dessous complète le modèle.
 
 \clearpage
-\pdfpagewidth=420mm
-\pdfpageheight=297mm
-\setlength{\textwidth}{400mm}
-\setlength{\textheight}{277mm}
-\setlength{\hsize}{405mm}
-\setlength{\linewidth}{405mm}
-\setlength{\columnwidth}{405mm}
-\setlength{\oddsidemargin}{-15.4mm}
-\setlength{\evensidemargin}{-15.4mm}
-\setlength{\topmargin}{-34mm}
-\setlength{\headwidth}{380mm}
-\pagestyle{empty}
+\newgeometry{left=1.1cm,right=1.1cm,top=1.2cm,bottom=1.2cm,headheight=22pt}
 \thispagestyle{empty}
+\vspace*{\fill}
 \begin{center}
-\includegraphics[height=23cm]{03-uml/png/diagramme_de_classes.png}\\[4pt]
-\begin{minipage}{16cm}
+\includegraphics[width=\textwidth]{03-uml/png/diagramme_de_classes.png}\\[8pt]
+\begin{minipage}{0.92\textwidth}
 \captionof{figure}{Diagramme de classes de MadrassaSolidarité}\label{fig:classes}
 \end{minipage}
 \end{center}
+\vspace*{\fill}
 \clearpage
-\pdfpagewidth=210mm
-\pdfpageheight=297mm
-\newgeometry{margin=2.5cm,headheight=22pt}
+\restoregeometry
 \pagestyle{fancy}
 
 \subsection{Comptes, accès et traçabilité}
@@ -795,7 +783,8 @@ notifications de proposition, de transition et de réception ; \texttt{ServiceSt
 construit le tableau de bord, les volumes par catégorie, la carte et les recommandations ;
 \texttt{ServiceDocuments} génère les reçus PDF et les exports CSV ou PDF.
 
-Les huit énumérations fixent les valeurs autorisées : \texttt{TypeDonateur} (particulier,
+Les huit énumérations, représentées par leur nom dans la figure, fixent les valeurs
+autorisées : \texttt{TypeDonateur} (particulier,
 entreprise), \texttt{TypeStructure} (établissement scolaire, association), \texttt{StatutCompte}
 (en attente, validé, refusé), \texttt{StatutBesoin} (ouverte, satisfaite, clôturée),
 \texttt{StatutDon} (proposé, accepté, en cours de collecte, distribué, refusé, retiré),

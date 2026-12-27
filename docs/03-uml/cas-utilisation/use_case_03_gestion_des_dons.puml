@@ -18,11 +18,8 @@ skinparam UsecaseFontColor black
 skinparam packageBackgroundColor white
 skinparam packageBorderColor black
 title 03 — Gestion des dons
-actor "Utilisateur authentifié" as Utilisateur
 actor "Donateur" as Donateur
 actor "Structure bénéficiaire" as Structure
-Donateur --|> Utilisateur
-Structure --|> Utilisateur
 rectangle "MadrassaSolidarité" {
   usecase "Consulter le statut d’un don" as UC_suivre
   usecase "Publier une proposition de don" as UC_proposer
@@ -31,11 +28,11 @@ rectangle "MadrassaSolidarité" {
   usecase "Accepter tout ou partie d’une proposition" as UC_accepter
   usecase "Refuser une proposition de don" as UC_refuser
 }
-Utilisateur --> UC_suivre
+Donateur --> UC_suivre
 Donateur --> UC_proposer
 Donateur --> UC_associer
 Donateur --> UC_retirer
+Structure --> UC_suivre
 Structure --> UC_accepter
 Structure --> UC_refuser
-UC_associer ..> UC_proposer : <<extend>>
 @enduml

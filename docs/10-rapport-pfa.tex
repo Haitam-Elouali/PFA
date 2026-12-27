@@ -641,11 +641,11 @@ textuelle, ce qui facilite la revue et la régénération lorsque les règles m�
 Chaque source \texttt{.puml} a son image \texttt{.png} dans \texttt{docs/03-uml/png/}.
 
 Les cas d'utilisation sont regroupés en six diagrammes correspondant aux domaines
-fonctionnels. Pour alléger la lecture, les quatre rôles authentifiés --- donateur, structure
-bénéficiaire, responsable logistique et administrateur --- héritent de l'acteur abstrait
-\emph{Utilisateur authentifié}. Le \emph{Visiteur} est non authentifié : il peut consulter les
-besoins en lecture seule, créer un compte et se connecter, sans aucune autre action. Il ne
-peut pas proposer de don.
+fonctionnels. Chaque acteur est relié directement aux cas d'utilisation qu'il déclenche : le
+\emph{Visiteur}, le \emph{Donateur}, la \emph{Structure bénéficiaire}, le
+\emph{Responsable logistique} et l'\emph{Administrateur}. Le \emph{Visiteur} est non
+authentifié : il peut consulter les besoins en lecture seule, créer un compte et se connecter,
+sans aucune autre action. Il ne peut pas proposer de don.
 
 \subsection{Comptes et accès}
 
@@ -661,7 +661,7 @@ serveur.
 
 \ucfig{03-uml/png/use_case_02_gestion_des_besoins.png}{Cas d'utilisation --- gestion des besoins}{fig:uc02}
 
-La figure~\ref{fig:uc02} montre que le visiteur et tout utilisateur authentifié peuvent
+La figure~\ref{fig:uc02} montre que le visiteur et les acteurs authentifiés peuvent
 consulter et filtrer les besoins, tandis que la structure bénéficiaire publie une demande,
 modifie sa propre demande et met à jour son statut. Le plafonnement par les engagements déjà
 pris et le passage automatique à \emph{satisfaite} sont appliqués par le serveur.
@@ -694,8 +694,8 @@ coordination enregistrée dans la plateforme ne désigne pas le transport physiq
 La figure~\ref{fig:uc05} présente le tableau de bord adapté au rôle, le suivi des demandes
 par statut, les volumes demandés, promis et réceptionnés, les dons par catégorie, les
 contributions récentes, la carte interactive, les recommandations pour le donateur, les
-statistiques de la structure et les statistiques globales de l'administrateur. Le périmètre
-de chaque indicateur est contrôlé côté serveur.
+statistiques de la structure et les statistiques globales de l'administrateur et du
+responsable logistique. Le périmètre de chaque indicateur est contrôlé côté serveur.
 
 \subsection{Historique, notifications et documents}
 
@@ -703,7 +703,8 @@ de chaque indicateur est contrôlé côté serveur.
 
 La figure~\ref{fig:uc06} couvre la consultation et le filtrage de l'historique, les
 notifications internes, l'export de l'historique, le reçu PDF demandé par le donateur et les
-rapports exportés par l'administrateur. Le journal est en ajout seul ; l'historique est
+rapports exportés par l'administrateur et le responsable logistique. Le journal est en ajout
+seul ; l'historique est
 cloisonné selon le périmètre de l'utilisateur.
 
 \section{Diagramme de classes}
@@ -712,8 +713,8 @@ Le diagramme de classes décrit l'organisation de l'information : les entités, 
 attributs, leurs opérations et leurs relations. La classe abstraite \texttt{Utilisateur}
 regroupe les comptes authentifiés ; le visiteur n'est pas une classe métier : il consulte
 les besoins en lecture seule, sans compte ni action d'écriture. Le diagramme complet est
-présenté en une seule figure, sur une page en paysage au format A3 pour que chaque classe
-reste lisible.
+présenté en une seule figure, sur une page au format A3, sans rotation, pour que chaque
+classe reste lisible.
 
 \clearpage
 \pdfpagewidth=420mm
@@ -730,7 +731,7 @@ reste lisible.
 \pagestyle{empty}
 \thispagestyle{empty}
 \begin{center}
-\includegraphics[height=40cm,angle=90]{03-uml/png/diagramme_de_classes.png}\\[4pt]
+\includegraphics[height=23cm]{03-uml/png/diagramme_de_classes.png}\\[4pt]
 \begin{minipage}{16cm}
 \captionof{figure}{Diagramme de classes de MadrassaSolidarité}\label{fig:classes}
 \end{minipage}

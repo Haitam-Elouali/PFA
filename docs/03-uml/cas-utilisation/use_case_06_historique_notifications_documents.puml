@@ -18,13 +18,10 @@ skinparam UsecaseFontColor black
 skinparam packageBackgroundColor white
 skinparam packageBorderColor black
 title 06 — Historique, notifications et documents
-actor "Utilisateur authentifié" as Utilisateur
 actor "Donateur" as Donateur
 actor "Structure bénéficiaire" as Structure
+actor "Responsable logistique" as Logistique
 actor "Administrateur" as Admin
-Donateur --|> Utilisateur
-Structure --|> Utilisateur
-Admin --|> Utilisateur
 rectangle "MadrassaSolidarité" {
   usecase "Consulter l’historique des contributions et opérations" as UC_historique
   usecase "Filtrer l’historique par type d’opération et périmètre" as UC_filtrer
@@ -33,10 +30,23 @@ rectangle "MadrassaSolidarité" {
   usecase "Consulter / générer un reçu PDF" as UC_recu
   usecase "Exporter les rapports CSV / PDF" as UC_export
 }
-Utilisateur --> UC_historique
-Utilisateur --> UC_filtrer
-Utilisateur --> UC_notifications
-Utilisateur --> UC_export_historique
+Donateur --> UC_historique
+Donateur --> UC_filtrer
+Donateur --> UC_notifications
+Donateur --> UC_export_historique
 Donateur --> UC_recu
+Structure --> UC_historique
+Structure --> UC_filtrer
+Structure --> UC_notifications
+Structure --> UC_export_historique
+Logistique --> UC_historique
+Logistique --> UC_filtrer
+Logistique --> UC_notifications
+Logistique --> UC_export_historique
+Logistique --> UC_export
+Admin --> UC_historique
+Admin --> UC_filtrer
+Admin --> UC_notifications
+Admin --> UC_export_historique
 Admin --> UC_export
 @enduml

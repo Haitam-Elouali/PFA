@@ -19,15 +19,10 @@ skinparam packageBackgroundColor white
 skinparam packageBorderColor black
 title 01 — Comptes et accès
 actor "Visiteur" as Visiteur
-actor "Utilisateur authentifié" as Utilisateur
 actor "Donateur" as Donateur
 actor "Structure bénéficiaire" as Structure
 actor "Responsable logistique" as Logistique
 actor "Administrateur" as Admin
-Donateur --|> Utilisateur
-Structure --|> Utilisateur
-Logistique --|> Utilisateur
-Admin --|> Utilisateur
 rectangle "MadrassaSolidarité" {
   usecase "Créer un compte donateur" as UC_creer_don
   usecase "Créer un compte structure" as UC_creer_structure
@@ -42,8 +37,14 @@ rectangle "MadrassaSolidarité" {
 Visiteur --> UC_creer_don
 Visiteur --> UC_creer_structure
 Visiteur --> UC_connexion
-Utilisateur --> UC_profil
-Utilisateur --> UC_logout
+Donateur --> UC_profil
+Donateur --> UC_logout
+Structure --> UC_profil
+Structure --> UC_logout
+Logistique --> UC_profil
+Logistique --> UC_logout
+Admin --> UC_profil
+Admin --> UC_logout
 Admin --> UC_comptes
 Admin --> UC_roles
 Admin --> UC_valider

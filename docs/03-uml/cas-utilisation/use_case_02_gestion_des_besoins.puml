@@ -19,13 +19,10 @@ skinparam packageBackgroundColor white
 skinparam packageBorderColor black
 title 02 — Gestion des besoins
 actor "Visiteur" as Visiteur
-actor "Utilisateur authentifié" as Utilisateur
-actor "Structure bénéficiaire" as Structure
 actor "Donateur" as Donateur
+actor "Structure bénéficiaire" as Structure
+actor "Responsable logistique" as Logistique
 actor "Administrateur" as Admin
-Structure --|> Utilisateur
-Donateur --|> Utilisateur
-Admin --|> Utilisateur
 rectangle "MadrassaSolidarité" {
   usecase "Consulter et filtrer les besoins" as UC_consulter
   usecase "Publier une demande de matériel" as UC_publier
@@ -33,7 +30,10 @@ rectangle "MadrassaSolidarité" {
   usecase "Mettre à jour le statut d’une demande" as UC_statut
 }
 Visiteur --> UC_consulter
-Utilisateur --> UC_consulter
+Donateur --> UC_consulter
+Structure --> UC_consulter
+Logistique --> UC_consulter
+Admin --> UC_consulter
 Structure --> UC_publier
 Structure --> UC_modifier
 Structure --> UC_statut

@@ -36,9 +36,10 @@ Aucun Graphviz n'est requis pour ces diagrammes.
 
 ## Conventions
 
-- Libellés métier en français ; les quatre rôles authentifiés héritent de l'acteur abstrait
-  `Utilisateur authentifié`. Le `Visiteur` est non authentifié : il consulte les besoins en
-  lecture seule et ne peut ni proposer de don ni modifier une donnée.
+- Libellés métier en français ; chaque acteur (Visiteur, Donateur, Structure bénéficiaire,
+  Responsable logistique, Administrateur) est relié directement à ses cas d'utilisation, sans
+  acteur abstrait ni héritage entre acteurs. Le `Visiteur` est non authentifié : il consulte
+  les besoins en lecture seule et ne peut ni proposer de don ni modifier une donnée.
 - La classe abstraite `Utilisateur` regroupe les comptes authentifiés ; le visiteur n'est pas
   une classe métier.
 - Les flèches vont toujours de l'acteur vers le cas d'utilisation.

@@ -18,13 +18,10 @@ skinparam UsecaseFontColor black
 skinparam packageBackgroundColor white
 skinparam packageBorderColor black
 title 05 — Tableaux de bord et statistiques
-actor "Utilisateur authentifié" as Utilisateur
 actor "Donateur" as Donateur
 actor "Structure bénéficiaire" as Structure
+actor "Responsable logistique" as Logistique
 actor "Administrateur" as Admin
-Donateur --|> Utilisateur
-Structure --|> Utilisateur
-Admin --|> Utilisateur
 rectangle "MadrassaSolidarité" {
   usecase "Consulter le tableau de bord adapté au rôle" as UC_dashboard
   usecase "Suivre les demandes en attente, satisfaites et clôturées" as UC_demandes
@@ -36,13 +33,32 @@ rectangle "MadrassaSolidarité" {
   usecase "Consulter les statistiques de sa structure" as UC_stats_structure
   usecase "Consulter les statistiques globales par région et structure" as UC_stats_globales
 }
-Utilisateur --> UC_dashboard
-Utilisateur --> UC_demandes
-Utilisateur --> UC_volumes
-Utilisateur --> UC_categories
-Utilisateur --> UC_recents
-Utilisateur --> UC_carte
+Donateur --> UC_dashboard
+Donateur --> UC_demandes
+Donateur --> UC_volumes
+Donateur --> UC_categories
+Donateur --> UC_recents
+Donateur --> UC_carte
 Donateur --> UC_recommandations
+Structure --> UC_dashboard
+Structure --> UC_demandes
+Structure --> UC_volumes
+Structure --> UC_categories
+Structure --> UC_recents
+Structure --> UC_carte
 Structure --> UC_stats_structure
+Logistique --> UC_dashboard
+Logistique --> UC_demandes
+Logistique --> UC_volumes
+Logistique --> UC_categories
+Logistique --> UC_recents
+Logistique --> UC_carte
+Logistique --> UC_stats_globales
+Admin --> UC_dashboard
+Admin --> UC_demandes
+Admin --> UC_volumes
+Admin --> UC_categories
+Admin --> UC_recents
+Admin --> UC_carte
 Admin --> UC_stats_globales
 @enduml

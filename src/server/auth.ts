@@ -56,7 +56,7 @@ export async function currentUser(cookieHeaderValue: string | undefined): Promis
   if (!token) return null
   const row = await one<UserRow>(
     `SELECT u.id, u.role, u.org_type, u.display_name, u.organisation, u.email, u.phone,
-            u.region, u.city, u.status, u.created_at
+            u.region, u.city, u.perimetre, u.status, u.created_at
      FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token = ? AND s.expires_at > now()`,
     [token],

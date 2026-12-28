@@ -30,7 +30,13 @@ type NeedDraft = {
 export function NeedsView({ user, tick, refresh, notify }: ViewProps) {
   const [needs, setNeeds] = useState<Need[]>([])
   const [loading, setLoading] = useState(true)
-  const [filters, setFilters] = useState({ q: '', region: '', category: '', status: '' })
+  const [filters, setFilters] = useState({
+    q: '',
+    region: '',
+    category: '',
+    priority: '',
+    status: '',
+  })
   const [draft, setDraft] = useState<NeedDraft | null>(null)
   const [donating, setDonating] = useState<Need | null>(null)
 
@@ -42,6 +48,7 @@ export function NeedsView({ user, tick, refresh, notify }: ViewProps) {
         if (filters.q) params.set('q', filters.q)
         if (filters.region) params.set('region', filters.region)
         if (filters.category) params.set('category', filters.category)
+        if (filters.priority) params.set('priority', filters.priority)
         if (filters.status) params.set('status', filters.status)
         const data = await api<{ needs: Need[] }>(`/api/needs?${params.toString()}`)
         if (live) setNeeds(data.needs)
@@ -129,6 +136,19 @@ export function NeedsView({ user, tick, refresh, notify }: ViewProps) {
           {CATEGORIES.map((category) => (
             <option key={category.id} value={category.id}>
               {category.label}
+            </option>
+          ))}
+        </select>
+        <select
+          className="input input--compact"
+          aria-label="Filtrer par priorité"
+          value={filters.priority}
+          onChange={(event) => setFilters({ ...filters, priority: event.target.value })}
+        >
+          <option value="">Toutes les priorités</option>
+          {PRIORITIES.map((entry) => (
+            <option key={entry.id} value={entry.id}>
+              {entry.label}
             </option>
           ))}
         </select>

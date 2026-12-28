@@ -29,4 +29,17 @@ Confirmee --> [*]
 Partielle --> [*]
 Refusee --> [*]
 Annulee --> [*]
+
+note bottom of Partielle
+  Réception unique par affectation :
+  quantité reçue entre 0 et la quantité acceptée.
+  Une réception partielle (zéro compris) exige un commentaire.
+end note
+note right of EnAttente
+  Le statut global du don (proposé, en attente,
+  accepté, en collecte, distribué, réception partielle,
+  réceptionné, refusé, retiré) est calculé séparément
+  à partir de ses affectations et de la quantité disponible.
+  Un refus ou une annulation libère les quantités.
+end note
 @enduml

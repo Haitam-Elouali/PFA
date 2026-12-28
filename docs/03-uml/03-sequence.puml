@@ -1,5 +1,5 @@
 @startuml Sequence-don
-title MadrassaSolidarité — scénario : proposition, affectation, décision et réception
+title MadrassaSolidarité — scénario : proposition, affectation, décision, collecte, distribution et réception
 autonumber
 skinparam shadowing false
 skinparam defaultFontName "Segoe UI"
@@ -8,48 +8,79 @@ skinparam sequenceMessageAlign center
 actor "Donateur" as Donateur
 actor "Structure" as Structure
 actor "Administrateur" as Admin
-actor "Responsable\nlogistique" as Logistique
+actor "Responsable\\nlogistique" as Logistique
 participant "MadrassaSolidarité" as App
 database "Base de données" as Base
 
 Donateur -> App : proposer un don (besoin souhaité facultatif)
-App -> Base : enregistrer le don (statut proposé)
-Base --> App : don enregistré
-App --> Structure : notifier la proposition (si besoin souhaité)
-
-Admin -> App : affecter une quantité à un besoin
-App -> Base : vérifier les plafonds et créer l'affectation
-Base --> App : affectation en attente d'acceptation
-App --> Structure : notifier l'affectation à décider
-App --> Donateur : notifier la quantité réservée
-
-Structure -> App : accepter tout ou partie ou refuser l'affectation
-alt Acceptation
-  App -> Base : statut acceptée, quantité acceptée, reliquat libéré
-  App -> Base : recalculer le besoin (satisfaite si couvert)
-  Base --> App : quantités et statut à jour
-else Refus
-  App -> Base : statut refusée, quantité libérée pour réaffectation
-  Base --> App : quantité disponible à nouveau
+alt Don sans besoin souhaité
+  App -> Base : enregistrer le don (statut global proposé)
+else Don avec besoin souhaité
+  App -> Base : enregistrer le don et la préférence (jamais une affectation)
+  App --> Structure : notifier l'existence de la proposition
 end
-App --> Donateur : notifier la décision
+Base --> App : don enregistré
 
-Logistique -> App : enregistrer la collecte (dans son périmètre)
-App -> Base : statut en cours de collecte, date et lieu
-Base --> App : étape enregistrée
+Admin -> App : créer une affectation quantitative (don → besoin)
+App -> Base : verrouiller don et besoin, vérifier plafonds et catégorie
+alt Quantités suffisantes
+  App -> Base : insérer l'affectation EN_ATTENTE_ACCEPTATION (journal + notifications)
+  Base --> App : quantité réservée, statut global en attente d'acceptation
+  App --> Structure : notifier l'affectation à décider
+  App --> Donateur : notifier la quantité réservée
+else Dépassement ou concurrence
+  App --> Admin : refuser (400 ou 409), aucune affectation créée
+end
+
+alt Plusieurs affectations sur un même don
+  Admin -> App : créer une autre affectation sur les unités libres restantes
+  App -> Base : vérifier la quantité disponible réelle
+end
+
+alt Annulation avant décision
+  Admin -> App : annuler l'affectation en attente
+  App -> Base : statut ANNULÉE, quantités libérées pour réaffectation
+else Décision de la structure
+  Structure -> App : accepter tout ou partie ou refuser l'affectation
+  alt Acceptation totale
+    App -> Base : statut ACCEPTÉE, quantité acceptée = proposée
+    App -> Base : recalculer besoin (satisfaite si couvert) et statut global
+  else Acceptation partielle
+    App -> Base : statut ACCEPTÉE, quantité acceptée < proposée, reliquat libéré
+    App -> Base : recalculer besoin et quantité disponible du don
+  else Refus
+    App -> Base : statut REFUSÉE, quantité libérée, don réaffectable
+    App -> Base : recalculer statut global (refusé si unités libres)
+  end
+  App --> Donateur : notifier la décision
+  App --> Admin : notifier le refus si quantités à réaffecter
+end
+
+Logistique -> App : enregistrer la collecte (lieu, commentaire)
+alt Région hors périmètre ou étape hors séquence
+  App --> Logistique : refuser (403 ou 409)
+else Affectation acceptée dans le périmètre
+  App -> Base : statut EN_COURS_COLLECTE, date et lieu
+  Base --> App : étape journalisée
+end
 
 Logistique -> App : enregistrer la distribution
-App -> Base : statut distribuée, date et lieu
-Base --> App : étape enregistrée
-App --> Structure : demander la confirmation de réception
+alt Collecte non enregistrée ou région hors périmètre
+  App --> Logistique : refuser (403 ou 409)
+else Collecte enregistrée dans le périmètre
+  App -> Base : statut DISTRIBUÉE, date et lieu
+  App --> Structure : demander la confirmation de réception
+end
 
 Structure -> App : confirmer la réception de l'affectation (une seule fois)
 alt Réception complète
-  App -> Base : statut réception confirmée, quantité reçue
-else Réception partielle (note obligatoire)
-  App -> Base : statut réception partielle, quantité reçue et note
+  App -> Base : statut RÉCEPTION_CONFIRMÉE, quantité reçue = acceptée
+else Réception partielle (note obligatoire, zéro unité compris)
+  App -> Base : statut RÉCEPTION_PARTIELLE, quantité reçue et note
+else Deuxième confirmation ou affectation étrangère
+  App --> Structure : refuser (409 ou 403)
 end
-App -> Base : recalculer besoin et don, journaliser l'opération
+App -> Base : recalculer besoin et statut global du don, journaliser l'opération
 Base --> App : quantités et statuts à jour
 App --> Donateur : notifier la réception ; reçu PDF disponible
 @enduml

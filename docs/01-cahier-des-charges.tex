@@ -444,10 +444,14 @@ champs et unicité de l'adresse e-mail. & \must \\
 F1.2 & Authentification par adresse e-mail et mot de passe, session persistante sept jours. & \must \\
 F1.3 & Gestion du profil du donateur, de l'établissement scolaire ou de l'association : nom,
 organisation, téléphone, région, ville. & \must \\
-F1.4 & Gestion des rôles et des autorisations : trois rôles (donateur, structure,
-administrateur) aux droits distincts, fixés à l'inscription et contrôlés côté serveur ;
-l'administrateur consulte les comptes, leur rôle et leur statut, et agit sur l'accès
-(validation, refus). & \must \\
+F1.4 & Gestion des cinq profils et des autorisations : visiteur non authentifié,
+donateur, structure bénéficiaire, responsable logistique et administrateur. L'inscription
+publique crée seulement un compte donateur ou un compte structure (créé en attente). Le
+responsable logistique est attribué par l'administrateur avec un périmètre régional. Le
+rôle administrateur n'est jamais accessible par inscription publique ; un compte
+administrateur initial est provisionné de manière sécurisée. Toutes les autorisations sont
+contrôlées côté serveur ; l'administrateur consulte les comptes, leur rôle et leur statut,
+et agit sur l'accès (validation, refus, attribution de rôle). & \must \\
 F1.5 & Validation ou refus d'un compte structure par un administrateur. & \must \\
 F1.6 & Notification du demandeur lors de la décision de validation ou de refus. & \should \\
 \bottomrule
@@ -519,17 +523,20 @@ motif facultatif, notification interne et journalisation. & \must \\
 \textbf{Réf.} & \textbf{Exigence} & \textbf{Priorité} \\
 \midrule
 F4.1 & Collecte et distribution : le responsable logistique enregistre le lieu et le
-commentaire dans la plateforme, uniquement pour les affectations de son périmètre régional.
-& \must \\
+commentaire dans la plateforme, uniquement pour les affectations dont la région du besoin
+appartient à son périmètre. Un périmètre vide n'autorise aucune opération ; l'accès national
+exige l'autorisation explicite « national » attribuée par l'administrateur. & \must \\
 F4.2 & Affectation quantitative des dons aux besoins des structures bénéficiaires, réalisée
 par l'administrateur après prévisualisation et contrôle des quantités disponibles ; un même
 don peut être réparti entre plusieurs besoins et un besoin peut recevoir plusieurs dons. & \must \\
 F4.3 & Confirmation de réception par la structure bénéficiaire pour chaque affectation
 destinée à son besoin, unique par affectation et horodatée côté serveur ; la quantité reçue
-est enregistrée entre zéro et la quantité acceptée ; une réception partielle exige un
-commentaire. & \must \\
-F4.4 & Conservation de l'historique des opérations : journal en ajout seul avec acteur,
-type, lieu, note et date. & \must \\
+est enregistrée entre zéro et la quantité acceptée ; une réception partielle (y compris zéro
+unité reçue) exige un commentaire qui en explique le motif. & \must \\
+F4.4 & Conservation de l'historique des opérations : journal en ajout seul (interdiction SQL
+de modification et de suppression), avec acteur, type, lieu, note, date serveur et références
+au don, au besoin et à l'affectation ; la suppression d'une entité ne détruit jamais son
+historique. & \must \\
 F4.5 & Historique filtrable et cloisonné par périmètre. & \must \\
 \bottomrule
 \end{tabularx}
@@ -555,9 +562,11 @@ agrégés depuis les dons et les affectations. & \must \\
 F5.3 & Visualisation des dons par catégorie. & \must \\
 F5.4 & Statistiques par région et par structure. & \must \\
 F5.5 & Historique des contributions récentes. & \must \\
-F5.6 & Périmètre des indicateurs adapté au rôle connecté : le donateur suit ses
-propositions, la structure ses besoins et les dons affectés, l'administrateur les agrégats
-globaux. & \must \\
+F5.6 & Tableaux de bord adaptés au rôle connecté : le donateur suit ses propositions et ses
+quantités, la structure ses besoins et les dons affectés, le responsable logistique consulte
+les indicateurs opérationnels limités aux régions de son périmètre (aucune donnée hors
+périmètre, aucune donnée si le périmètre est vide), l'administrateur les agrégats globaux.
+& \must \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -606,8 +615,16 @@ F6.7 & Historique exportable et filtres par type d'opération. & \should \\
         enregistrée sur l'affectation, entre zéro et la quantité acceptée ; une réception
         partielle exige une note.
   \item \textbf{Traçabilité} : chaque transition écrit une ligne dans le journal des
-        opérations, en ajout seul (\emph{append-only}), avec l'acteur, le type, le lieu, la
-        note et la date serveur.
+        opérations, en ajout seul (\emph{append-only}) : un déclencheur SQL refuse toute
+        modification et toute suppression, et les clés étrangères bloquent la suppression
+        des comptes, dons, besoins et affectations référencés. Chaque ligne porte l'acteur,
+        le type, le lieu, la note, la date serveur et les références au don, au besoin et à
+        l'affectation.
+  \item \textbf{Périmètre logistique} : un périmètre vide n'autorise aucune consultation ni
+        aucune opération ; une ou plusieurs régions limitent l'accès à ces régions ; l'accès
+        national n'existe que par la valeur explicite « national » attribuée par
+        l'administrateur. Le contrôle s'applique aux listes, aux détails, aux collectes, aux
+        distributions, à l'historique, aux statistiques et aux exports.
   \item \textbf{Cohérence des quantités} : les quantités engagées sont calculées à partir des
         dons et des affectations ; les quantités reçues sont agrégées à partir des
         affectations, jamais stockées en double.
@@ -631,6 +648,33 @@ En attente $\rightarrow$ annulée & Administrateur & Aucune décision encore pri
 Acceptée $\rightarrow$ en cours de collecte & Responsable logistique & Région du besoin dans le périmètre ; lieu et commentaire de collecte. \\
 En cours de collecte $\rightarrow$ distribuée & Responsable logistique & Collecte enregistrée ; région dans le périmètre. \\
 Distribuée $\rightarrow$ réception confirmée / partielle & Structure propriétaire du besoin & Distribution enregistrée ; confirmation unique, horodatée côté serveur ; note obligatoire si partielle. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Statuts globaux d'un don}
+
+Le don ne porte pas de statut stocké : son statut est calculé côté serveur à partir de ses
+affectations et de la quantité disponible. Un refus ou une annulation ne concernent qu'une
+affectation : les unités libres restent réaffectables, y compris par l'optimiseur.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Table de vérité du statut global d'un don}\label{tab:statuts-don}
+\begin{tabularx}{\textwidth}{@{}L{3.2cm}Y@{}}
+\toprule
+\textbf{Statut} & \textbf{Condition de calcul} \\
+\midrule
+Proposé & Aucune affectation active, aucune quantité retirée ou refusée ; des unités restent disponibles. \\
+Refusé & Au moins une affectation refusée, aucune affectation active, unités libres encore disponibles pour une réaffectation. \\
+En attente d'acceptation & Aucune quantité acceptée ; au moins une affectation en attente réserve des unités. \\
+Accepté & Au moins une quantité acceptée valide, aucune collecte, distribution ni réception enregistrée. \\
+En collecte & Une affectation acceptée a sa collecte enregistrée, sans distribution ni réception. \\
+Distribué & Une affectation acceptée a sa distribution enregistrée, sans réception confirmée. \\
+Réception partielle & Au moins une réception confirmée, mais il reste une affectation en cours, réservée, ou des unités disponibles : le don n'est pas entièrement réceptionné. \\
+Réceptionné & Toutes les affectations actives sont réceptionnées en totalité, aucune unité disponible ni réservée ne reste. \\
+Retiré & Le donateur a retiré toute la quantité proposée, sans affectation active. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -852,9 +896,8 @@ L'application tient dans un seul processus : ce processus sert l'interface et l'
  plusieurs dons. Elle porte au minimum l'identifiant, le don concerné, le besoin concerné,
  la quantité affectée, la date d'affectation et l'administrateur responsable ; elle porte
  aussi la quantité reçue, la date de confirmation de réception et la note de réception, ce
- qui évite une table séparée. Les identifiants sont des entiers générés par la base ; le
- modèle logique présenté dans les diagrammes utilise des UUID par convention de
- modélisation, sans changer les règles métier.
+ qui évite une table séparée. Les identifiants sont des entiers 64 bits générés par la base,
+ comme dans le schéma physique et le diagramme de classes.
 
 \paragraph{Les deux éléments extérieurs.}
  Le build Vite transforme le code de l'interface en deux fichiers, que le serveur sert comme
@@ -947,7 +990,7 @@ Ce cahier des charges fixe le périmètre d'une plateforme de dons de matériel 
 besoins structurés, des structures bénéficiaires validées, un cycle de vie contrôlé, un journal
 en ajout seul, un tableau de bord et des documents exportables. Il ajoute ce qui distingue le projet des solutions existantes : une chaîne de dons où le donateur propose le matériel, l'administrateur coordonne et enregistre les opérations de collecte et de distribution dans la plateforme, et la structure bénéficiaire accepte puis confirme chaque réception. Un plan d'affectation répartit plusieurs dons sur plusieurs besoins en une seule transaction, et un mode hors-ligne laisse l'application utilisable là où le réseau manque.
 
-La limite de cette organisation est explicite : le cahier des charges ne décrit pas le transport physique du matériel. Si un responsable logistique distinct doit être modélisé, il sera ajouté comme nouvel acteur après validation de l'encadrante.
+La limite de cette organisation est explicite : le cahier des charges ne décrit pas le transport physique du matériel. Le responsable logistique est un acteur du système : il coordonne et enregistre uniquement les opérations numériques de collecte et de distribution dans son périmètre régional.
 
 Les technologies retenues --- Node.js 22, TypeScript, Hono, React, Vite et PostgreSQL 16 ---
 sont libres, documentées et sans service payant obligatoire. Chacune a un rôle précis et une
@@ -981,10 +1024,10 @@ et l'affectation étendue à la programmation linéaire.
         bénéficiaire, réalisé par l'administrateur après prévisualisation ; un don peut
         être réparti entre plusieurs besoins et un besoin recevoir plusieurs dons. Elle
         porte la quantité affectée, la quantité reçue et les informations de réception.
-  \item[Collecte] Étape coordonnée et enregistrée dans la plateforme par l'administrateur,
-        avec lieu et commentaire. Le donateur propose le matériel et le met à disposition ;
-        l'application ne lui attribue pas la coordination de la collecte et ne désigne pas
-        le transporteur physique.
+  \item[Collecte] Étape coordonnée et enregistrée dans la plateforme par le responsable
+        logistique, avec lieu et commentaire, uniquement dans son périmètre. Le donateur
+        propose le matériel et le met à disposition ; l'application ne lui attribue pas la
+        coordination de la collecte et ne désigne pas le transporteur physique.
   \item[Distribution] Étape enregistrée dans la plateforme par le responsable logistique,
         suivie jusqu'à la confirmation de réception par la structure destinataire ; elle ne
         désigne pas le transporteur physique.
@@ -999,7 +1042,9 @@ et l'affectation étendue à la programmation linéaire.
   \item[Responsable logistique] Acteur disposant d'un périmètre régional ; il enregistre la
         collecte et la distribution.
   \item[Périmètre] Ensemble des données qu'un rôle est autorisé à consulter ou modifier ; pour
-        le responsable logistique, liste de régions (vide = tout le territoire).
+        le responsable logistique, liste de régions attribuée par l'administrateur. Un
+        périmètre vide n'autorise aucun accès ; la valeur explicite \og national \fg{} autorise
+        toutes les régions.
   \item[CSRF] \emph{Cross-Site Request Forgery} : falsification de requête entre sites.
   \item[MVCC] \emph{Multi-Version Concurrency Control} : contrôle de concurrence par versions
         multiples, utilisé par PostgreSQL.

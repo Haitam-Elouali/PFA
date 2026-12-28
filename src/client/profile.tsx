@@ -61,7 +61,11 @@ export function ProfileView({
           {user.role === 'logistique' && (
             <div>
               <dt>Périmètre logistique</dt>
-              <dd>{user.perimetre || 'Tout le territoire'}</dd>
+              <dd>
+                {user.perimetre === 'national'
+                  ? 'National (toutes les régions)'
+                  : user.perimetre || 'Aucun périmètre attribué'}
+              </dd>
             </div>
           )}
         </dl>

@@ -149,11 +149,11 @@ export function buildAllocationPlan(
   needs: Need[],
   now = Date.now(),
 ): AllocationPlan {
+  // Eligibility comes from the real free quantity, not from a global status:
+  // a donation whose affectation was refused is assignable again as soon as
+  // free units remain.
   const candidates = donations.filter(
-    (donation) =>
-      donation.availableQuantity > 0 &&
-      donation.status !== 'retire' &&
-      donation.status !== 'refuse',
+    (donation) => donation.availableQuantity > 0 && donation.status !== 'retire',
   )
   const donationLeft = new Map(candidates.map((donation) => [donation.id, donation.availableQuantity]))
   const openNeeds = needs.filter((need) => need.status === 'ouverte' && needAvailable(need) > 0)

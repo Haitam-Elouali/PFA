@@ -180,7 +180,10 @@ export type User = {
   phone: string
   region: string
   city: string
-  /** Regions assigned to the logistics manager, comma-separated; empty = all. */
+  /**
+   * Regions assigned to the logistics manager, comma-separated. An empty value
+   * gives no logistics access; the explicit value `national` gives all regions.
+   */
   perimetre: string
   status: AccountStatus
   createdAt: number
@@ -417,28 +420,67 @@ export function needProgress(need: Need): number {
   return Math.min(100, Math.round((need.received / need.quantity) * 100))
 }
 
-/** Global status of a donation, computed from its affectations. */
+/**
+ * Global status of a donation, computed from its affectations AND the free
+ * quantity that remains on the offer:
+ *   - `retire`             : the donor withdrew the whole offered quantity and no active affectation remains.
+ *   - `propose`            : no affectation yet, or only cancelled/refused ones with nothing else pending
+ *                            (a refusal freed the quantity: it is available again).
+ *   - `refuse`             : at least one affectation was refused and no active affectation remains,
+ *                            while free quantity stays available for a new assignment.
+ *   - `en_attente_acceptation`: quantities are reserved by pending affectations, none accepted yet.
+ *   - `accepte` / `en_cours_collecte` / `distribue`: accepted quantities are being processed; the step shown is
+ *                            the most advanced one reached.
+ *   - `reception_partielle`: at least one reception is confirmed, but the offer is not fully resolved
+ *                            (another affectation is pending or free quantity remains).
+ *   - `receptionne`        : every accepted unit is confirmed received, with no free nor reserved quantity.
+ * A refusal only concerns one affectation: free units stay assignable.
+ */
 export function computeDonationStatus(
   donation: Pick<Donation, 'affectations' | 'quantity' | 'withdrawnQuantity'>,
 ): DonationStatus {
   const list = donation.affectations.filter((entry) => entry.status !== 'annulee')
-  if (list.length === 0) return donation.withdrawnQuantity >= donation.quantity ? 'retire' : 'propose'
   const active = list.filter((entry) => entry.status !== 'refusee')
-  if (active.length === 0) return 'refuse'
-  const received = list.filter(
+  const reserved = active
+    .filter((entry) => entry.status === 'en_attente_acceptation')
+    .reduce((total, entry) => total + entry.quantityProposed, 0)
+  const engaged = active.filter(
+    (entry) =>
+      entry.status === 'acceptee' ||
+      entry.status === 'en_cours_collecte' ||
+      entry.status === 'distribuee' ||
+      entry.status === 'reception_confirmee' ||
+      entry.status === 'reception_partielle',
+  )
+  const accepted = engaged.reduce((total, entry) => total + (entry.quantityAccepted ?? 0), 0)
+  const available = Math.max(0, donation.quantity - donation.withdrawnQuantity - reserved - accepted)
+
+  if (active.length === 0) {
+    if (donation.withdrawnQuantity >= donation.quantity) return 'retire'
+    if (list.some((entry) => entry.status === 'refusee')) return 'refuse'
+    return 'propose'
+  }
+
+  const received = active.filter(
     (entry) => entry.status === 'reception_confirmee' || entry.status === 'reception_partielle',
   )
-  if (received.length > 0 && received.length === active.length) {
-    return received.some((entry) => entry.status === 'reception_partielle')
-      ? 'reception_partielle'
-      : 'receptionne'
+  if (received.length > 0) {
+    const allReceived = received.length === active.length
+    const anyPartial = received.some(
+      (entry) =>
+        entry.status === 'reception_partielle' ||
+        (entry.quantityReceived ?? 0) < (entry.quantityAccepted ?? entry.quantityProposed),
+    )
+    if (allReceived && !anyPartial && reserved === 0 && available === 0) return 'receptionne'
+    return 'reception_partielle'
   }
-  if (received.length > 0) return 'reception_partielle'
-  if (list.some((entry) => entry.status === 'distribuee')) return 'distribue'
-  if (list.some((entry) => entry.status === 'en_cours_collecte')) return 'en_cours_collecte'
-  if (list.some((entry) => entry.status === 'acceptee')) return 'accepte'
-  if (list.some((entry) => entry.status === 'en_attente_acceptation')) return 'en_attente_acceptation'
-  return 'refuse'
+  if (accepted > 0) {
+    if (active.some((entry) => entry.status === 'distribuee')) return 'distribue'
+    if (active.some((entry) => entry.status === 'en_cours_collecte')) return 'en_cours_collecte'
+    return 'accepte'
+  }
+  if (active.some((entry) => entry.status === 'en_attente_acceptation')) return 'en_attente_acceptation'
+  return 'propose'
 }
 
 export function formatDate(value: number): string {

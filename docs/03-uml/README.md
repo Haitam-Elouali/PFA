@@ -17,8 +17,11 @@ sur le modèle définitif : affectation créée par l'administrateur, décision 
 collecte et distribution par le responsable logistique dans son périmètre, réception unique
 par affectation, exports globaux réservés à l'administrateur. Le diagramme de classes est un
 diagramme unique, sans paquetages, qui montre les membres principaux, les multiplicités et
-les énumérations par leur nom. Le scénario de séquence comporte des fragments `alt`
-(acceptation / refus, réception complète / partielle).
+les énumérations par leur nom ; les identifiants sont des `bigint` et `typeStructure`
+appartient à `StructureBeneficiaire`, jamais à `Donateur`. Le scénario de séquence comporte
+des fragments `alt` : don avec ou sans besoin souhaité, plafonds ou concurrence, affectations
+multiples, annulation, acceptation totale ou partielle, refus, collecte et distribution,
+réception complète ou partielle, deuxième confirmation refusée.
 
 ## Rendu
 
@@ -48,7 +51,8 @@ Aucun Graphviz n'est requis pour ces diagrammes.
   sans flèche). Un cas d'utilisation partagé est relié directement à chaque acteur concerné.
 - Le diagramme de classes est un modèle métier logique : les services et les énumérations ne
   sont pas des tables. `Don` porte le besoin souhaité et la quantité retirée ; son statut
-  global est calculé depuis ses affectations. `Besoin` porte la priorité et son statut est
+  global (calculé depuis ses affectations et la quantité disponible) n'est pas une colonne
+  stockée. `Besoin` porte la priorité et son statut est
   calculé depuis les quantités réservées, engagées et réceptionnées. `Affectation` porte la
   quantité proposée, la quantité acceptée, la quantité reçue, son propre statut et ses dates.
 - Une affectation est créée par l'administrateur (`EN_ATTENTE_ACCEPTATION`), acceptée,
@@ -56,7 +60,9 @@ Aucun Graphviz n'est requis pour ces diagrammes.
 - Le besoin souhaité par le donateur reste une indication : il ne crée ni réservation ni
   affectation.
 - La coordination de la collecte et de la distribution par le responsable logistique est une
-  coordination numérique limitée à son périmètre régional ; le transport physique n'est pas
-  modélisé.
+  coordination numérique limitée à son périmètre régional (vide = aucun accès, `national`
+  explicite = toutes les régions) ; le transport physique n'est pas modélisé.
+- `EntreeJournal` référence explicitement le don, le besoin, l'affectation et l'acteur ; le
+  journal est en ajout seul et ne peut être ni modifié ni supprimé.
 - Le scénario de séquence reste de haut niveau : six participants (quatre acteurs,
   l'application, la base), sans détail technique des appels HTTP ni du SQL.

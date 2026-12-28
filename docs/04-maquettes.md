@@ -106,7 +106,7 @@ d'adresse n'apparaissent que pour les structures.
 │  « La solidarité, en      │  Adresse e-mail  [________]│
 │    chiffres. »            │  Mot de passe    [________]│
 │  6 catégories · 12 régions│  [ Se connecter ]          │
-│  6 statuts de don         │  Comptes de démonstration  │
+│  9 statuts de don         │  Comptes de démonstration  │
 └───────────────────────────┴───────────────────────────┘
 ```
 
@@ -122,10 +122,11 @@ d'adresse n'apparaissent que pour les structures.
 
 ### 3.3 Besoins
 
-Barre de filtres (recherche, région, catégorie, statut) puis grille de cartes. Chaque carte
-affiche l'intitulé, la structure, la localisation, la quantité, un anneau de progression
-(reçu / demandé) et les actions autorisées : « Proposer un don », « Modifier », « Clôturer ».
-Les boutons n'apparaissent que pour les rôles habilités.
+Barre de filtres (recherche, région, catégorie, priorité, statut) puis grille de cartes. Chaque
+carte affiche l'intitulé, la priorité (libellé et couleur), le statut, la structure, la
+localisation, la quantité, un anneau de progression (reçu / demandé) et les actions
+autorisées : « Proposer un don », « Modifier », « Clôturer » / « Réouvrir ». Les boutons
+n'apparaissent que pour les rôles habilités.
 
 ### 3.4 Carte des besoins
 
@@ -136,22 +137,27 @@ catégories. Sous la carte : légende, totaux, mention OpenStreetMap. À droite 
 classées par volume avec barre de couverture et détail par catégorie. Filtre catégorie en
 en-tête de carte.
 
-### 3.5 Dons (kanban)
+### 3.5 Dons et affectations (kanban)
 
-Six colonnes : Proposé, Accepté, En collecte, Distribué, Refusé, Retiré. Chaque carte de don
-montre le matériel, la quantité (et la quantité acceptée/reçue), la catégorie, le donateur, la
-demande cible (ou « non rattaché »), la note, les affectations avec leur état de réception et
-les actions autorisées : « Accepter » / « Refuser » (structure), « Retirer » (donateur),
-« Affecter » (administrateur), « Collecte » / « Distribution » (responsable logistique), « Confirmer la réception »
-par affectation (structure destinataire). Le bouton « Proposer un don » ouvre une modale Radix.
+Neuf colonnes, une par statut global calculé : Proposé, En attente d'acceptation, Accepté, En
+collecte, Distribué, Réception partielle, Réceptionné, Refusé, Retiré. Chaque carte de don
+montre le matériel, la quantité (proposée, retirée, réservée, acceptée, distribuée, reçue,
+disponible), la catégorie, le donateur, la demande souhaitée (ou « aucune demande
+souhaitée »), la note, les affectations avec leur propre statut et les actions autorisées :
+« Retirer des quantités » (donateur, quantités libres), « Affecter à une demande » et
+« Annuler » une affectation en attente (administrateur), « Accepter » / « Refuser » et
+« Confirmer la réception » par affectation (structure propriétaire du besoin), « Collecte » /
+« Distribution » (responsable logistique dans son périmètre). Le bouton « Proposer un don »
+ouvre une modale Radix.
 
 ### 3.6 Collecte et distribution
 
-Trois colonnes par étape logistique (à affecter et collecter, en collecte, à réceptionner par
-affectation), sans texte d'explication répété. Chaque ligne montre le matériel, la quantité,
-le donateur et la demande, puis les actions de l'étape : « Affecter », « Collecte »,
-« Distribution » pour le responsable logistique ; « Confirmer la réception » par affectation pour la
-structure destinataire, avec quantité reçue et note.
+Trois colonnes par étape logistique (collecte à enregistrer, distribution à enregistrer,
+réception à confirmer), sans texte d'explication répété. Chaque ligne montre le matériel, la
+quantité, le donateur et la demande, puis les actions de l'étape : « Collecte » et
+« Distribution » pour le responsable logistique dans son périmètre ; « Confirmer la réception »
+par affectation pour la structure propriétaire du besoin, avec quantité reçue (0 accepté) et
+note obligatoire si réception partielle.
 
 ### 3.7 Recommandations
 
@@ -175,13 +181,16 @@ des dons réceptionnés avec un seul bouton « PDF » par ligne. Aucun indicateu
 Cartes des comptes en attente (organisation, type, responsable, e-mail, téléphone, localisation,
 date) avec « Valider » / « Refuser ». La liste complète des comptes est repliée dans un bloc
 « Tous les comptes (N) » : elle ne s'affiche qu'à la demande. Vient ensuite la carte
-« Optimisation de l'affectation » : un bouton de calcul, puis le plan (don accepté, demande,
-quantité proposée, score, justification) et « Appliquer le plan » une fois le plan calculé.
+« Optimisation de l'affectation » : un bouton de calcul, puis le plan (don avec quantité
+disponible, demande ouverte, quantité proposée, score, justification, dons non affectés et
+motifs) et « Appliquer le plan » une fois le plan calculé. Le formulaire de rôle précise le
+périmètre logistique : régions séparées par des virgules, ou `national`, vide = aucun accès.
 
 ### 3.11 Profil
 
-Formulaire (nom, organisation, téléphone, région, ville) et carte d'identité réduite à trois
-lignes : rôle, adresse e-mail, statut.
+Formulaire (nom, organisation, téléphone, région, ville) et carte d'identité réduite aux
+informations utiles : rôle, adresse e-mail, statut et, pour le responsable logistique, son
+périmètre (ou « aucun périmètre attribué »).
 
 ## 4. États des écrans
 

@@ -215,12 +215,11 @@ argon2id, des sessions serveur en cookie \texttt{HttpOnly}, la protection CSRF p
 type de contenu, des requêtes SQL préparées et un cloisonnement des données par périmètre.
 Les fonctionnalités complémentaires comprennent une carte interactive, une recommandation
 expliquée par score, des notifications internes, des reçus PDF et exports CSV/PDF et un
-moteur d'optimisation des affectations. La plateforme est couverte par 56 tests automatisés
-(30 tests d'API et de fonctionnalités, 20 tests d'algorithmes, 6 tests de règles d'affichage) :
-les 26 tests unitaires passent ; les 30 tests d'API sont écrits pour le nouveau modèle et
-restent à exécuter avec un serveur PostgreSQL démarré. Une documentation complète accompagne
-le projet (cahier des charges, diagrammes UML, maquettes, guide utilisateur, documentation
-technique et rapport de tests).
+moteur d'optimisation des affectations. La plateforme est couverte par 65 tests automatisés
+(30 tests d'API, 7 tests de fonctionnalités, 21 tests d'algorithmes, 7 tests de règles
+d'affichage), exécutés avec PostgreSQL 16 : les 65 tests réussissent. Une documentation
+complète accompagne le projet (cahier des charges, diagrammes UML, maquettes, guide
+utilisateur, documentation technique et rapport de tests).
 
 
 \chapter*{Abstract}
@@ -253,10 +252,9 @@ TypeScript typing, and a PostgreSQL 16 database. Security relies on argon2id pas
 hashing, server-side sessions in \texttt{HttpOnly} cookies, origin and content-type CSRF
 checks, prepared SQL statements and per-role data scoping. Additional features include an
 interactive map, an explainable recommendation score, internal notifications, PDF receipts
-and CSV/PDF exports and an allocation optimiser. The platform is covered by 56 automated
-tests (30 API and feature tests, 20 algorithm tests, 6 display-rule tests): the 26 unit tests
-pass; the 30 API tests are written for the new model and still have to be run with a running
-PostgreSQL server. A full set of deliverables documents the project.
+and CSV/PDF exports and an allocation optimiser. The platform is covered by 65 automated
+tests (30 API tests, 7 feature tests, 21 algorithm tests, 7 display-rule tests), executed
+against PostgreSQL 16: all 65 tests pass. A full set of deliverables documents the project.
 
 
 \clearpage
@@ -517,7 +515,11 @@ acceptée et la quantité refusée redeviennent disponibles. Le donateur peut re
 quantités libres, hors réservations et engagements. Le statut global du don est calculé à
 partir de ses affectations : \emph{proposé}, \emph{en attente d'acceptation}, \emph{accepté},
 \emph{en collecte}, \emph{distribué}, \emph{réception partielle}, \emph{réceptionné},
-\emph{refusé} ou \emph{retiré}. Aucune étape ne peut être sautée ni rejouée.
+\emph{refusé} ou \emph{retiré}. Ce statut dépend aussi de la quantité disponible : un refus
+ou une annulation ne libèrent que les unités de l'affectation concernée, le don reste
+réaffectable ; \emph{réceptionné} n'est attribué que lorsque toutes les unités sont résolues,
+sans disponible ni réservation, sinon le don reste \emph{réception partielle}. Aucune étape
+ne peut être sautée ni rejouée.
 
 \subsection*{Affectations, collecte et distribution}
 
@@ -529,11 +531,14 @@ collecte}, \emph{distribuée}, \emph{réception confirmée}, \emph{réception pa
 \emph{annulée}. Le responsable logistique enregistre la collecte (lieu et commentaire) et la
 distribution des affectations acceptées, uniquement dans son périmètre régional. La structure
 destinataire confirme la réception une seule fois par affectation, avec une quantité comprise
-entre zéro et la quantité acceptée ; une réception partielle exige un commentaire et n'est
-jamais comptée comme complète. La confirmation est horodatée côté serveur et l'affectation
-conserve les dates d'acceptation, de collecte, de distribution et de réception. L'historique
-des opérations est conservé dans un journal en ajout seul avec acteur, type, lieu, note et
-date, consultable selon un périmètre cloisonné.
+entre zéro et la quantité acceptée ; une réception partielle (zéro unité reçue compris) exige
+un commentaire et n'est jamais comptée comme complète. La confirmation est horodatée côté
+serveur et l'affectation conserve les dates d'acceptation, de collecte, de distribution et de
+réception. L'historique des opérations est conservé dans un journal en ajout seul, protégé par
+un trigger SQL refusant modification et suppression et par des clés étrangères bloquant la
+suppression des entités référencées ; chaque ligne porte acteur, type, lieu, note, date serveur
+et références au don, au besoin et à l'affectation. Le journal est consultable selon un
+périmètre cloisonné.
 
 \subsection*{Tableaux de bord et statistiques}
 
@@ -541,8 +546,9 @@ Les indicateurs portent sur les demandes en attente, satisfaites et clôturées,
 demandés, promis et réceptionnés, la répartition des dons par catégorie, les statistiques
 par région et par structure et l'historique des contributions récentes. Le périmètre des
 indicateurs dépend du rôle connecté : le donateur suit ses propositions, la structure ses
-besoins et les dons affectés, le responsable logistique suit les dons acceptés, en collecte et
-distribués, et l'administrateur consulte les agrégats globaux.
+besoins et les dons affectés, le responsable logistique consulte les indicateurs opérationnels
+limités aux régions de son périmètre (aucune donnée si le périmètre est vide), et
+l'administrateur consulte les agrégats globaux.
 
 \subsection*{Fonctionnalités complémentaires}
 
@@ -704,10 +710,12 @@ immédiatement les quantités non retenues.
 
 \ucfig{03-uml/png/use_case_04_collecte_distribution_tracabilite.png}{Cas d'utilisation --- collecte, distribution et traçabilité}{fig:uc04}
 
-La figure~\ref{fig:uc04} attribue à l'administrateur l'affectation d'un don à un besoin
-(quantité) et l'optimisation des affectations selon un score 35 / 20 / 45 ; au responsable
+La figure~\ref{fig:uc04} attribue à l'administrateur l'optimisation des affectations selon un
+score 35 / 20 / 45 puis la prévisualisation et l'application du plan (la création de
+l'affectation quantitative est représentée une seule fois, dans UC03) ; au responsable
 logistique, l'enregistrement de la collecte et de la distribution des affectations acceptées,
-dans la limite de son périmètre régional. La structure bénéficiaire confirme la réception une
+dans la limite de son périmètre régional. Un périmètre vide n'autorise aucune opération ;
+l'accès national exige la valeur explicite \og national \fg{} attribuée par l'administrateur. La structure bénéficiaire confirme la réception une
 seule fois par affectation. Le donateur ne participe pas à ces opérations numériques : il
 propose le matériel et consulte son suivi. La coordination enregistrée dans la plateforme ne
 désigne pas le transport physique.
@@ -747,7 +755,7 @@ membres principaux de chaque classe ; le texte ci-dessous complète le modèle.
 \thispagestyle{empty}
 \vspace*{\fill}
 \begin{center}
-\includegraphics[width=\textwidth]{03-uml/png/diagramme_de_classes.png}\\[8pt]
+\includegraphics[width=\textwidth,height=0.88\textheight,keepaspectratio]{03-uml/png/diagramme_de_classes.png}\\[8pt]
 \begin{minipage}{0.92\textwidth}
 \captionof{figure}{Diagramme de classes de MadrassaSolidarité}\label{fig:classes}
 \end{minipage}
@@ -777,11 +785,12 @@ bord. Quatre classes en héritent :
         affectations, optimise le plan d'affectation et exporte les rapports.
 \end{itemize}
 
-La classe \texttt{Session} conserve l'identifiant, le jeton haché, la date d'expiration et
-la date de révocation, avec les opérations de validation et de révocation.
-\texttt{Notification} porte son type, son message et sa date de lecture.
-\texttt{EntreeJournal} représente une ligne du journal en ajout seul : type d'opération,
-cible, lieu, note et horodatage serveur ; sa seule opération est l'enregistrement.
+La classe \texttt{Session} conserve le jeton et la date d'expiration ; la déconnexion
+supprime la ligne. \texttt{Notification} porte son type, son titre, son message, son lien et
+sa date de lecture. \texttt{EntreeJournal} représente une ligne du journal en ajout seul :
+type d'opération, lieu, note, horodatage serveur et références explicites au don, au besoin
+et à l'affectation ; l'acteur est l'utilisateur auteur. Aucune modification ni suppression
+du journal n'est exposée par l'application.
 
 \subsection{Besoins, dons et affectations}
 
@@ -805,15 +814,17 @@ d'une affectation alimentent le journal.
 
 \subsection{Services et énumérations}
 
-Cinq services complètent le modèle sans être des tables : \texttt{ServiceAuthentification}
-inscrit les comptes et authentifie les sessions ; \texttt{ServiceAffectation} calcule le
-score 35 / 20 / 45 et optimise le plan ; \texttt{ServiceRecommandation} classe les besoins
-avec le score 50 / 30 / 20 ; \texttt{ServiceStatistiques} construit le tableau de bord, les
-volumes par catégorie et la carte ; \texttt{ServiceDocuments} génère les reçus PDF et les
-exports CSV ou PDF.
+Les services applicatifs (authentification, affectation, recommandation, statistiques,
+documents) sont des modules du serveur, pas des tables ni des classes persistées : ils ne
+figurent donc pas dans le diagramme de classes. Le serveur les exécute :
+\texttt{ServiceAuthentification} inscrit les comptes et authentifie les sessions ;
+\texttt{ServiceAffectation} calcule le score 35 / 20 / 45 et optimise le plan ;
+\texttt{ServiceRecommandation} classe les besoins avec le score 50 / 30 / 20 ;
+\texttt{ServiceStatistiques} construit le tableau de bord, les volumes par catégorie et la
+carte ; \texttt{ServiceDocuments} génère les reçus PDF et les exports CSV ou PDF.
 
-Les neuf énumérations, représentées par leur nom dans la figure, fixent les valeurs
-autorisées : \texttt{TypeStructure} (établissement scolaire, association), \texttt{StatutCompte}
+Les neuf énumérations sont regroupées dans un compartiment unique de la figure et fixent les
+valeurs autorisées : \texttt{TypeStructure} (établissement scolaire, association), \texttt{StatutCompte}
 (en attente, validé, refusé), \texttt{StatutBesoin} (ouverte, satisfaite, clôturée),
 \texttt{PrioriteBesoin} (basse 10, normale 20, haute 30, urgente 45), \texttt{StatutDon}
 (proposé, en attente d'acceptation, accepté, en collecte, distribué, réception partielle,
@@ -882,7 +893,7 @@ restent des actions du don et du besoin, hors de ce cycle.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.72\textwidth]{03-uml/png/etats_affectation.png}
+\includegraphics[width=0.9\textwidth]{03-uml/png/etats_affectation.png}
 \caption{Cycle de vie d'une affectation et acteurs autorisés}\label{fig:cycle}
 \end{figure}
 
@@ -1019,7 +1030,7 @@ pour le calcul de distance. L'application n'utilise aucune API payante.
 
 \paragraph{node:test} Le lanceur de tests natif de Node.js exécute la suite sans dépendance
 externe. \texttt{npm test} recrée une base jetable \texttt{madrassa\_test} par
-\texttt{tests/setup.ts}, puis lance 56 cas couvrant les modules, les fonctionnalités
+\texttt{tests/setup.ts}, puis lance 65 cas couvrant les modules, les fonctionnalités
 complémentaires, les algorithmes et les règles d'affichage. Les tests unitaires peuvent être
 lancés sans base avec \texttt{node --import tsx --test tests/matching.test.ts
 tests/rules.test.ts}. Le détail figure dans
@@ -1135,7 +1146,8 @@ depuis les centroïdes des 12 régions (1\,500~km pour une région inconnue). Ch
 expose des raisons textuelles ; les six meilleures sont proposées au donateur.
 
 L'optimisation construit un plan glouton sur les dons dont la quantité \textbf{disponible}
-est strictement positive, hors dons retirés ou refusés, et sur les demandes ouvertes. Un couple
+est strictement positive, hors dons retirés (un don refusé dont les unités restent libres
+reste candidat), et sur les demandes ouvertes. Un couple
 (don, demande) est admissible si la catégorie correspond ; la capacité de la demande est son
 reste à couvrir diminué des réservations en attente. La quantité proposée est le minimum entre
 la quantité disponible du don et cette capacité. Le score du couple combine proximité (35,
@@ -1150,18 +1162,17 @@ décision de la structure.
 
 \subsection{Tests et qualité}
 
-La qualité s'appuie sur \texttt{node:test} (56 cas de tests automatisés : 30 tests d'API et
-de fonctionnalités, 20 tests d'algorithmes et 6 tests de règles d'affichage), la vérification
+La qualité s'appuie sur \texttt{node:test} (65 cas de tests automatisés : 30 tests d'API,
+7 tests de fonctionnalités, 21 tests d'algorithmes et 7 tests de règles), la vérification
 TypeScript stricte (0 erreur), le build Vite, l'outil PlantUML pour les diagrammes, Git et
 GitHub pour le versionnement et Visual Studio Code pour le développement. Les tests couvrent
 les cinq modules obligatoires, les fonctionnalités complémentaires, les algorithmes (distance,
-scores 50 / 30 / 20 et 35 / 20 / 45, plan d'affectation), les règles d'affichage et la
-sécurité. Les deux fichiers unitaires (\texttt{matching} et \texttt{rules}, 26 cas) ne
-dépendent pas de la base : ils ont été exécutés et réussissent tous. Les 30 tests d'API et de
-fonctionnalités (\texttt{api.test.ts}, \texttt{features.test.ts}) sont écrits pour le nouveau
-modèle ; ils n'ont pas pu être exécutés dans l'environnement de rédaction, faute de serveur
-PostgreSQL démarré. Le typecheck et le build du client passent. Le détail figure dans
-\texttt{docs/07-rapport-de-tests.md}.
+scores 50 / 30 / 20 et 35 / 20 / 45, plan d'affectation), les règles d'affichage et de statut
+global, la sécurité, la concurrence et l'intégrité du journal. La suite complète a été
+exécutée le 28 décembre 2026 sur Node.js 22.24.0 avec PostgreSQL 16.10 local, sur la base
+jetable \texttt{madrassa\_test} : les 65 tests réussissent (30 tests d'API,\newline
+7 tests de fonctionnalités, 21 tests d'algorithmes, 7 tests de règles). Le typecheck et le
+build du client passent. Le détail figure dans \texttt{docs/07-rapport-de-tests.md}.
 
 \begin{table}[H]
 \centering
@@ -1172,11 +1183,13 @@ PostgreSQL démarré. Le typecheck et le build du client passent. Le détail fig
 \toprule
 \textbf{Vérification} & \textbf{Résultat} \\
 \midrule
-Tests unitaires (\texttt{matching.test.ts}, \texttt{rules.test.ts}, sans base) & 26 cas exécutés, 26 réussis \\
-Tests d'API et de fonctionnalités (\texttt{api.test.ts}, \texttt{features.test.ts}) & 30 cas écrits, non exécutés : PostgreSQL non démarré \\
+Tests d'API (\texttt{api.test.ts}) & 30 cas exécutés, 30 réussis \\
+Tests de fonctionnalités (\texttt{features.test.ts}) & 7 cas exécutés, 7 réussis \\
+Tests d'algorithmes (\texttt{matching.test.ts}) & 21 cas exécutés, 21 réussis \\
+Tests de règles (\texttt{rules.test.ts}) & 7 cas exécutés, 7 réussis \\
 Vérification des types (\texttt{npm run typecheck}) & 0 erreur \\
-Build du client (\texttt{npm run build}) & \texttt{main.js} 928~Ko, \texttt{main.css} 61,4~Ko \\
-Parcours des vues par rôle et mobile & non rejoué après la refonte du modèle \\
+Build du client (\texttt{npm run build}) & réussi (Vite 6) \\
+Parcours des vues par rôle et mobile & build parcouru par rôle avec le jeu de démonstration \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -1216,12 +1229,12 @@ l'application compilée avec le jeu de démonstration décrit dans le cahier des
 \capture{rapport-assets/capture-connexion.png}{Écran de connexion et d'inscription}{fig:screen-connexion}
 
 La figure~\ref{fig:screen-connexion} montre la page d'entrée. À gauche, un panneau
-éditorial présente le nom de la plateforme, sa promesse et les chiffres clés (six catégories,
-douze régions, six statuts de don) ; à droite, le formulaire propose deux onglets :
-\og Connexion\fg{} et \og Créer un compte\fg{}. L'inscription propose trois types de compte
---- donateur, établissement, association --- ; les champs d'organisation et d'adresse
-n'apparaissent que pour les structures. Des comptes de démonstration sont proposés pour la
-recette. Les erreurs sont affichées en clair et les mots de passe ne sont jamais renvoyés.
+éditorial présente le nom de la plateforme et sa promesse ; à droite, le formulaire propose
+deux onglets : \og Connexion\fg{} et \og Créer un compte\fg{}, ainsi que quatre comptes de
+démonstration. L'inscription propose trois types de compte --- donateur, établissement,
+association --- ; le nom de l'organisation est obligatoire pour une structure et facultatif
+pour un donateur. Les erreurs sont affichées en clair et les mots de passe ne sont jamais
+renvoyés.
 
 \subsection{Tableau de bord}
 
@@ -1238,10 +1251,11 @@ l'administrateur, une ligne d'alerte signale les comptes en attente de validatio
 \capture{rapport-assets/capture-besoins.png}{Vue des besoins en matériel}{fig:screen-needs}
 
 La vue \emph{Besoins} (figure~\ref{fig:screen-needs}) propose une barre de filtres
-(recherche, région, catégorie, statut) puis une grille de cartes ; chaque carte affiche
-l'intitulé, la structure, la localisation, la quantité, un anneau de progression
-(reçu / demandé, engagements compris) et les actions autorisées (\og Proposer un don\fg{},
-\og Modifier\fg{}, \og Clôturer\fg{}). Les boutons n'apparaissent que pour les rôles
+(recherche, région, catégorie, priorité, statut) puis une grille de cartes ; chaque carte
+affiche l'intitulé, la priorité (libellé et couleur), le statut, la structure, la
+localisation, la quantité, un anneau de progression (reçu / demandé) et les actions
+autorisées (\og Proposer un don\fg{}, \og Modifier\fg{}, \og Clôturer\fg{} ou
+\og Réouvrir\fg{}). Les boutons n'apparaissent que pour les rôles
 habilités et pour la structure propriétaire.
 
 \capture{rapport-assets/capture-carte.png}{Carte interactive des besoins par région}{fig:screen-map}
@@ -1260,19 +1274,19 @@ calculées depuis les affectations : Proposé, En attente d'acceptation, Accept�
 Distribué, Réception partielle, Réceptionné, Refusé et Retiré. Chaque carte indique le
 matériel, les quantités proposée, retirée, réservée, acceptée et disponible, la catégorie, le
 donateur, le besoin souhaité, la note, les affectations avec leur statut et leurs dates, et
-les actions autorisées : \og Retirer\fg{} pour le donateur, \og Affecter\fg{} pour
-l'administrateur (et annulation d'une affectation en attente), \og Accepter\fg{},
-\og Refuser\fg{} et \og Confirmer la réception\fg{} pour la structure, \og Collecte\fg{} et
-\og Distribution\fg{} pour le responsable logistique. Les captures de démonstration
-proviennent de la version précédente du jeu de données ; l'application compilée utilise bien
-les neuf statuts décrits ici.
+les actions autorisées : \og Retirer des quantités\fg{} pour le donateur,
+\og Affecter à une demande\fg{} et \og Annuler\fg{} pour l'administrateur,
+\og Accepter\fg{}, \og Refuser\fg{} et \og Confirmer la réception\fg{} pour la structure,
+\og Collecte\fg{} et \og Distribution\fg{} pour le responsable logistique.
+La capture provient de l'application compilée avec le jeu de démonstration de cette version.
 
 \capture{rapport-assets/capture-collecte-distribution.png}{Vue Collecte et distribution}{fig:screen-distribution}
 
 La vue \emph{Collecte et distribution} (figure~\ref{fig:screen-distribution}) présente trois
-colonnes (à affecter et collecter, en collecte, à réceptionner par affectation) et une action
-unique par ligne. La confirmation de réception est réservée à la structure destinataire ; la
-collecte et la distribution sont coordonnées et enregistrées par le responsable logistique.
+colonnes (collecte à enregistrer, distribution à enregistrer, réception à confirmer) et une
+action unique par ligne. La confirmation de réception est réservée à la structure
+propriétaire du besoin ; la collecte et la distribution sont enregistrées par le responsable
+logistique dans son périmètre.
 
 \subsection{Recommandations et notifications}
 
@@ -1314,8 +1328,8 @@ du compte.
 La plateforme réalisée couvre les cinq modules obligatoires et les fonctionnalités
 complémentaires du sujet, avec une architecture simple à exploiter, une sécurité contrôlée
 côté serveur et une traçabilité complète des opérations. Les interfaces suivent une charte
-unique et s'adaptent au rôle de l'utilisateur. Les tests d'API et les captures restent à
-rejouer avec PostgreSQL démarré.
+unique et s'adaptent au rôle de l'utilisateur. Les 65 tests ont été exécutés avec succès
+sur PostgreSQL 16 et les captures proviennent de la version corrigée.
 
 % =====================================================================
 \chapter*{Conclusion générale}
@@ -1340,10 +1354,10 @@ est confirmée une seule fois par affectation, avec quantité reçue et horodata
 
 Sur le plan technique, la plateforme s'appuie sur Node.js 22, TypeScript 5, Hono 4,
 PostgreSQL 16, React 19, Vite 6, argon2id et pdf-lib. Les règles métier sont contrôlées côté
-serveur, les accès sont cloisonnés par périmètre et chaque transition est journalisée en
-ajout seul. La suite compte 56 tests automatisés : les 26 tests unitaires passent ; les 30
-tests d'API et de fonctionnalités sont écrits pour le nouveau modèle et restent à exécuter avec
-PostgreSQL démarré. Le typage strict ne relève aucune erreur et le build Vite passe.
+serveur, les accès sont cloisonnés par périmètre (un périmètre logistique vide n'accorde aucun
+accès) et chaque transition est journalisée en ajout seul par un trigger et des clés
+étrangères bloquant la suppression. La suite compte 65 tests automatisés, tous exécutés avec
+succès sur PostgreSQL 16. Le typage strict ne relève aucune erreur et le build Vite passe.
 
 Le projet comporte des limites assumées : le transport physique du matériel n'est pas
 modélisé et relève de modalités hors plateforme ; les notifications restent internes, sans

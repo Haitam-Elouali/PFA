@@ -6,15 +6,20 @@ premier contact jusqu'à la confirmation de réception. Projet de fin d'année (
 
 ## Ce que fait la plateforme
 
+- **Visiteur** : consultation des besoins, de la carte et des détails en lecture seule ;
+  création d'un compte donateur ou structure ; connexion.
 - **Structures bénéficiaires** (écoles, associations) : publication et mise à jour de demandes
-  de matériel, acceptation tout ou partie d'une proposition, refus avant acceptation,
-  confirmation de réception par affectation, suivi de leurs statistiques.
-- **Donateurs** : proposition de dons avec ou sans demande cible, retrait avant acceptation,
-  suivi, reçus PDF.
-- **Responsable logistique** : coordination de la collecte, enregistrement et suivi des étapes
-  de collecte et de distribution dans la plateforme.
-- **Administrateur** : validation des comptes structures, supervision globale, affectation
-  quantitative des dons, optimisation de l'affectation, exports CSV/PDF.
+  priorisées, acceptation tout ou partie ou refus d'une affectation créée par l'administrateur,
+  confirmation unique de réception par affectation, suivi de leurs statistiques. Un compte
+  structure reste en attente avant validation par l'administrateur.
+- **Donateurs** : proposition de dons avec besoin souhaité facultatif, retrait des quantités
+  libres, suivi des quantités et statuts, reçus PDF.
+- **Responsable logistique** : enregistrement de la collecte et de la distribution dans son
+  périmètre régional (périmètre vide = aucun accès ; valeur explicite `national` = toutes les
+  régions).
+- **Administrateur** : validation des comptes structures, attribution des rôles et périmètres,
+  création et annulation des affectations quantitatives en attente, optimisation, journal
+  global, exports CSV/PDF.
 
 Fonctionnalités complémentaires livrées : carte interactive des besoins, recommandations notées,
 notifications, reçus et rapports, optimisation de l'affectation.
@@ -47,9 +52,11 @@ createdb madrassa                     # une seule fois
 npm run dev                           # construit le client puis lance le serveur en surveillance
 ```
 
-Le serveur affiche son adresse, par défaut `http://127.0.0.1:5173`. Le schéma (sept tables et
-leurs index) et le jeu de démonstration sont créés automatiquement dans la base `madrassa` au
-premier démarrage.
+Le serveur affiche son adresse, par défaut `http://127.0.0.1:5173`. Le schéma (sept tables,
+leurs index, contraintes et trigger du journal) et le jeu de démonstration sont créés
+automatiquement dans la base `madrassa` au premier démarrage. Pour exécuter les tests, un
+serveur PostgreSQL 16 doit être démarré sur `127.0.0.1:5432` (ou défini par
+`DATABASE_URL_SERVER`).
 
 ### Comptes de démonstration
 
@@ -105,9 +112,10 @@ docs/           livrables du PFA
 ## Sécurité
 
 Mots de passe argon2id, sessions serveur en cookie `HttpOnly`/`SameSite=Lax`, contrôle d'origine
-et `Content-Type` JSON sur toute mutation, requêtes SQL préparées, cloisonnement des données par
-identifiant de session, neutralisation des formules dans les exports, chemins statiques confinés
-à `public/`.
+et `Content-Type` JSON sur toute mutation, requêtes SQL préparées, rôles, statut, propriété et
+périmètres vérifiés côté serveur, journal des opérations en ajout seul (trigger SQL et clés
+`RESTRICT`), neutralisation des formules dans les exports, chemins statiques confinés à
+`public/`. Le rôle administrateur n'est jamais accessible par inscription publique.
 
 ## Licence
 

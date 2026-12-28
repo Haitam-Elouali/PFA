@@ -139,9 +139,14 @@ describe('Statut global d’un don calculé depuis ses affectations', () => {
       quantityReceived: 5,
       dateReception: 4,
     })
-    const refused = affectation({ id: 2, status: 'refusee' })
+    const refused = affectation({ id: 2, status: 'refusee', quantityProposed: 5 })
+    // 5 unités reçues sur 10 : le reste (5) est libre, le don n'est pas complet.
     expect(
       computeDonationStatus({ affectations: [received, refused], quantity: 10, withdrawnQuantity: 0 }),
+    ).toBe('reception_partielle')
+    const withdrawn = affectation({ id: 5, status: 'refusee', quantityProposed: 5 })
+    expect(
+      computeDonationStatus({ affectations: [received, withdrawn], quantity: 10, withdrawnQuantity: 5 }),
     ).toBe('receptionne')
     const pending = affectation({ id: 3, status: 'en_cours_collecte', quantityAccepted: 5 })
     expect(
@@ -150,5 +155,48 @@ describe('Statut global d’un don calculé depuis ses affectations', () => {
     expect(
       computeDonationStatus({ affectations: [refused], quantity: 10, withdrawnQuantity: 0 }),
     ).toBe('refuse')
+  })
+
+  test('un refus ne rend pas le don indisponible et un statut global ne masque pas le disponible', () => {
+    const refused = affectation({ id: 1, status: 'refusee', quantityProposed: 6 })
+    expect(
+      computeDonationStatus({ affectations: [refused], quantity: 10, withdrawnQuantity: 0 }),
+    ).toBe('refuse')
+
+    const accepted = affectation({
+      id: 2,
+      status: 'acceptee',
+      quantityProposed: 4,
+      quantityAccepted: 4,
+      dateAcceptation: 1,
+    })
+    expect(
+      computeDonationStatus({ affectations: [refused, accepted], quantity: 10, withdrawnQuantity: 0 }),
+    ).toBe('accepte')
+
+    const full = affectation({
+      id: 3,
+      status: 'reception_confirmee',
+      quantityProposed: 4,
+      quantityAccepted: 4,
+      quantityReceived: 4,
+      dateReception: 3,
+    })
+    // 4 unités reçues sur 10 proposées : 6 restent disponibles, le don n'est pas complet.
+    expect(
+      computeDonationStatus({ affectations: [refused, full], quantity: 10, withdrawnQuantity: 0 }),
+    ).toBe('reception_partielle')
+
+    const complete = affectation({
+      id: 4,
+      status: 'reception_confirmee',
+      quantityProposed: 10,
+      quantityAccepted: 10,
+      quantityReceived: 10,
+      dateReception: 3,
+    })
+    expect(
+      computeDonationStatus({ affectations: [complete], quantity: 10, withdrawnQuantity: 0 }),
+    ).toBe('receptionne')
   })
 })

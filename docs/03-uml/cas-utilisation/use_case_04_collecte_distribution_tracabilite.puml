@@ -21,17 +21,15 @@ actor "Administrateur" as Admin
 actor "Responsable logistique" as Logistique
 actor "Structure bénéficiaire" as Structure
 rectangle "MadrassaSolidarité" {
-  usecase "Affecter un don à un besoin (quantité)" as UC_affecter
   usecase "Optimiser les affectations (score 35 / 20 / 45)" as UC_optimiser
-  usecase "Coordonner la collecte (lieu et commentaire)" as UC_organiser
-  usecase "Enregistrer et suivre l’étape de collecte" as UC_suivre_collecte
-  usecase "Enregistrer et suivre l’étape de distribution" as UC_suivre_distribution
+  usecase "Prévisualiser et appliquer le plan d’optimisation" as UC_plan
+  usecase "Enregistrer la collecte (lieu et commentaire)" as UC_collecte
+  usecase "Enregistrer la distribution (lieu et commentaire)" as UC_distribution
   usecase "Confirmer la réception de l’affectation (une seule fois)" as UC_recevoir
 }
-Admin -- UC_affecter
 Admin -- UC_optimiser
-Logistique -- UC_organiser
-Logistique -- UC_suivre_collecte
-Logistique -- UC_suivre_distribution
+Admin -- UC_plan
+Logistique -- UC_collecte
+Logistique -- UC_distribution
 Structure -- UC_recevoir
 @enduml

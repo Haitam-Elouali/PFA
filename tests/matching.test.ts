@@ -216,6 +216,20 @@ describe('optimisation de l’affectation (35 + 20 + 45 = 100)', () => {
     expect(plan.unmatched).toHaveLength(0)
   })
 
+  test('un don dont l’affectation a été refusée reste réaffectable', () => {
+    const refused = donation({
+      id: 9,
+      quantity: 100,
+      status: 'refuse',
+      availableQuantity: 100,
+    })
+    const plan = buildAllocationPlan([refused], [need({ quantity: 60 })])
+    expect(plan.proposals).toHaveLength(1)
+    expect(plan.proposals[0]!.donationId).toBe(9)
+    expect(plan.proposals[0]!.quantity).toBe(60)
+    expect(plan.unmatched[0]!.quantity).toBe(40)
+  })
+
   test('une demande clôturée est ignorée', () => {
     const plan = buildAllocationPlan([donation()], [need({ status: 'cloturee' })])
     expect(plan.proposals).toHaveLength(0)

@@ -285,7 +285,10 @@ export function AdminView({ tick, refresh, notify }: ViewProps) {
                     )}
                     {entry.role === 'logistique' && (
                       <span className="muted small block">
-                        Périmètre : {entry.perimetre || 'tout le territoire'}
+                        Périmètre :{' '}
+                        {entry.perimetre === 'national'
+                          ? 'national (toutes les régions)'
+                          : entry.perimetre || 'aucun (accès refusé)'}
                       </span>
                     )}
                   </td>
@@ -356,12 +359,12 @@ export function AdminView({ tick, refresh, notify }: ViewProps) {
           </Field>
           {roleForm.role === 'logistique' && (
             <Field
-              label="Périmètre logistique (facultatif)"
-              hint="Une ou plusieurs régions séparées par des virgules. Vide = tout le territoire."
+              label="Périmètre logistique"
+              hint="Une ou plusieurs régions séparées par des virgules, ou « national » pour tout le territoire. Vide = aucun accès."
             >
               <input
                 className="input"
-                placeholder="Marrakech-Safi, Souss-Massa"
+                placeholder="Marrakech-Safi, Souss-Massa ou national"
                 value={roleForm.perimetre}
                 onChange={(event) => setRoleForm({ ...roleForm, perimetre: event.target.value })}
               />

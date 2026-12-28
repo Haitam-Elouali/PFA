@@ -375,18 +375,31 @@ async function refreshNeedStatus(needId: number | null, now = Date.now()): Promi
 // Logistics perimeter
 // ---------------------------------------------------------------------------
 
-/** Regions of a logistics manager; an empty list means the whole country. */
+/**
+ * Regional perimeter of a logistics manager. The explicit value `national`
+ * grants the whole country; an empty perimeter grants nothing.
+ */
+export const NATIONAL_PERIMETER = 'national'
+
 function perimetreRegions(user: User): string[] {
   if (user.role !== 'logistique') return []
+  if (user.perimetre.trim().toLowerCase() === NATIONAL_PERIMETER) return []
   return user.perimetre
     .split(',')
     .map((entry) => entry.trim())
     .filter(Boolean)
 }
 
+function hasNationalPerimeter(user: User): boolean {
+  return (
+    user.role === 'logistique' && user.perimetre.trim().toLowerCase() === NATIONAL_PERIMETER
+  )
+}
+
 function parsePerimetre(raw: unknown): string {
   if (raw === undefined || raw === null || raw === '') return ''
   if (typeof raw !== 'string') throw new HttpError(400, 'Le champ « Périmètre » est invalide.')
+  if (raw.trim().toLowerCase() === NATIONAL_PERIMETER) return NATIONAL_PERIMETER
   const list = raw
     .split(',')
     .map((entry) => entry.trim())
@@ -398,12 +411,19 @@ function parsePerimetre(raw: unknown): string {
 }
 
 function inPerimetre(user: User, region: string): boolean {
-  const list = perimetreRegions(user)
-  return list.length === 0 || list.includes(region)
+  if (user.role !== 'logistique') return true
+  if (hasNationalPerimeter(user)) return true
+  return perimetreRegions(user).includes(region)
 }
 
-function regionFilterSql(column: string, regions: string[]): { sql: string; params: string[] } {
-  if (regions.length === 0) return { sql: '1 = 1', params: [] }
+/** SQL filter for logistics rows: empty perimeter = no row, `national` = all rows. */
+function logisticsRegionFilter(
+  column: string,
+  user: User,
+): { sql: string; params: string[] } {
+  if (hasNationalPerimeter(user)) return { sql: '1 = 1', params: [] }
+  const regions = perimetreRegions(user)
+  if (regions.length === 0) return { sql: '1 = 0', params: [] }
   return { sql: `${column} IN (${regions.map(() => '?').join(', ')})`, params: regions }
 }
 
@@ -413,7 +433,7 @@ function regionFilterSql(column: string, regions: string[]): { sql: string; para
 
 function needScope(user: User): { sql: string; params: (string | number)[] } {
   if (user.role === 'admin') return { sql: '1 = 1', params: [] }
-  if (user.role === 'logistique') return regionFilterSql('n.region', perimetreRegions(user))
+  if (user.role === 'logistique') return logisticsRegionFilter('n.region', user)
   if (user.role === 'structure') return { sql: 'n.owner_id = ?', params: [user.id] }
   return {
     sql: `(EXISTS (SELECT 1 FROM donations sd WHERE sd.need_id = n.id AND sd.donor_id = ?)
@@ -426,8 +446,9 @@ function needScope(user: User): { sql: string; params: (string | number)[] } {
 function donationScope(user: User): { sql: string; params: (string | number)[] } {
   if (user.role === 'admin') return { sql: '1 = 1', params: [] }
   if (user.role === 'logistique') {
+    if (hasNationalPerimeter(user)) return { sql: '1 = 1', params: [] }
     const regions = perimetreRegions(user)
-    if (regions.length === 0) return { sql: '1 = 1', params: [] }
+    if (regions.length === 0) return { sql: '1 = 0', params: [] }
     const placeholders = regions.map(() => '?').join(', ')
     return {
       sql: `(n.region IN (${placeholders})
@@ -447,7 +468,7 @@ function donationScope(user: User): { sql: string; params: (string | number)[] }
 
 function affectationScope(user: User): { sql: string; params: (string | number)[] } {
   if (user.role === 'admin') return { sql: '1 = 1', params: [] }
-  if (user.role === 'logistique') return regionFilterSql('n.region', perimetreRegions(user))
+  if (user.role === 'logistique') return logisticsRegionFilter('n.region', user)
   if (user.role === 'structure') return { sql: 'n.owner_id = ?', params: [user.id] }
   return { sql: 'd.donor_id = ?', params: [user.id] }
 }
@@ -455,8 +476,9 @@ function affectationScope(user: User): { sql: string; params: (string | number)[
 function operationScope(user: User): { sql: string; params: (string | number)[] } {
   if (user.role === 'admin') return { sql: '1 = 1', params: [] }
   if (user.role === 'logistique') {
+    if (hasNationalPerimeter(user)) return { sql: 'o.donation_id IS NOT NULL', params: [] }
     const regions = perimetreRegions(user)
-    if (regions.length === 0) return { sql: 'o.donation_id IS NOT NULL', params: [] }
+    if (regions.length === 0) return { sql: '1 = 0', params: [] }
     const placeholders = regions.map(() => '?').join(', ')
     return {
       sql: `(o.donation_id IS NOT NULL AND (
@@ -610,6 +632,11 @@ api.get('/api/needs', async (c) => {
   const user = c.get('user')
   const where: string[] = []
   const params: (string | number)[] = []
+  if (user?.role === 'logistique') {
+    const scope = logisticsRegionFilter('n.region', user)
+    where.push(scope.sql)
+    params.push(...scope.params)
+  }
   const region = c.req.query('region')
   const category = c.req.query('category')
   const status = c.req.query('status')
@@ -641,7 +668,6 @@ api.get('/api/needs', async (c) => {
     where.push("(n.title LIKE '%' || ? || '%' OR n.city LIKE '%' || ? || '%' OR n.description LIKE '%' || ? || '%')")
     params.push(search, search, search)
   }
-  void user
   const sql = `${NEED_SELECT}
     ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
     ORDER BY CASE n.status WHEN 'ouverte' THEN 0 ELSE 1 END, n.created_at DESC

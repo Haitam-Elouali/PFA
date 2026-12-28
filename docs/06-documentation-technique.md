@@ -117,42 +117,50 @@ Toutes les routes `/api/*` répondent en JSON, sauf les téléchargements (`appl
 | POST | `/api/me` | connecté | mise à jour du profil |
 | GET | `/api/admin/users?status=` | admin | liste des comptes |
 | POST | `/api/admin/users/:id/status` | admin | validation / refus / remise en attente |
+| POST | `/api/admin/users/:id/role` | admin | rôle métier (donateur, structure, logistique) et périmètre ; jamais administrateur
 
 ### 4.2 Besoins
 
 | Méthode | Route | Accès | Description |
 | --- | --- | --- | --- |
-| GET | `/api/needs?q=&region=&category=&status=&mine=1` | connecté | recherche filtrée (200 max) |
-| POST | `/api/needs` | structure active | publication |
-| PATCH | `/api/needs/:id` | propriétaire ou admin | modification |
-| PATCH | `/api/needs/:id/status` | propriétaire ou admin | `ouverte`, `satisfaite`, `cloturee` |
+| GET | `/api/needs?q=&region=&category=&priority=&status=&mine=1` | public ; périmètre logistique appliqué | recherche filtrée (200 max) |
+| GET | `/api/needs/:id` | public | détail d'un besoin |
+| POST | `/api/needs` | structure active | publication priorisée |
+| PATCH | `/api/needs/:id` | structure propriétaire active | modification, jamais sous les engagements et réservations |
+| PATCH | `/api/needs/:id/status` | structure propriétaire active | clôture ou réouverture (`ouverte`, `cloturee`) ; `satisfaite` est calculée
 
 ### 4.3 Dons et cycle de vie
 
 | Méthode | Route | Accès | Description |
 | --- | --- | --- | --- |
-| GET | `/api/donations?status=&category=&needId=&mine=1` | connecté, cloisonné | liste |
-| POST | `/api/donations` | donateur actif | proposition |
-| POST | `/api/donations/:id/action` | selon l'étape | `accepter` (structure), `refuser` (structure), `retirer` (donateur), `collecter` (responsable logistique), `distribuer` (responsable logistique) |
-| POST | `/api/donations/:id/affectations` | admin | affectation quantitative à une demande (`needId`, `quantity`, `note`) |
-| POST | `/api/affectations/:id/receive` | structure propriétaire du besoin | réception unique par affectation (`quantityReceived`, `note`) |
+| GET | `/api/donations?status=&category=&needId=&mine=1` | connecté, cloisonné | liste avec quantités et statut global calculés |
+| POST | `/api/donations` | donateur actif | proposition de don (`item`, `quantity`, `categoryId`, `needId` facultatif, `note`) |
+| POST | `/api/donations/:id/withdraw` | donateur propriétaire actif | retrait des unités libres uniquement (`quantity`, `note`) |
+| GET | `/api/affectations` | connecté, cloisonné | affectations du rôle ou du périmètre |
+| POST | `/api/donations/:id/affectations` | admin | affectation quantitative (`needId`, `quantity`, `note`) → `en_attente_acceptation` |
+| POST | `/api/affectations/:id/decision` | structure propriétaire active | `accepter` (total ou `quantityAccepted`) ou `refuser` ; décision unique |
+| POST | `/api/affectations/:id/cancel` | admin | annulation d'une affectation encore en attente |
+| POST | `/api/affectations/:id/collect` | responsable logistique, périmètre | collecte d'une affectation `acceptee` (`location` obligatoire, `note`) |
+| POST | `/api/affectations/:id/distribute` | responsable logistique, périmètre | distribution d'une affectation `en_cours_collecte` (`location`, `note`) |
+| POST | `/api/affectations/:id/receive` | structure propriétaire active | réception unique après distribution (`quantityReceived` 0..acceptée, `note` obligatoire si partielle) |
 | GET | `/api/donations/:id/history` | parties prenantes | journal du don |
-| GET | `/api/donations/:id/receipt` | parties prenantes, après réception | reçu PDF |
-| GET | `/api/history` | connecté, cloisonné | journal global |
+| GET | `/api/donations/:id/receipt` | donateur propriétaire ou admin, après réception | reçu PDF |
+| GET | `/api/history` | connecté, cloisonné | journal |
 | GET | `/api/stats` | connecté, cloisonné | indicateurs et agrégats |
 
 ### 4.4 Modules complémentaires
 
 | Méthode | Route | Accès | Description |
 | --- | --- | --- | --- |
-| GET | `/api/map?category=` | connecté | agrégats par région + coordonnées |
-| GET | `/api/recommendations` | connecté | six demandes notées |
+| GET | `/api/map?category=` | public | agrégats par région + coordonnées |
+| GET | `/api/recommendations` | connecté | six demandes notées (celles de la structure pour une structure) |
 | GET | `/api/notifications` | connecté | notifications + compteur non lu |
 | POST | `/api/notifications/read` | connecté | marque tout comme lu |
-| GET | `/api/admin/allocations` | admin | prévisualisation du plan |
-| POST | `/api/admin/allocations/apply` | admin | applique le plan |
-| GET | `/api/reports/donations` | connecté, cloisonné | CSV des dons |
-| GET | `/api/reports/synthesis?format=csv\|pdf` | connecté, cloisonné | synthèse |
+| POST | `/api/notifications/:id/read` | connecté | marque une notification du compte |
+| GET | `/api/admin/allocations` | admin | prévisualisation du plan (dons à quantité disponible, besoins ouverts) |
+| POST | `/api/admin/allocations/apply` | admin | crée les affectations en attente d'acceptation |
+| GET | `/api/reports/donations` | admin | CSV global des dons |
+| GET | `/api/reports/synthesis?format=csv\|pdf` | admin | synthèse globale |
 
 ### 4.5 Codes d'erreur
 
@@ -173,12 +181,21 @@ Les messages d'erreur sont en français et destinés à l'utilisateur final.
 - PostgreSQL 16, pool de vingt connexions (`pg`), dates en `timestamptz` (UTC).
 - Schéma créé au démarrage (`CREATE TABLE IF NOT EXISTS` + index) : `users`, `sessions`,
   `needs`, `donations`, `affectations`, `operations`, `notifications` (sept tables).
-- Migrations idempotentes au démarrage pour les bases existantes : colonne
-  `donations.accepted_quantity`, contraintes de statut (`refuse`, `retire`) et de type
-  d'opération (`refus`, `retrait`).
+- Migrations idempotentes au démarrage pour les bases existantes : ajout de `perimetre`,
+  `priority`, `withdrawn_quantity` ; renommage des anciennes colonnes d'affectation
+  (`quantity` → `quantity_proposed`, `received_quantity` → `quantity_received`,
+  `reception_confirmed_at` → `date_reception`, `reception_note` → `note_reception`) ;
+  suppression des statuts et quantités stockés sur `donations` (le statut global est calculé) ;
+  clés étrangères du journal en `RESTRICT` et trigger `operations_append_only`.
 - Contraintes déclaratives : clés étrangères, `UNIQUE` sur l'e-mail, `CHECK` sur les rôles
-  (`admin`, `logistique`, `donateur`, `structure`), les statuts, les quantités strictement
-  positives et la quantité acceptée comprise entre 1 et la quantité proposée.
+  (`admin`, `logistique`, `donateur`, `structure`), les priorités, les statuts et les
+  quantités : `quantity > 0`, `withdrawn_quantity` entre 0 et `quantity`,
+  `quantity_accepted` entre 1 et `quantity_proposed`, `quantity_received` entre 0 et
+  `quantity_accepted`.
+- Le journal `operations` est en ajout seul : un trigger refuse `UPDATE` et `DELETE` ; les
+  références au compte acteur, au don, au besoin et à l'affectation sont en `ON DELETE
+  RESTRICT`. La suppression physique d'une entité historique est donc impossible ; les
+  statuts servent d'archivage.
 - Le jeu de démonstration est inséré **une seule fois**, dans une base vide.
 - Réinitialiser : `DROP DATABASE madrassa; CREATE DATABASE madrassa;` puis relancer.
 - Sauvegarder : `pg_dump --format=custom madrassa`, archivage WAL pour un point de restauration.
@@ -189,13 +206,17 @@ Les messages d'erreur sont en français et destinés à l'utilisateur final.
 Requête de contrôle utile :
 
 ```sql
-SELECT d.id, d.item, d.quantity, d.accepted_quantity, d.status,
-       n.title AS demande_cible, u.display_name AS donateur,
-       (SELECT COALESCE(SUM(a.quantity), 0) FROM affectations a WHERE a.donation_id = d.id) AS affecte,
-       (SELECT COALESCE(SUM(a.received_quantity), 0) FROM affectations a WHERE a.donation_id = d.id) AS recu
+SELECT d.id, d.item, d.quantity, d.withdrawn_quantity,
+       COALESCE(SUM(a.quantity_proposed) FILTER (WHERE a.status = 'en_attente_acceptation'), 0) AS reserve,
+       COALESCE(SUM(a.quantity_accepted) FILTER (WHERE a.status IN
+         ('acceptee', 'en_cours_collecte', 'distribuee', 'reception_confirmee', 'reception_partielle')), 0) AS engage,
+       COALESCE(SUM(a.quantity_received) FILTER (WHERE a.date_reception IS NOT NULL), 0) AS recu,
+       n.title AS demande_souhaitee, u.display_name AS donateur
 FROM donations d
+LEFT JOIN affectations a ON a.donation_id = d.id
 LEFT JOIN needs n ON n.id = d.need_id
 JOIN users u ON u.id = d.donor_id
+GROUP BY d.id, n.title, u.display_name
 ORDER BY d.created_at DESC;
 ```
 
@@ -207,15 +228,22 @@ ORDER BY d.created_at DESC;
    cookie `HttpOnly; SameSite=Lax`, suppression à la déconnexion.
 3. **CSRF** : middleware sur `/api/*` pour toute méthode non GET — `Origin` obligatoire et égal
    à l'hôte de l'URL de requête, `Content-Type` JSON obligatoire.
-4. **Autorisations** : `requireUser`, `requireActive`, `requireAdmin` + vérification de
-   propriété sur chaque ressource.
-5. **Périmètres** : `needScope`, `donationScope`, `operationScope` appliqués aux listes, aux
-   statistiques, aux exports et aux reçus.
-6. **SQL** : aucune concaténation de valeur ; seules les clauses structurelles sont assemblées.
-7. **XSS** : échappement HTML des chaînes utilisateur dans les infobulles de la carte ; React
+4. **Autorisations** : `requireUser`, `requireActive`, `requireAdmin`, `requireLogistics` +
+   vérification de propriété sur chaque ressource ; l'inscription publique ne crée que
+   donateur ou structure, le rôle administrateur n'est jamais attribuable par l'API.
+5. **Périmètres** : `needScope`, `donationScope`, `affectationScope`, `operationScope`
+   appliqués aux listes, détails, statistiques et historique. Pour le responsable logistique,
+   un périmètre vide renvoie `1 = 0` (aucun accès), une liste de régions filtre sur ces
+   régions, la valeur explicite `national` autorise toutes les régions ; `inPerimetre()`
+   contrôle aussi la collecte et la distribution. La session charge `perimetre` depuis
+   `users`.
+6. **Journal** : trigger `operations_append_only` (refus UPDATE/DELETE) et clés étrangères
+   `RESTRICT` vers acteur, don, besoin et affectation.
+7. **SQL** : aucune concaténation de valeur ; seules les clauses structurelles sont assemblées.
+8. **XSS** : échappement HTML des chaînes utilisateur dans les infobulles de la carte ; React
    échappe le reste.
-8. **Exports** : neutralisation des débuts de cellule `=`, `+`, `-`, `@`.
-9. **Fichiers** : résolution puis vérification que le chemin reste dans `public/`.
+9. **Exports** : neutralisation des débuts de cellule `=`, `+`, `-`, `@`.
+10. **Fichiers** : résolution puis vérification que le chemin reste dans `public/`.
 
 ## 7. Tests
 

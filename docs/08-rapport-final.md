@@ -16,11 +16,11 @@ couvre les cinq modules obligatoires et les cinq fonctionnalités complémentair
 
 | Module | Réalisation |
 | --- | --- |
-| 1 — Utilisateurs | inscription en trois profils, argon2id, sessions serveur, profils modifiables, validation des structures par l'administrateur |
-| 2 — Besoins | publication, modification, filtres (recherche, région, catégorie, statut), satisfaction automatique, clôture |
+| 1 — Utilisateurs | cinq profils (visiteur non authentifié et quatre rôles) ; inscription publique limitée à donateur et structure ; argon2id, sessions serveur, profils modifiables, validation des structures et attribution des rôles et périmètres par l'administrateur |
+| 2 — Besoins | publication priorisée, modification, filtres (recherche, région, catégorie, priorité, statut), satisfaction automatique, clôture et réouverture |
 | 3 — Dons et affectations | proposition avec besoin souhaité facultatif, retrait des quantités libres, affectation créée par l'administrateur, acceptation totale ou partielle ou refus par la structure, annulation ; neuf statuts de don calculés depuis les huit statuts d'affectation |
 | 4 — Collecte et distribution | affectation quantitative par l'administrateur (plusieurs-à-plusieurs), collecte et distribution coordonnées et enregistrées par le responsable logistique, confirmation de réception unique et horodatée par affectation par la structure destinataire, journal complet |
-| 5 — Tableau de bord | quatre indicateurs (ouvertes, satisfaites, unités demandées, unités reçues), graphique par catégorie, bascule région / structure, flux des opérations |
+| 5 — Tableau de bord | quatre indicateurs (ouvertes, satisfaites, unités demandées, unités reçues), graphique par catégorie, bascule région / structure, flux des opérations, chaque rôle limité à son périmètre (régional pour le responsable logistique) |
 
 ### 2.2 Fonctionnalités complémentaires
 
@@ -30,7 +30,7 @@ couvre les cinq modules obligatoires et les cinq fonctionnalités complémentair
 | Recommandation | score 0–100 (volume manquant, proximité haversine, ancienneté), six suggestions expliquées |
 | Notifications | table dédiée (inscription, validation, refus de compte, demande, proposition, acceptation, refus/retrait, affectation, collecte, distribution, réception), cloche avec compteur et marquage lu |
 | Reçus et rapports | reçu PDF par don réceptionné, liste des dons en CSV, synthèse en CSV et PDF, périmètre respecté |
-| Optimisation de l'affectation | moteur de score sur les dons acceptés restant à affecter, plan glouton avec quantités partielles prévisualisé, application journalisée, notifications aux deux parties |
+| Optimisation de l'affectation | score 35 / 20 / 45 sur les dons à quantité disponible réelle (y compris après refus), besoins ouverts avec réservations déduites, plan glouton avec quantités partielles et motifs des dons non affectés, prévisualisation puis application en affectations en attente, journalisation et notifications aux deux parties |
 
 ## 3. Choix structurants
 
@@ -45,7 +45,7 @@ couvre les cinq modules obligatoires et les cinq fonctionnalités complémentair
    sont recalculées par sous-requête (quantités acceptées, quantités reçues sur les
    affectations), ce qui interdit les désynchronisations.
 5. **Algorithmes isolés et testables** : `matching.ts` ne dépend ni du HTTP ni de la base ; il
-   est couvert par 15 tests unitaires.
+   est couvert par 21 tests unitaires.
 6. **Fonctionnalités complémentaires sans service payant** : Leaflet + OpenStreetMap, pdf-lib,
    génération d'icônes maison.
 
@@ -57,30 +57,28 @@ couvre les cinq modules obligatoires et les cinq fonctionnalités complémentair
 | Empêcher les dépassements de quantité | contrôle à la création de l'affectation (quantité disponible du don, reste à couvrir du besoin réservations déduites) et à l'acceptation (quantité acceptée), avec verrouillage de ligne dans une transaction ; refus de réduction sous les engagements et réservations |
 | Réception d'un don réparti entre plusieurs structures | table `affectations` (sept tables) portant quantité affectée, quantité reçue et date de confirmation de réception ; confirmation unique par affectation |
 | Coordination logistique sans transport physique | le responsable logistique coordonne et enregistre la collecte et la distribution dans la plateforme ; le transport physique reste hors périmètre et est signalé comme limite |
-| Traçabilité sans duplication d'état | table `operations` en append-only, statut du don conservé comme source de vérité |
+| Traçabilité sans duplication d'état | table `operations` en append-only (trigger SQL et clés `RESTRICT`), statut global du don calculé depuis ses affectations et sa quantité disponible |
 | Carte indisponible hors ligne | les cercles et les fiches régionales sont rendus côté client à partir de l'API ; seules les tuiles nécessitent le réseau |
 | PDF sans dépendance système | pdf-lib, avec normalisation des caractères hors WinAnsi |
 | Cohérence des exports | une seule fonction de périmètre réutilisée par les listes, les statistiques et les exports |
 
 ## 5. Résultats
 
-- **65 cas de tests alignés sur la version 3.2** (suite à relancer avec `npm test` sur un
-  poste avec PostgreSQL démarré).
+- **Tests exécutés le 28 décembre 2026** : 65 / 65 réussis avec PostgreSQL 16.10
+  (30 tests d'API, 7 tests de fonctionnalités, 21 tests d'algorithmes, 7 tests de règles).
 - **TypeScript strict : 0 erreur.**
 - **Bundle client** : compilé par Vite 6 (`npm run build`).
-- **Base de démonstration** (seed) : 6 comptes, 7 demandes, 7 dons, 3 affectations, 18
-  opérations, notifications.
-- **Re-vérification (version 3.1)** : 61 contrôles HTTP, 21 contrôles de schéma, 10 vues admin /
-  9 structure / 9 donateur, mobile 390 px — 0 échec.
-- **Temps de réponse** observé sur la base de démonstration : quelques millisecondes par
-  requête (PostgreSQL local).
+- **Base de démonstration** (seed) : 6 comptes, 6 demandes, 8 dons, 6 affectations, 23
+  opérations, 3 notifications.
+- **Interfaces** : build compilé et parcouru par rôle avec le jeu de démonstration ; les
+  captures du rapport proviennent de cette version.
 
 ## 5 bis. Livrables
 
 | Livrable | Fichier |
 | --- | --- |
 | Cahier des charges | `docs/01-cahier-des-charges.pdf` (source LaTeX `.tex`) |
-| Diagrammes UML et modèle de données | `docs/03-uml/` (6 diagrammes de cas d'utilisation, 1 diagramme de classes, 1 diagramme de séquence) |
+| Diagrammes UML et modèle de données | `docs/03-uml/` (6 diagrammes de cas d'utilisation, 1 diagramme de classes, 1 diagramme de séquence, 1 diagramme d'états) |
 | Maquettes | `docs/04-maquettes.md` |
 | Code source documenté | `src/`, `README.md` |
 | Plateforme fonctionnelle | `npm run dev` |
@@ -115,16 +113,18 @@ couvre les cinq modules obligatoires et les cinq fonctionnalités complémentair
    pour 60 élèves », progression 100/300.
 2. **Connexion donateur** (`donateur@madrassa.ma`) : carte des besoins, sélection d'une région,
    recommandations (score et distance), proposition de 100 cahiers sur la demande.
-3. **Retour structure** : notification reçue, acceptation tout ou partie de la proposition.
-4. **Administrateur** (`admin@madrassa.ma`) : affectation de la quantité acceptée à la demande.
-   **Responsable logistique** (`logistique@madrassa.ma`) : enregistrement de la collecte et de
-   la distribution.
-5. **Structure** : confirmation de la réception de l'affectation, puis **Reçus & rapports** →
+3. **Administrateur** (`admin@madrassa.ma`) : affectation d'une quantité du don à la demande ;
+   la structure est notifiée et l'affectation est en attente d'acceptation.
+4. **Retour structure** : notification reçue, acceptation tout ou partie ou refus de
+   l'affectation ; le reliquat ou le refus libère des quantités réaffectables.
+5. **Responsable logistique** (`logistique@madrassa.ma`) : enregistrement de la collecte puis
+   de la distribution dans son périmètre.
+6. **Structure** : confirmation de la réception de l'affectation, puis **Reçus & rapports** →
    reçu PDF.
-6. **Historique** : six opérations horodatées pour ce don (proposition, acceptation,
-   affectation, collecte, distribution, réception).
-7. **Administrateur** : validation du compte en attente, puis « Calculer le plan » et
-   « Appliquer le plan » sur le don de 40 manuels accepté.
+7. **Historique** : opérations horodatées pour ce don (proposition, affectation, acceptation,
+   collecte, distribution, réception).
+8. **Administrateur** : validation du compte en attente, puis « Calculer le plan » et
+   « Appliquer le plan » ; les affectations créées restent en attente de décision.
 8. **Mobile** : affichage adapté en largeur téléphone (390 px).
 
 ## 8. Conclusion

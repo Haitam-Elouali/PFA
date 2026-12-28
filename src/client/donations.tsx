@@ -21,9 +21,9 @@ const COLUMNS: { key: DonationStatus; hint: string }[] = [
   { key: 'accepte', hint: 'Affectation acceptée, en attente de collecte' },
   { key: 'en_cours_collecte', hint: 'Collecte enregistrée par le responsable logistique' },
   { key: 'distribue', hint: 'Distribution enregistrée, réception en attente' },
-  { key: 'reception_partielle', hint: 'Réception partielle ou réceptions en cours' },
-  { key: 'receptionne', hint: 'Toutes les affectations sont réceptionnées' },
-  { key: 'refuse', hint: 'Toutes les affectations ont été refusées' },
+  { key: 'reception_partielle', hint: 'Réception partielle ou quantités encore en attente' },
+  { key: 'receptionne', hint: 'Toutes les unités sont réceptionnées, rien en attente' },
+  { key: 'refuse', hint: 'Affectation refusée, quantités libres réaffectables' },
   { key: 'retire', hint: 'Quantités toutes retirées par le donateur' },
 ]
 

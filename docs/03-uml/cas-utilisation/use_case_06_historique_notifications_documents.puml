@@ -25,6 +25,7 @@ rectangle "MadrassaSolidarité" {
   usecase "Consulter l’historique et les notifications internes" as UC_historique
   usecase "Télécharger le reçu PDF de ses dons" as UC_recu
   usecase "Exporter les rapports globaux CSV / PDF" as UC_export
+  usecase "Consulter le journal global des opérations" as UC_journal
 }
 Donateur -- UC_historique
 Structure -- UC_historique
@@ -33,4 +34,5 @@ Admin -- UC_historique
 Donateur -- UC_recu
 Admin -- UC_recu
 Admin -- UC_export
+Admin -- UC_journal
 @enduml

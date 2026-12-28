@@ -25,6 +25,7 @@ rectangle "MadrassaSolidarité" {
   usecase "Consulter le tableau de bord adapté au rôle" as UC_dashboard
   usecase "Consulter les recommandations selon le besoin et la proximité" as UC_recommandations
   usecase "Consulter les statistiques de sa structure" as UC_stats_structure
+  usecase "Consulter les statistiques de son périmètre" as UC_stats_perimetre
   usecase "Consulter les statistiques globales par région et structure" as UC_stats_globales
 }
 Donateur -- UC_dashboard
@@ -33,6 +34,6 @@ Logistique -- UC_dashboard
 Admin -- UC_dashboard
 Donateur -- UC_recommandations
 Structure -- UC_stats_structure
-Logistique -- UC_stats_globales
+Logistique -- UC_stats_perimetre
 Admin -- UC_stats_globales
 @enduml

@@ -2,240 +2,178 @@
 
 ## 1. Objectif et stratégie
 
-Vérifier que la plateforme respecte le cahier des charges, en particulier :
+Vérifier que la plateforme respecte les règles métier du modèle 3.2 :
 
-- les règles métier (transitions, quantités, statuts, cloisonnement) ;
-- les mécanismes de sécurité (session, origine, contenu, injection) ;
-- les fonctionnalités complémentaires (carte, recommandation, notifications, exports,
-  optimisation) ;
-- les algorithmes de classement et d'affectation, isolés sans HTTP.
+- la séparation entre la **proposition de don**, l'**affectation** créée par l'administrateur
+  et la **décision** de la structure (accepter tout ou partie ou refuser) ;
+- les statuts d'affectation (`en_attente_acceptation`, `acceptee`, `refusee`,
+  `en_cours_collecte`, `distribuee`, `reception_confirmee`, `reception_partielle`, `annulee`)
+  et les statuts de don calculés ;
+- les quantités calculées côté serveur : proposée, réservée, engagée, réceptionnée,
+  disponible ;
+- la priorité des besoins (basse 10, normale 20, haute 30, urgente 45), les scores de
+  recommandation (50 / 30 / 20) et d'optimisation (35 / 20 / 45) ;
+- la matrice de rôles et le périmètre régional du responsable logistique ;
+- les exports globaux réservés à l'administrateur et les reçus privés ;
+- la sécurité : session, origine, type de contenu, requêtes préparées, concurrence.
 
-Trois niveaux sont utilisés :
+Quatre fichiers de tests sont utilisés :
 
-1. **Tests d'API** (`tests/api.test.ts`, `tests/features.test.ts`) : appels directs
+1. **Tests d'API** (`tests/api.test.ts`, 23 cas) : appels directs
    `api.request('http://localhost/api/...')` avec cookies et en-têtes réels, sur une base
    PostgreSQL jetable.
-2. **Tests unitaires d'algorithmes** (`tests/matching.test.ts`) : fonctions pures, sans base ni
-   HTTP.
-3. **Tests de règles d'affichage** (`tests/rules.test.ts`) : helpers de présentation.
+2. **Tests de fonctionnalités** (`tests/features.test.ts`, 7 cas) : carte publique,
+   recommandations, notifications, optimisation, sécurité et concurrence.
+3. **Tests unitaires d'algorithmes** (`tests/matching.test.ts`, 20 cas) : fonctions pures,
+   sans base ni HTTP.
+4. **Tests de règles d'affichage** (`tests/rules.test.ts`, 6 cas) : helpers de statut calculé
+   et de quantités.
 
 ## 2. Environnement d'exécution
 
 | Élément | Valeur |
 | --- | --- |
-| Runtime | Node.js 22.20 LTS |
-| Base | PostgreSQL 16.4, base `madrassa_test` recréée par `tests/setup.ts` |
+| Runtime | Node.js 22.24 |
+| Base | PostgreSQL 16, base `madrassa_test` recréée par `tests/setup.ts` |
 | Runner | `node:test` (`--test --test-concurrency=1`), assertions `node:assert` |
 | Origine simulée | `http://localhost` |
 | Comptes | créés par insertion directe, mot de passe `Password123` haché en argon2id |
-| Commande | `npm test` |
-
-La base jetable garantit qu'aucun test n'altère la base de développement `madrassa`.
+| Commande complète | `npm test` |
+| Commande unitaire sans base | `node --import tsx --test tests/matching.test.ts tests/rules.test.ts` |
 
 ## 3. Résultat global
 
 ```
-65 cas recensés (27 api + 21 features + 15 matching + 2 rules)
+56 cas recensés (23 api + 7 features + 20 matching + 6 rules)
+Tests unitaires (matching + rules, sans base) : 26 exécutés, 26 réussis (0 échec)
+Tests d'API et de fonctionnalités (api + features) : 30 cas écrits, non exécutés
 npm run typecheck → 0 erreur
-npm run build → client compilé par Vite 6
+npm run build → client compilé par Vite 6 (main.js 928 Ko, main.css 61,4 Ko)
 ```
 
-> **Exécution de la suite.** La suite a été alignée sur les règles 3.2 (affectation par
-> l'administrateur, collecte et distribution par le responsable logistique, réception par
-> affectation, refus/retrait) : 65 cas. Elle n'a pas pu être relancée dans l'environnement de
-> rédaction, faute de serveur PostgreSQL démarré. Commande de vérification : `npm test` (base
-> `madrassa_test` recréée par `tests/setup.ts`). Le typecheck et le build du client passent.
+> **Exécution de la suite.** Les tests unitaires ont été exécutés et réussissent.
+> `npm test` échoue au démarrage de `tests/setup.ts` avec
+> `connect ECONNREFUSED 127.0.0.1:5432` : aucun serveur PostgreSQL n'est démarré dans
+> l'environnement de rédaction. Les 30 tests d'API et de fonctionnalités sont écrits pour le
+> nouveau modèle mais n'ont pas été exécutés ; leurs résultats ne sont pas affirmés ici.
 
 ## 4. Détail par suite
 
-### 4.1 Modules obligatoires — `tests/api.test.ts` (27 tests)
+### 4.1 Modules obligatoires — `tests/api.test.ts` (23 tests, non exécutés)
 
-| Suite | Test | Vérifie |
+| Scénario | Suite | Vérifie |
 | --- | --- | --- |
-| Module 1 | une session anonyme n'accède à aucune donnée | 401 sur les routes protégées |
-| Module 1 | l'inscription donateur crée un compte actif et ouvre la session | 201, cookie, statut `actif` |
-| Module 1 | un compte structure reste en attente et ne peut pas publier | statut `en_attente`, 403 à la publication |
-| Module 1 | l'administrateur valide une structure qui peut alors publier | 200 puis 201 sur `/api/needs` |
-| Module 1 | validation des inscriptions : e-mail, mot de passe et doublon | 400 et 409 |
-| Module 1 | un donateur ne peut ni administrer les comptes ni changer son rôle | 403, champ refusé |
-| Module 1 | la déconnexion invalide le cookie de session | 401 après `logout` |
-| Module 2 | publication, localisation, catégorie et filtrage | 201 + trois filtres |
-| Module 2 | une structure ne peut pas modifier la demande d'une autre | 403 |
-| Module 2 | le statut satisfaite exige une couverture réelle, puis se met à jour | 400 puis passage automatique |
-| Module 2 | la quantité ne peut pas descendre sous les engagements | 400 |
-| Module 2 | un donateur ne peut pas publier de demande | 403 |
-| Module 3 | association à une demande et contrôle du reste à couvrir | 400 si dépassement |
-| Module 3 | seul le bénéficiaire accepte, le donateur ne s'auto-accepte pas | 403 |
-| Module 3 | un don non rattaché à une demande ne peut pas être accepté | 403 pour la structure et pour l'administrateur |
-| Module 3 | les étapes ne peuvent pas être sautées | 403/409 : collecte réservée au responsable logistique, affectation exigée avant collecte |
-| Module 3 | acceptation partielle et refus ou retrait avant acceptation | quantité acceptée enregistrée, statuts `refuse` et `retire`, 409 après décision |
-| Module 4 | cycle complet et traçabilité des six opérations | 6 lignes d'historique : proposition, acceptation, affectation, collecte, distribution, réception |
-| Module 4 | la réception ne peut être confirmée deux fois | 409 sur une affectation déjà réceptionnée |
-| Module 4 | seule la structure destinataire confirme la réception | 409 avant distribution, 403 autre structure/donateur, 400 quantité hors plafond |
-| Module 4 | affectation quantitative : plafonds du don et de la demande, répartition multiple | 403 donateur, 400/409 plafonds, 2 affectations pour un don réparti |
-| Module 4 | l'historique est cloisonné par périmètre | chaque rôle ne voit que son périmètre |
-| Module 5 | les statistiques respectent le périmètre du rôle | agrégats différents par rôle |
-| Module 5 | les graphiques par catégorie excluent les dons non acceptés | absence des `propose` |
-| Sécurité | les mutations cross-origin et non JSON sont refusées | 403 sans `Origin`, 415 sans JSON |
-| Sécurité | les champs inconnus et les valeurs hors bornes sont rejetés | 400 |
-| Sécurité | les entrées SQL sont stockées littéralement, jamais exécutées | injection stockée inerte |
+| 1 | Lecture anonyme | `/api/session` sans utilisateur ; `/api/needs`, `/api/map`, `/api/referentials` publics ; 401 sur les routes protégées |
+| 2 | Inscription | Donateur actif + cookie ; structure `en_attente` bloquée à la publication (403) |
+| 3 | Validation | Seul l'admin valide (403 sinon) ; la structure validée publie (201) |
+| 4 | Validation des champs | E-mail et mot de passe refusés (400), doublon (409), mauvais login (401), déconnexion (401 ensuite) |
+| 5 | Rôles métier | Attribution logistique + périmètre normalisé, région inconnue 400, auto-modification 400, cible admin 403, structure passe `en_attente`, rôle `admin` refusé (400) |
+| 6 | Besoins | Publication priorisée, filtres région / catégorie / priorité / recherche, priorité invalide 400, donateur refusé (403) |
+| 7 | Propriété | Modification et statut refusés à une autre structure et à l'admin (403), modification par le propriétaire (200) |
+| 8 | Quantités | Quantité sous engagements + réservations refusée (400), `satisfaite` manuelle refusée (400), réduction valide (200) |
+| 9 | Statut calculé | `satisfaite` automatique quand les quantités acceptées couvrent le besoin, rouvre si la quantité augmente, clôture et réouverture par la structure |
+| 10 | Proposition | Don `propose`, besoin souhaité sans affectation ni réservation |
+| 11 | Contrôles du don | Structure et admin refusés (403), besoin clôturé 400, besoin inconnu 404, quantité 0 et catégorie invalide 400 |
+| 12 | Affectation | Rôles non admin 403 ; création admin 201, quantité réservée, disponible recalculée, statut `en_attente_acceptation` |
+| 13 | Plafonds | Catégorie différente 400, demande clôturée 409, plafond du don 400, plafond du besoin 400, quantité nulle 400, inconnus 404 |
+| 14 | Décision | Autres comptes 403, quantité acceptée supérieure 400 ; acceptation partielle : reliquat libéré, quantités et besoin recalculés ; seconde décision 409 |
+| 15 | Refus et annulation | Refus avec motif, quantités libérées ; annulation admin seulement ; double annulation 409 ; annulation après acceptation 409 |
+| 16 | Retrait | Rôles 403 ; retrait des quantités libres uniquement (400 au-delà), statut `retire` quand tout est retiré, réservations protégées |
+| 17 | Cycle complet | Acceptation, collecte, distribution, réception ; six opérations dans l'historique ; don `receptionne`, besoin `satisfaite` |
+| 18 | Étapes et rôles | Collecte/distribution/réception hors séquence 409, mauvais rôles 403, étapes rejouées 409 |
+| 19 | Réception | Structure propriétaire seulement (403), bornes 0..acceptée (400), partielle sans note 400, partielle motivée 200, seconde réception 409, complète 200 |
+| 20 | Périmètre logistique | Hors périmètre 403 à la collecte et à la distribution ; dans le périmètre 200 ; périmètre vide couvre tout le territoire |
+| 21 | Statistiques | Périmètre structure / donateur / admin, comptes en attente visibles par l'admin seulement |
+| 22 | Reçu PDF | 409 avant réception ; PDF après réception (donateur et admin) ; 403 pour structure et tiers ; 401 anonyme |
+| 23 | Exports | 403 pour donateur, structure et logistique ; CSV avec BOM et en-tête ; synthèse CSV et PDF ; format inconnu 400 |
 
-### 4.2 Fonctionnalités complémentaires — `tests/features.test.ts` (21 tests)
+### 4.2 Fonctionnalités — `tests/features.test.ts` (7 tests, non exécutés)
 
-| Suite | Test | Vérifie |
+| Scénario | Suite | Vérifie |
 | --- | --- | --- |
-| Carte | la carte exige une session | 401 |
-| Carte | les régions sont agrégées avec leurs coordonnées | latitude/longitude, volumes, catégories |
-| Carte | le filtre par catégorie restreint les volumes | aucune autre catégorie |
-| Carte | une catégorie inconnue est ignorée sans erreur | `category = null`, 200 |
-| Recommandations | un donateur reçoit des demandes notées et expliquées | score 0–100, raisons, ≤ 6 |
-| Recommandations | la demande de la même région est classée avant une demande lointaine | ordre du classement |
-| Recommandations | une structure ne reçoit que ses propres demandes | `ownerId` identique |
-| Notifications | l'inscription d'une structure alerte les administrateurs | compteur incrémenté |
-| Notifications | un donateur ne voit pas les notifications de l'administration | cloisonnement |
-| Notifications | la validation d'une structure la notifie | une notification non lue |
-| Notifications | la proposition d'un don notifie la structure destinataire | type `don` |
-| Notifications | chaque étape notifie la partie suivante | acceptation, affectation, collecte, distribution et réception → donateur |
-| Notifications | les notifications se marquent comme lues, pour soi uniquement | `updated`, `unread = 0`, autre compte intact |
-| Reçus | un reçu est refusé avant la confirmation de réception | 409 |
-| Reçus | le reçu PDF est produit après réception, et reste privé | `%PDF-`, type MIME, 403 pour un tiers, 200 pour l'admin |
-| Reçus | l'export CSV des dons est filtré par périmètre | BOM, en-tête, lignes du périmètre |
-| Reçus | la structure ne voit que les dons liés à ses demandes | aucune ligne non affectée |
-| Reçus | la synthèse est disponible en CSV et en PDF | les deux formats, 400 pour un format inconnu |
-| Reçus | les exports exigent une session | 401 |
-| Optimisation | le calcul est réservé à l'administration | 403 donateur et structure |
-| Optimisation | le plan propose puis applique une affectation tracée | proposition sur un don accepté, ligne `affectations`, opération `affectation`, plan recalculé |
+| 24 | Carte publique | Référentiels (catégories, régions, priorités, actions), agrégats régionaux sans session |
+| 25 | Filtre carte | Filtre par catégorie, catégorie inconnue ignorée (`category = null`) |
+| 26 | Recommandations | Score 0–100, raisons, six suggestions maximum, demande locale avant demande lointaine, structure limitée à ses demandes |
+| 27 | Notifications | Alerte admin à l'inscription d'une structure, cloisonnement donateur, validation notifiée, proposition, affectation, lecture d'une notification par son seul destinataire, tout marquer comme lu |
+| 28 | Optimisation | 403 hors admin ; aperçu du plan ; application créant une affectation `en_attente_acceptation` avec note « optimisée » ; plan recalculé ; historique |
+| 29 | Sécurité | Origine absente ou étrangère 403, type non JSON 415, champs inconnus et valeurs hors bornes 400, JSON malformé 400, charge SQL stockée littéralement |
+| 30 | Concurrence | Deux affectations simultanées sur un don de 10 : une seule réussit (201), l'autre est refusée (400) ; quantités réservées et disponibles exactes |
 
-### 4.3 Algorithmes — `tests/matching.test.ts` (15 tests)
+### 4.3 Algorithmes — `tests/matching.test.ts` (20 tests, exécutés, réussis)
 
 | Suite | Test |
 | --- | --- |
 | Proximité | la même région est à zéro kilomètre |
 | Proximité | Casablanca est plus proche de Marrakech que de Dakhla |
 | Proximité | une région inconnue retombe sur une distance pénalisante |
-| Score | une demande de la même région passe devant une demande lointaine |
-| Score | un besoin presque couvert est moins prioritaire qu'un besoin intact |
-| Score | le score reste borné à 100 et les raisons sont explicites |
-| Score | la priorité augmente avec l'ancienneté de la demande |
-| Affectation | un don accepté est proposé sur une demande compatible |
-| Affectation | un don plus grand que le reste à couvrir est affecté partiellement |
-| Affectation | une demande sans reste à couvrir écarte le don avec un motif |
-| Affectation | les catégories différentes ne sont jamais rapprochées |
-| Affectation | un don non accepté, refusé ou déjà affecté n'entre pas dans le plan |
-| Affectation | un don accepté peut être réparti entre plusieurs demandes |
-| Affectation | le plan ne dépasse jamais la capacité d'une demande |
-| Affectation | la demande la plus urgente est servie en premier |
+| Score 50 / 30 / 20 | une demande de la même région passe devant une demande lointaine |
+| Score 50 / 30 / 20 | les composantes totalisent 100 points (100, 80, 55) |
+| Score 50 / 30 / 20 | un besoin presque couvert est moins prioritaire qu'un besoin intact |
+| Score 50 / 30 / 20 | une région inconnue ne donne aucun point de proximité |
+| Score 50 / 30 / 20 | le score reste borné à 100 et les raisons sont explicites |
+| Priorité | chaque niveau a son nombre de points (10 / 20 / 30 / 45) |
+| Optimisation 35 / 20 / 45 | un don disponible est proposé sur une demande compatible |
+| Optimisation 35 / 20 / 45 | les réservations en attente réduisent la capacité de la demande |
+| Optimisation 35 / 20 / 45 | un don plus grand que le reste à couvrir est affecté partiellement |
+| Optimisation 35 / 20 / 45 | une demande sans capacité écarte le don avec un motif |
+| Optimisation 35 / 20 / 45 | les catégories différentes ne sont jamais rapprochées |
+| Optimisation 35 / 20 / 45 | un don sans quantité disponible ou retiré/refusé n'entre pas dans le plan |
+| Optimisation 35 / 20 / 45 | une demande clôturée est ignorée |
+| Optimisation 35 / 20 / 45 | un don peut être réparti entre plusieurs demandes |
+| Optimisation 35 / 20 / 45 | le plan ne dépasse jamais la capacité d'une demande |
+| Optimisation 35 / 20 / 45 | la demande urgente est servie avant une demande de priorité basse |
+| Optimisation 35 / 20 / 45 | la demande souhaitée par le donateur départage deux demandes équivalentes |
 
-### 4.4 Règles d'affichage — `tests/rules.test.ts` (2 tests)
+### 4.4 Règles d'affichage — `tests/rules.test.ts` (6 tests, exécutés, réussis)
 
 | Test | Vérifie |
 | --- | --- |
 | la progression est un pourcentage borné | 0 ≤ progression ≤ 100 |
-| le reste à couvrir ne devient jamais négatif | `max(0, quantité − engagé)` |
+| le reste à couvrir et la quantité disponible ne deviennent jamais négatifs | `needRemaining`, `needAvailable`, `needToReceive` |
+| sans affectation, le don est proposé ou retiré | statut `propose` / `retire` |
+| une affectation en attente laisse le don en attente d'acceptation | statut `en_attente_acceptation` |
+| chaque étape se reflète sans masquer les affectations partielles | `accepte`, `en_cours_collecte`, `distribue`, `reception_partielle`, `receptionne` |
+| un don réparti reste partiel tant que toutes les affectations ne sont pas reçues | don réparti, refus et réception partielle |
 
 ## 5. Couverture des exigences
 
 | Exigence | Tests |
 | --- | --- |
-| F1.1 – F1.5 (comptes, rôles, validation) | 7 tests Module 1 + notification de validation |
-| F2.1 – F2.5 (besoins) | 5 tests Module 2 |
-| F3.1 – F3.7 (dons, refus/retrait) | 5 tests Module 3 |
-| F4.1 – F4.5 (affectation, collecte, distribution, réception) | 5 tests Module 4 |
-| F5.1 – F5.6 (tableau de bord) | 2 tests Module 5 |
-| F6.1 (carte) | 4 tests carte |
-| F6.2 (recommandation) | 3 tests recommandations + 7 tests d'algorithmes |
-| F6.3 (notifications) | 6 tests notifications |
-| F6.4 (reçus, rapports) | 6 tests reçus et rapports |
-| F6.6 (optimisation) | 2 tests API + 8 tests d'algorithmes |
-| Sécurité transverse | 3 tests Sécurité + contrôles de périmètre dans chaque suite |
+| Comptes, rôles, validation, attribution de rôle | Scénarios 1 à 5 |
+| Besoins, priorité, propriété, statuts calculés | Scénarios 6 à 9 |
+| Proposition, retrait, affectation, décision, annulation | Scénarios 10 à 16 |
+| Collecte, distribution, réception unique, périmètre | Scénarios 17 à 20 |
+| Statistiques, reçus, exports | Scénarios 21 à 23 |
+| Carte, recommandations, notifications, optimisation | Scénarios 24 à 28 |
+| Sécurité et concurrence | Scénarios 29 et 30 |
+| Algorithmes (distance, scores, plan) | 20 tests `matching.test.ts` |
+| Statut calculé et quantités affichées | 6 tests `rules.test.ts` |
 
-### 5.1 Matrice détaillée (une ligne par exigence)
+## 6. Vérifications effectuées et limites
 
-| Réf. | Implémentation | Vérification |
-| --- | --- | --- |
-| F1.1 | `POST /api/auth/register` (3 types de compte), écran d'inscription | test inscription donateur + structure ; parcours HTTP |
-| F1.2 | `POST /api/auth/login`, table `sessions`, cookie `HttpOnly` | test session, 401 sans session, cookie contrôlé |
-| F1.3 | `GET/POST /api/me`, vue Profil | test de mise à jour du profil (ville, téléphone) |
-| F1.4 | `requireUser`, `requireActive`, `requireAdmin`, périmètres | tests 403 par rôle (admin, donateur, structure) |
-| F1.5 | `POST /api/admin/users/:id/status`, écran Validation | test validation ; refus → connexion 403 |
-| F1.6 | `notify(...)` sur la décision | test notification de validation |
-| F2.1 | `POST /api/needs`, formulaire Besoins | test publication (statut `ouverte`) |
-| F2.2 | `PATCH /api/needs/:id`, bouton « Modifier » | test modification + refus par une autre structure (403) |
-| F2.3 | `GET /api/needs?q=&region=&category=&status=&mine=` | tests des cinq filtres |
-| F2.4 | `PATCH /api/needs/:id/status`, `refreshNeedStatus` | test satisfaction refusée sans couverture, clôture/réouverture |
-| F2.5 | contrôle `quantity < committed` | test 400 sur réduction sous engagements |
-| F3.1 | `POST /api/donations`, modale de proposition | test proposition (avec ou sans demande) |
-| F3.2 | `needId` facultatif + plan d'affectation | tests don affecté / non affecté |
-| F3.3 | plafond au reste à couvrir (création, acceptation) et quantité acceptée | test 400 quantité supérieure au reste, test acceptation partielle |
-| F3.4 | `TRANSITIONS` (proposé → accepté → en collecte → distribué) | test du cycle complet + journal |
-| F3.5 | transition `by: donor` / `by: beneficiary` / `by: logistic` | tests 403 donateur qui accepte, administrateur qui accepte, collecte réservée au responsable logistique |
-| F3.6 | refus si `donation.status !== transition.from` | test hors séquence (409), réception rejouée (409) |
-| F3.7 | actions `refuser` (structure) et `retirer` (donateur), statuts `refuse` et `retire` | test refus/retrait avec motif et 409 après décision |
-| F4.1 | action `collecter` (responsable logistique) après affectation, `location` et `note` | test collecte sans affectation (409) puis avec affectation (200) |
-| F4.2 | table `affectations` (`POST /api/donations/:id/affectations`) + plan admin appliqué | tests plafonds, répartition multiple, plan calculé puis appliqué |
-| F4.3 | `POST /api/affectations/:id/receive`, `reception_confirmed_at` unique | test réception par affectation, second essai 409 |
-| F4.4 | table `operations` (acteur, type, lieu, note, date) | test 6 opérations ordonnées pour un don |
-| F4.5 | `GET /api/history`, `operationScope` | test historique cloisonné par rôle |
-| F5.1 | quatre indicateurs : ouvertes, satisfaites, clôturées | test des compteurs + contrôle visuel |
-| F5.2 | unités demandées, promises, reçues | test des agrégats + contrôle visuel |
-| F5.3 | graphique « Dons par catégorie » (Recharts) | test `byCategory` + contrôle visuel |
-| F5.4 | tableau basculable région / structure | test `byRegion` et `byStructure` + bascule vérifiée |
-| F5.5 | flux des dernières opérations | test `recent` + contrôle visuel |
-| F5.6 | `computeStats` avec `needsOf` / `donationsOf` | test périmètre : admin ≥ donateur |
-| F6.1 – F6.6 | carte, recommandations, notifications, reçus, affectation | 21 tests dédiés + vérifications manuelles |
-
-## 6. Vérifications manuelles effectuées
-
-| Écran | Vérifié |
+| Vérification | Résultat |
 | --- | --- |
-| Connexion / tableau de bord | 4 indicateurs, graphique horizontal, bascule région/structure, aucune erreur console |
-| Besoins | filtres recherche/région/catégorie, cartes « reçus sur demandés », actions par rôle |
-| Dons (kanban) | six colonnes (Proposé, Accepté, En collecte, Distribué, Refusé, Retiré), actions par rôle et par carte |
-| Collecte & distribution | trois colonnes, action de l'étape, aucune action hors rôle |
-| Carte | Leaflet initialisé, cercles régionaux, tuiles OSM, fiche régionale |
-| Recommandations | cartes avec score, distance et deux raisons |
-| Historique | 3 filtres (Toutes, Dons, Livraisons), journal horodaté |
-| Reçus & rapports | 3 exports, tableau des reçus, bouton PDF |
-| Validation des comptes | comptes en attente, liste complète repliée, plan d'affectation |
-| Profil | 3 lignes d'identité, formulaire de coordonnées |
-| Mobile 390 px | les 9 vues donateur sans débordement horizontal |
-| Trois rôles | 10 vues admin, 9 vues structure, 9 vues donateur parcourues sans erreur console |
+| Typecheck strict (`npm run typecheck`) | 0 erreur, après correction d'une accolade JSX manquante dans `profile.tsx` et du type `nullableNumber` dans `db.ts` |
+| Build client (`npm run build`) | réussi, `main.js` 928 Ko, `main.css` 61,4 Ko |
+| Tests unitaires sans base | 26 / 26 réussis |
+| Suite complète (`npm test`) | échoue faute de PostgreSQL (`ECONNREFUSED 127.0.0.1:5432`) |
+| Vérification visuelle des interfaces après refonte | non effectuée |
+| Captures d'écran du rapport | non refaites ; elles montrent le jeu de démonstration précédent |
+| Diagrammes UML | sources et PNG régénérés ; figure du cycle de vie de l'affectation ajoutée |
+| Rapport PFA | compilé (43 pages), figures vérifiées |
 
-Toutes les vues listées ont été parcourues lors de la campagne de re-vérification ci-dessous.
-
-### 6.1 Campagne de re-vérification (5 passes)
-
-| Passe | Objet | Résultat |
-| --- | --- | --- |
-| 1 | Parcours HTTP complet sur une instance isolée (port 4400, base temporaire) : modules 1 à 5, compléments, sécurité — campagne précédente, à rejouer après l'alignement 3.2 | **61 contrôles, 0 échec** (version 3.1) |
-| 2 | Schéma et intégrité de la base : tables, clés étrangères, index, argon2id, sessions 7 jours, quantités dérivées, journal | **21 contrôles, 0 échec** |
-| 3 | Interface par rôle : 10 vues admin, 9 structure, 9 donateur, mobile 390 px, console | aucun débordement, aucune erreur applicative |
-| 4 | Sécurité : 401/403/404/409/415, CSRF, cloisonnement, MIME, traversée de chemin | tous conformes |
-| 5 | Livrables et qualité : fichiers, liens relatifs, seed, tests, typecheck, build | **15 liens résolus, 65 cas recensés, typecheck et build 0 erreur** |
-
-## 7. Défauts trouvés et corrigés pendant les tests
+## 7. Défauts trouvés et corrigés pendant la relecture
 
 | Défaut | Cause | Correction |
 | --- | --- | --- |
-| La carte ne s'initialisait pas | le conteneur Leaflet n'existait qu'après le chargement des données, alors que l'effet ne dépendait pas de cet état | conteneur toujours rendu + effet dépendant de l'état de chargement |
-| Une notification de réception était attendue côté structure | la règle notifie le donateur (la structure agit) | test aligné sur la règle métier |
-| 415 sur le marquage des notifications | requête sans corps JSON dans le test | corps `{}` envoyé, conforme au middleware |
+| `profile.tsx` refusé par TypeScript | accolade JSX manquante après le bloc conditionnel du périmètre | accolade rétablie ; typecheck à 0 erreur |
+| Erreur de type dans `db.ts` | `nullableNumber` n'acceptait que `Date` ou `string` alors que les dates des affectations sont des nombres | signature élargie à `number \| Date \| string \| null` |
+| Test d'algorithme en échec | l'attendu de motif ne correspondait pas au message réel (« Aucune demande ouverte de la même catégorie ») | assertion alignée sur le message |
 
-## 8. Limites de la campagne
+## 8. Conclusion
 
-- Aucun test end-to-end automatisé (Playwright) : la navigation est vérifiée manuellement et par
-  un parcours HTTP scripté (61 contrôles) lancé sur une instance isolée.
-- Aucun test de charge : la base de démonstration est volontairement petite.
-- Pas de test d'accessibilité automatisé (WCAG) ; les choix sont documentés dans
-  `04-maquettes.md`.
-- Les huit diagrammes PlantUML sont exportés en PNG (`docs/03-uml/png/`) à partir des sources
-  fournies ; les figures du rapport ont été vérifiées.
-
-## 9. Conclusion
-
-La suite compte 65 cas alignés sur la version 3.2 : ils couvrent les cinq modules obligatoires,
-les cinq fonctionnalités complémentaires et les règles de sécurité structurantes. Elle doit
-être relancée avec `npm test` sur un poste où PostgreSQL 16 est démarré. Le typecheck et le
-build du client passent. Les points non couverts sont explicitement listés ci-dessus ; ils relèvent de
-la démonstration (chargement, appareils mobiles, rendu graphique des diagrammes) et non de
-règles métier.
+La suite compte 56 cas alignés sur le nouveau modèle : 30 tests d'API et de fonctionnalités,
+20 tests d'algorithmes et 6 tests de règles. Les tests unitaires (26 cas) passent ; les tests
+d'API et de fonctionnalités restent à exécuter avec `npm test` sur un poste où PostgreSQL 16
+est démarré. Le typecheck et le build du client passent. Les interfaces et les captures
+n'ont pas été revérifiées après la refonte.

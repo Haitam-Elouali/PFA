@@ -91,14 +91,14 @@ export function DashboardView({ user, tick, notify }: ViewProps) {
         <Stat
           label="Unités demandées"
           value={stats.requestedQuantity}
-          foot={`${stats.donatedQuantity} unités promises`}
+          foot={`${stats.proposedQuantity} proposées · ${stats.reservedQuantity} réservées`}
           icon={<Gift size={18} />}
           tone="sand"
         />
         <Stat
           label="Unités reçues"
-          value={stats.distributedQuantity}
-          foot={`${stats.donationsPending} dons à accepter`}
+          value={stats.receivedQuantity}
+          foot={`${stats.acceptedQuantity} acceptées · ${stats.distributedQuantity} distribuées`}
           icon={<PackageCheck size={18} />}
           tone="sky"
         />
@@ -108,11 +108,11 @@ export function DashboardView({ user, tick, notify }: ViewProps) {
         <Card>
           <CardHead
             title="Dons par catégorie"
-            subtitle="Quantités acceptées, collectées ou distribuées"
+            subtitle="Quantités acceptées par les structures"
             aside={<Chip tone="neutral">{stats.byCategory.length} catégories</Chip>}
           />
           {chartData.length === 0 ? (
-            <Empty title="Aucun don confirmé" description="Les catégories apparaîtront ici." />
+            <Empty title="Aucun don accepté" description="Les catégories apparaîtront ici." />
           ) : (
             <div className="chart-box">
               <ResponsiveContainer width="100%" height={260}>

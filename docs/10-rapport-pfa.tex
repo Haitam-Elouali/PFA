@@ -198,12 +198,15 @@ avec précision, suivre un cycle de vie contrôlé de la proposition à la réce
 des indicateurs fiables pour les responsables.
 
 Le fonctionnement métier repose sur quatre rôles authentifiés : le \textbf{donateur} publie
-une proposition de don et en suit l'évolution ; la \textbf{structure bénéficiaire} publie ses
-besoins, accepte tout ou partie d'une proposition et confirme la réception du matériel qui lui
-est affecté ; le \textbf{responsable logistique} coordonne la collecte et enregistre les
-étapes de collecte et de distribution dans la plateforme ; l'\textbf{administrateur} valide
-les comptes, réalise les affectations quantitatives entre dons et besoins et supervise le
-journal des opérations.
+une proposition de don, peut la rattacher à un besoin souhaité et retire les quantités encore
+libres ; l'\textbf{administrateur} valide les comptes, attribue les rôles métier, crée les
+\emph{affectations} quantitatives entre un don et un besoin, annule une affectation en attente,
+optimise le plan d'affectation et supervise le journal des opérations ; la \textbf{structure
+bénéficiaire} publie ses besoins priorisés et accepte tout ou partie ou refuse chaque
+affectation, puis confirme la réception une seule fois par affectation ; le \textbf{responsable
+logistique} coordonne la collecte et enregistre les étapes de collecte et de distribution dans
+son périmètre régional. Les quantités proposée, réservée, engagée, réceptionnée et disponible
+sont calculées côté serveur.
 
 La réalisation s'appuie sur une architecture web à trois couches exécutée par un seul
 processus : une interface React 19 compilée par Vite 6, un serveur HTTP Hono sur Node.js 22
@@ -212,10 +215,12 @@ argon2id, des sessions serveur en cookie \texttt{HttpOnly}, la protection CSRF p
 type de contenu, des requêtes SQL préparées et un cloisonnement des données par périmètre.
 Les fonctionnalités complémentaires comprennent une carte interactive, une recommandation
 expliquée par score, des notifications internes, des reçus PDF et exports CSV/PDF et un
-moteur d'optimisation des affectations. La plateforme est couverte par 65 tests automatisés
-et entretenue par une documentation complète
-(cahier des charges, diagrammes UML, maquettes, guide utilisateur, documentation technique et
-rapport de tests).
+moteur d'optimisation des affectations. La plateforme est couverte par 56 tests automatisés
+(30 tests d'API et de fonctionnalités, 20 tests d'algorithmes, 6 tests de règles d'affichage) :
+les 26 tests unitaires passent ; les 30 tests d'API sont écrits pour le nouveau modèle et
+restent à exécuter avec un serveur PostgreSQL démarré. Une documentation complète accompagne
+le projet (cahier des charges, diagrammes UML, maquettes, guide utilisateur, documentation
+technique et rapport de tests).
 
 
 \chapter*{Abstract}
@@ -233,11 +238,14 @@ controlled lifecycle from proposal to receipt, and producing reliable indicators
 charge.
 
 The business model relies on four authenticated roles: the \textbf{donor} publishes a
-donation proposal and follows its progress; the \textbf{beneficiary organisation} publishes
-its needs, accepts all or part of a proposal and confirms the receipt of the goods allocated
-to it; the \textbf{logistics manager} coordinates collection and records collection and
-delivery steps in the platform; the \textbf{administrator} validates accounts, performs
-quantified allocations between donations and needs, and supervises the operation log.
+donation proposal, may link it to a preferred need and withdraws the quantities that are still
+free; the \textbf{administrator} validates accounts, assigns business roles, creates quantified
+\emph{assignments} between a donation and a need, cancels a pending assignment, optimises the
+allocation plan and supervises the operation log; the \textbf{beneficiary organisation}
+publishes prioritised needs, accepts all or part of or refuses each assignment, then confirms
+receipt once per assignment; the \textbf{logistics manager} coordinates collection and records
+collection and delivery steps inside a regional perimeter. Proposed, reserved, committed,
+received and available quantities are computed on the server.
 
 The implementation follows a three-layer web architecture running in a single process: a
 React 19 user interface built with Vite 6, a Hono HTTP server on Node.js 22 with strict
@@ -245,8 +253,10 @@ TypeScript typing, and a PostgreSQL 16 database. Security relies on argon2id pas
 hashing, server-side sessions in \texttt{HttpOnly} cookies, origin and content-type CSRF
 checks, prepared SQL statements and per-role data scoping. Additional features include an
 interactive map, an explainable recommendation score, internal notifications, PDF receipts
-and CSV/PDF exports and an allocation optimiser. The platform is checked by 65 automated
-tests and documented by a full set of deliverables.
+and CSV/PDF exports and an allocation optimiser. The platform is covered by 56 automated
+tests (30 API and feature tests, 20 algorithm tests, 6 display-rule tests): the 26 unit tests
+pass; the 30 API tests are written for the new model and still have to be run with a running
+PostgreSQL server. A full set of deliverables documents the project.
 
 
 \clearpage
@@ -417,16 +427,18 @@ ou administrateur. Chaque rôle dispose d'un espace adapté à ses responsabilit
   \item \textbf{Donateur} : particulier ou entreprise qui propose du matériel. Il crée et
         gère son profil, publie une proposition de don en précisant le matériel, la
         catégorie, la quantité et les caractéristiques, l'associe facultativement à un
-        besoin existant, consulte le statut de ses propositions, suit l'évolution et la
-        destination de ses contributions et consulte son historique et ses reçus. Il ne
-        coordonne pas la collecte et ne déclenche pas la distribution.
+        besoin existant, retire les quantités encore libres de sa proposition (hors
+        réservations et engagements), consulte le statut de ses propositions, suit l'évolution
+        et la destination de ses contributions et consulte son historique et ses reçus. Il ne
+        coordonne pas la collecte, ne déclenche pas la distribution et ne décide pas des
+        affectations.
   \item \textbf{Structure bénéficiaire} : établissement scolaire ou association. Son compte
         est créé en attente : il ne peut publier aucune demande avant validation par un
         administrateur. Elle crée et gère son profil, publie ses besoins, modifie ses
         demandes dans la limite des engagements déjà pris, consulte et filtre les besoins,
-        accepte tout ou partie d'une proposition, refuse une proposition avant acceptation,
-        consulte les dons qui lui sont affectés, confirme la réception du matériel et
-        consulte son historique et ses statistiques.
+        accepte tout ou partie ou refuse chaque affectation proposée par l'administrateur,
+        consulte les dons qui lui sont affectés, confirme la réception une seule fois par
+        affectation et consulte son historique et ses statistiques.
   \item \textbf{Responsable logistique} : chargé de la coordination numérique des opérations
         logistiques. Il organise la collecte (lieu et commentaire), enregistre et suit les
         étapes de collecte et de distribution dans la plateforme et s'assure que chaque
@@ -450,18 +462,18 @@ ou administrateur. Chaque rôle dispose d'un espace adapté à ses responsabilit
 \textbf{Acteur} & \textbf{Responsabilités principales dans la plateforme} \\
 \midrule
 Donateur & Créer et gérer son profil ; publier une proposition de don ; l'associer
-facultativement à un besoin ; consulter le statut, l'historique et les reçus ; suivre la
-destination de ses contributions. \\
-Structure bénéficiaire & Créer et gérer son profil ; publier et modifier ses besoins ;
-consulter et filtrer les besoins ; accepter tout ou partie d'une proposition ; refuser une
-proposition avant acceptation ; consulter les dons affectés ; confirmer la réception ;
-consulter son historique et ses statistiques. \\
-Responsable logistique & Organiser la collecte ; enregistrer et suivre les étapes de
-collecte et de distribution ; consulter les dons et l'historique logistique. \\
-Administrateur & Valider ou refuser les comptes structures ; superviser les comptes, les
-demandes et les dons ; réaliser les affectations quantitatives ;
-optimiser les affectations ; contrôler le journal ; produire rapports et statistiques
-globales. \\
+facultativement à un besoin ; retirer les quantités libres ; consulter le statut,
+l'historique et les reçus ; suivre la destination de ses contributions. \\
+Structure bénéficiaire & Créer et gérer son profil ; publier, prioriser et modifier ses
+besoins ; clôturer ou rouvrir une demande ; accepter tout ou partie ou refuser une
+affectation ; consulter les dons affectés ; confirmer la réception une seule fois par
+affectation ; consulter son historique et ses statistiques. \\
+Responsable logistique & Enregistrer la collecte et la distribution des affectations
+acceptées dans son périmètre régional ; consulter les dons et l'historique logistique. \\
+Administrateur & Valider ou refuser les comptes structures ; attribuer les rôles métier et
+le périmètre logistique ; superviser les comptes, les demandes et les dons ; créer et
+annuler les affectations ; optimiser les affectations ; contrôler le journal ; produire
+rapports et statistiques globales. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -484,35 +496,44 @@ structure. La décision déclenche une notification interne.
 \subsection*{Gestion des besoins}
 
 Une structure validée publie une demande avec intitulé, description, catégorie de matériel,
-quantité, région et ville. Elle peut modifier sa demande dans la limite des engagements déjà
-pris ; toute quantité nulle, négative ou inférieure aux engagements est refusée. La
-consultation et le filtrage portent sur la recherche, la région, la catégorie et le statut.
-Le statut d'une demande est \emph{ouverte}, \emph{satisfaite} ou \emph{clôturée} ; le passage
-à \emph{satisfaite} est automatique lorsque les engagements couvrent le besoin.
+quantité, région, ville et priorité (\emph{basse}, \emph{normale}, \emph{haute} ou
+\emph{urgente}). Elle peut modifier sa demande dans la limite des engagements et réservations
+déjà pris ; toute quantité nulle, négative ou inférieure est refusée. La consultation et le
+filtrage portent sur la recherche, la région, la catégorie, la priorité et le statut. Le
+statut d'une demande est \emph{ouverte}, \emph{satisfaite} ou \emph{clôturée} : la structure
+peut clôturer ou rouvrir sa demande ; le passage à \emph{satisfaite} est automatique lorsque
+les quantités acceptées couvrent le besoin. Les quantités réservée, engagée, réceptionnée et
+disponible sont calculées côté serveur.
 
 \subsection*{Gestion des propositions de dons}
 
 Le donateur publie une proposition de don avec le matériel, la catégorie, la quantité et les
-caractéristiques, et peut l'associer facultativement à un besoin existant. La structure
-propriétaire du besoin accepte tout ou partie de la proposition, sans dépasser le reste à
-couvrir, ou la refuse avant acceptation. Le cycle de vie comporte les statuts \emph{proposé},
-\emph{accepté}, \emph{en cours de collecte} et \emph{distribué}, ainsi que \emph{refusé} et
-\emph{retiré} ; la réception est confirmée par affectation. Aucune étape ne peut être sautée
-ni rejouée. Les responsabilités sont strictement réparties : acceptation et refus à la
-structure propriétaire, retrait au donateur avant acceptation, collecte et distribution au
-responsable logistique, réception à la structure destinataire.
+caractéristiques, et peut l'associer facultativement à un besoin existant : ce souhait reste
+une indication et ne crée aucune affectation. L'administrateur crée une \emph{affectation}
+quantitative entre le don et un besoin ouvert de même catégorie, dans la limite de la quantité
+disponible du don et du reste à couvrir du besoin (réservations déduites). La structure
+propriétaire du besoin accepte tout ou partie ou refuse cette affectation ; la quantité non
+acceptée et la quantité refusée redeviennent disponibles. Le donateur peut retirer ses
+quantités libres, hors réservations et engagements. Le statut global du don est calculé à
+partir de ses affectations : \emph{proposé}, \emph{en attente d'acceptation}, \emph{accepté},
+\emph{en collecte}, \emph{distribué}, \emph{réception partielle}, \emph{réceptionné},
+\emph{refusé} ou \emph{retiré}. Aucune étape ne peut être sautée ni rejouée.
 
 \subsection*{Affectations, collecte et distribution}
 
-Le responsable logistique coordonne et enregistre l'organisation de la collecte (lieu et
-commentaire), puis enregistre et suit l'étape de distribution. L'administrateur réalise les
-affectations quantitatives entre dons et besoins après prévisualisation et contrôle des
-quantités restantes : un même don peut être réparti entre plusieurs besoins et un besoin
-peut recevoir plusieurs dons. Chaque affectation conserve la quantité affectée, la quantité
-reçue, la date de confirmation et une note éventuelle. La structure bénéficiaire destinataire
-confirme la réception une seule fois par affectation ; la confirmation est horodatée côté
-serveur. L'historique des opérations est conservé dans un journal en ajout seul avec acteur,
-type, lieu, note et date, et consultable selon un périmètre cloisonné.
+L'administrateur crée les affectations quantitatives entre dons et besoins et peut annuler
+une affectation encore en attente de décision. Un même don peut être réparti entre plusieurs
+besoins et un besoin peut recevoir plusieurs dons. Chaque affectation porte un statut propre :
+\emph{en attente d'acceptation}, \emph{acceptée}, \emph{refusée}, \emph{en cours de
+collecte}, \emph{distribuée}, \emph{réception confirmée}, \emph{réception partielle} ou
+\emph{annulée}. Le responsable logistique enregistre la collecte (lieu et commentaire) et la
+distribution des affectations acceptées, uniquement dans son périmètre régional. La structure
+destinataire confirme la réception une seule fois par affectation, avec une quantité comprise
+entre zéro et la quantité acceptée ; une réception partielle exige un commentaire et n'est
+jamais comptée comme complète. La confirmation est horodatée côté serveur et l'affectation
+conserve les dates d'acceptation, de collecte, de distribution et de réception. L'historique
+des opérations est conservé dans un journal en ajout seul avec acteur, type, lieu, note et
+date, consultable selon un périmètre cloisonné.
 
 \subsection*{Tableaux de bord et statistiques}
 
@@ -550,8 +571,8 @@ statistiques ; il n'est jamais modifiable ni supprimable par l'application.
 \midrule
 1 --- Utilisateurs & Comptes, sessions, profils, validation des structures, notification. \\
 2 --- Besoins & Publication, modification, consultation, filtrage, statuts, contrôle des quantités. \\
-3 --- Dons & Proposition, association facultative, quantités, cycle de vie, transitions réservées, refus et retrait avant acceptation. \\
-4 --- Collecte et distribution & Coordination de la collecte, affectations quantitatives, réception par affectation, journal et historique. \\
+3 --- Dons et affectations & Proposition, besoin souhaité facultatif, retrait des quantités libres, affectation par l'administrateur, acceptation totale ou partielle ou refus par la structure, annulation. \\
+4 --- Collecte et distribution & Collecte et distribution par le responsable logistique dans son périmètre, réception unique par affectation, journal et historique. \\
 5 --- Tableaux de bord & Indicateurs, volumes, catégories, régions et structures, contributions récentes, périmètre par rôle. \\
 6 --- Compléments & Carte, recommandation, notifications, reçus et rapports, optimisation, export de l'historique. \\
 \bottomrule
@@ -653,8 +674,10 @@ sans aucune autre action. Il ne peut pas proposer de don.
 
 La figure~\ref{fig:uc01} regroupe la création de compte donateur ou structure, la connexion,
 la gestion du compte (profil et déconnexion) et les actions d'administration : consulter les
-comptes et leurs statuts, valider ou refuser un compte structure. Chaque décision déclenche
-une notification interne. La déconnexion révoque la session côté serveur.
+comptes et leurs statuts, valider ou refuser un compte structure et attribuer un rôle métier
+(donateur, structure, responsable logistique) avec un périmètre régional pour la logistique.
+Un administrateur ne peut ni créer un autre administrateur ni modifier son propre rôle. Chaque
+décision déclenche une notification interne. La déconnexion révoque la session côté serveur.
 
 \subsection{Gestion des besoins}
 
@@ -662,30 +685,32 @@ une notification interne. La déconnexion révoque la session côté serveur.
 
 La figure~\ref{fig:uc02} montre que le visiteur et les acteurs authentifiés peuvent
 consulter et filtrer les besoins, sur la liste ou sur la carte, tandis que la structure
-bénéficiaire publie une demande, modifie sa propre demande et met à jour son statut. Le
-plafonnement par les engagements déjà pris et le passage automatique à \emph{satisfaite}
-sont appliqués par le serveur.
+bénéficiaire publie une demande priorisée, modifie sa propre demande et la clôture ou la
+rouvre. Le plafonnement par les engagements et réservations déjà pris et le passage
+automatique à \emph{satisfaite} sont appliqués par le serveur.
 
 \subsection{Gestion des dons}
 
 \ucfig{03-uml/png/use_case_03_gestion_des_dons.png}{Cas d'utilisation --- gestion des dons}{fig:uc03}
 
 La figure~\ref{fig:uc03} distingue les actions du donateur --- publier une proposition,
-l'associer facultativement à un besoin, la retirer avant acceptation, consulter le statut
-d'un don --- et celles de la structure bénéficiaire : accepter tout ou partie d'une
-proposition ou la refuser avant acceptation. Le refus de la structure et le retrait par le
-donateur sont enregistrés avant acceptation.
+l'associer facultativement à un besoin, retirer les quantités encore libres, consulter le
+statut d'un don ---, celles de l'administrateur --- créer une affectation quantitative,
+annuler une affectation en attente --- et celles de la structure bénéficiaire : accepter tout
+ou partie ou refuser une affectation. L'acceptation, le refus et l'annulation libèrent
+immédiatement les quantités non retenues.
 
 \subsection{Collecte, distribution et traçabilité}
 
 \ucfig{03-uml/png/use_case_04_collecte_distribution_tracabilite.png}{Cas d'utilisation --- collecte, distribution et traçabilité}{fig:uc04}
 
-La figure~\ref{fig:uc04} attribue à l'administrateur l'affectation des dons aux besoins et
-aux structures et l'optimisation du plan d'affectation ; au responsable logistique, la
-coordination de la collecte et l'enregistrement et le suivi des étapes de collecte et de
-distribution. La structure bénéficiaire confirme la réception du matériel. Le donateur ne
-participe pas à ces opérations numériques : il propose le matériel et consulte son suivi. La
-coordination enregistrée dans la plateforme ne désigne pas le transport physique.
+La figure~\ref{fig:uc04} attribue à l'administrateur l'affectation d'un don à un besoin
+(quantité) et l'optimisation des affectations selon un score 35 / 20 / 45 ; au responsable
+logistique, l'enregistrement de la collecte et de la distribution des affectations acceptées,
+dans la limite de son périmètre régional. La structure bénéficiaire confirme la réception une
+seule fois par affectation. Le donateur ne participe pas à ces opérations numériques : il
+propose le matériel et consulte son suivi. La coordination enregistrée dans la plateforme ne
+désigne pas le transport physique.
 
 \subsection{Tableaux de bord et statistiques}
 
@@ -694,17 +719,19 @@ coordination enregistrée dans la plateforme ne désigne pas le transport physiq
 La figure~\ref{fig:uc05} présente le tableau de bord adapté au rôle, qui regroupe le suivi
 des demandes par statut, les volumes demandés, promis et réceptionnés, les dons par catégorie
 et les contributions récentes. Elle ajoute les recommandations pour le donateur, les
-statistiques de la structure et les statistiques globales de l'administrateur et du
-responsable logistique. Le périmètre de chaque indicateur est contrôlé côté serveur.
+statistiques de la structure, celles du périmètre du responsable logistique et les
+statistiques globales de l'administrateur. Le périmètre de chaque indicateur est contrôlé
+côté serveur.
 
 \subsection{Historique, notifications et documents}
 
 \ucfig{03-uml/png/use_case_06_historique_notifications_documents.png}{Cas d'utilisation --- historique, notifications et documents}{fig:uc06}
 
 La figure~\ref{fig:uc06} montre que tous les acteurs authentifiés consultent et filtrent
-l'historique et reçoivent les notifications internes ; le donateur demande le reçu PDF d'un
-don et l'administrateur et le responsable logistique exportent les rapports CSV ou PDF. Le
-journal est en ajout seul ; l'historique est cloisonné selon le périmètre de l'utilisateur.
+l'historique et reçoivent les notifications internes ; le donateur (ou l'administrateur)
+télécharge le reçu PDF d'un don réceptionné et seul l'administrateur exporte les rapports
+globaux CSV ou PDF. Le journal est en ajout seul ; l'historique est cloisonné selon le
+périmètre de l'utilisateur.
 
 \section{Diagramme de classes}
 
@@ -734,22 +761,20 @@ membres principaux de chaque classe ; le texte ci-dessous complète le modèle.
 
 La figure~\ref{fig:classes} regroupe l'ensemble du modèle. La classe abstraite
 \texttt{Utilisateur} porte l'identité et les coordonnées communes : identifiant, nom,
-adresse e-mail, empreinte du mot de passe, téléphone, organisme, région, ville et date de
-création ; elle expose les opérations communes de modification du profil, de vérification
-du mot de passe, de consultation des besoins et de consultation du tableau de bord.
-Quatre classes en héritent :
+adresse e-mail, empreinte du mot de passe, région, ville, périmètre logistique, rôle et
+statut de validation ; elle expose les opérations communes de modification du profil, de
+vérification du mot de passe, de consultation des besoins et de consultation du tableau de
+bord. Quatre classes en héritent :
 
 \begin{itemize}[leftmargin=1.2em,itemsep=2pt]
-  \item \texttt{Donateur} (type de donateur) publie une proposition, l'associe
-        facultativement à un besoin, la retire avant acceptation et demande son reçu PDF ;
-  \item \texttt{StructureBeneficiaire} (type de structure, statut de validation) publie un
-        besoin, accepte tout ou partie d'une proposition, la refuse avant acceptation et
-        confirme la réception d'une affectation ;
-  \item \texttt{ResponsableLogistique} (périmètre) organise la collecte et enregistre les
-        étapes de collecte et de distribution ;
-  \item \texttt{Administrateur} valide ou refuse les comptes structures, prévisualise et crée
-        les affectations quantitatives, optimise le plan d'affectation et exporte les
-        rapports.
+  \item \texttt{Donateur} publie une proposition, l'associe facultativement à un besoin,
+        retire ses quantités libres et demande son reçu PDF ;
+  \item \texttt{StructureBeneficiaire} (statut de validation) publie un besoin priorisé,
+        accepte tout ou partie ou refuse une affectation et confirme la réception ;
+  \item \texttt{ResponsableLogistique} (périmètre régional) enregistre la collecte et la
+        distribution des affectations acceptées ;
+  \item \texttt{Administrateur} valide les comptes, attribue les rôles, crée et annule les
+        affectations, optimise le plan d'affectation et exporte les rapports.
 \end{itemize}
 
 La classe \texttt{Session} conserve l'identifiant, le jeton haché, la date d'expiration et
@@ -760,43 +785,47 @@ cible, lieu, note et horodatage serveur ; sa seule opération est l'enregistreme
 
 \subsection{Besoins, dons et affectations}
 
-\texttt{Besoin} porte l'intitulé, la catégorie, la quantité demandée, la région, la ville, le
-statut et la date de création ; elle calcule la quantité engagée, la quantité réceptionnée et
-le statut. \texttt{Don} porte la description, la catégorie, la quantité proposée, la quantité
-acceptée et le statut ; elle expose l'acceptation, le refus, le retrait et la vérification
-des transitions. \texttt{Affectation} matérialise le lien quantitatif entre un don et un
-besoin : quantité affectée, quantité reçue, date de confirmation, note de réception ; elle
-vérifie les plafonds et porte la confirmation de réception.
+\texttt{Besoin} porte l'intitulé, la catégorie, la quantité demandée, la priorité, le statut
+et la localisation ; elle calcule le reste à couvrir et le statut à partir des quantités
+réservée, engagée et réceptionnée. \texttt{Don} porte la description, la quantité proposée,
+la quantité retirée, le besoin souhaité et le statut global calculé depuis ses affectations ;
+elle expose la quantité disponible et le calcul du statut. \texttt{Affectation} matérialise
+le lien quantitatif entre un don et un besoin : quantité proposée, quantité acceptée, quantité
+reçue, statut propre, dates d'acceptation, de collecte, de distribution et de réception, note
+réception ; elle porte l'acceptation totale ou partielle, le refus, la collecte, la
+distribution et la confirmation de réception.
 
 Les relations sont les suivantes : un donateur propose 0 à n dons ; une structure publie 0 à
 n besoins ; un don est réparti en 0 à n affectations ; un besoin reçoit 0 à n affectations ;
-une structure confirme la réception de 0 à n affectations ; un don peut viser 0 à 1 besoin
-souhaité, lien facultatif qui ne remplace pas l'affectation réalisée par l'administrateur ;
-un utilisateur possède 0 à n sessions, reçoit 0 à n notifications et écrit 0 à n entrées de
-journal ; un administrateur réalise 0 à n affectations.
+un administrateur crée 0 à n affectations ; une structure décide et réceptionne 0 à n
+affectations ; un don peut viser 0 à 1 besoin souhaité, lien facultatif qui ne remplace pas
+l'affectation réalisée par l'administrateur ; un utilisateur possède 0 à n sessions, reçoit
+0 à n notifications et écrit 0 à n entrées de journal. Les traces d'un don, d'un besoin et
+d'une affectation alimentent le journal.
 
 \subsection{Services et énumérations}
 
-Quatre services complètent le modèle sans être des tables : \texttt{ServiceAuthentification}
-inscrit les comptes et authentifie les sessions ; \texttt{ServiceNotifications} produit les
-notifications de proposition, de transition et de réception ; \texttt{ServiceStatistiques}
-construit le tableau de bord, les volumes par catégorie, la carte et les recommandations ;
-\texttt{ServiceDocuments} génère les reçus PDF et les exports CSV ou PDF.
+Cinq services complètent le modèle sans être des tables : \texttt{ServiceAuthentification}
+inscrit les comptes et authentifie les sessions ; \texttt{ServiceAffectation} calcule le
+score 35 / 20 / 45 et optimise le plan ; \texttt{ServiceRecommandation} classe les besoins
+avec le score 50 / 30 / 20 ; \texttt{ServiceStatistiques} construit le tableau de bord, les
+volumes par catégorie et la carte ; \texttt{ServiceDocuments} génère les reçus PDF et les
+exports CSV ou PDF.
 
-Les huit énumérations, représentées par leur nom dans la figure, fixent les valeurs
-autorisées : \texttt{TypeDonateur} (particulier,
-entreprise), \texttt{TypeStructure} (établissement scolaire, association), \texttt{StatutCompte}
+Les neuf énumérations, représentées par leur nom dans la figure, fixent les valeurs
+autorisées : \texttt{TypeStructure} (établissement scolaire, association), \texttt{StatutCompte}
 (en attente, validé, refusé), \texttt{StatutBesoin} (ouverte, satisfaite, clôturée),
-\texttt{StatutDon} (proposé, accepté, en cours de collecte, distribué, refusé, retiré),
+\texttt{PrioriteBesoin} (basse 10, normale 20, haute 30, urgente 45), \texttt{StatutDon}
+(proposé, en attente d'acceptation, accepté, en collecte, distribué, réception partielle,
+réceptionné, refusé, retiré), \texttt{StatutAffectation} (en attente d'acceptation, acceptée,
+refusée, en cours de collecte, distribuée, réception confirmée, réception partielle, annulée),
 \texttt{CategorieMateriel} (fournitures, livres, cartables, informatique, papeterie, autre),
-\texttt{TypeNotification} (décision de compte, nouvelle proposition, changement de statut,
-réception, information) et \texttt{TypeOperation} (création de compte, validation ou refus
-de structure, publication ou modification de besoin, proposition, acceptation, refus,
-retrait, affectation, collecte, distribution, réception, changement de statut). Les
-transitions contrôlées passent par des méthodes métier ; les identifiants et les dates
-serveur n'ont pas de setter.
+\texttt{TypeNotification} (compte, besoin, don, collecte, réception) et \texttt{TypeOperation}
+(proposition, affectation, acceptation, refus, annulation, retrait, collecte, distribution,
+réception, compte). Les transitions contrôlées passent par des méthodes métier ; les
+identifiants et les dates serveur n'ont pas de setter.
 
-section{Diagrammes de séquence}
+\section{Diagrammes de séquence}
 
 \subsection*{Scénario : de la proposition à la réception}
 
@@ -813,83 +842,74 @@ logistique, la plateforme MadrassaSolidarité et sa base de données.
 Le déroulement est le suivant :
 
 \begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
-  \item le donateur propose un don pour un besoin ; la plateforme enregistre le don et
-        signale la proposition à la structure ;
-  \item la structure accepte tout ou partie du don ; la plateforme enregistre la quantité
-        acceptée et informe le donateur ;
-  \item l'administrateur affecte le don à une demande ; la plateforme enregistre
-        l'affectation et informe la structure et le donateur ;
-  \item le responsable logistique coordonne et enregistre la collecte ; la plateforme
-        enregistre l'étape et signale l'avancement au donateur ;
-  \item le responsable logistique enregistre la distribution ; la plateforme conserve
-        l'étape ;
-  \item la structure destinataire confirme la réception de l'affectation ; la plateforme met
-        à jour le besoin et confirme la réception au donateur.
+  \item le donateur propose un don, éventuellement pour un besoin souhaité ; la plateforme
+        enregistre le don au statut \emph{proposé} et notifie la structure si un besoin est
+        souhaité ;
+  \item l'administrateur affecte une quantité à un besoin ; la plateforme vérifie les plafonds
+        et crée une affectation \emph{en attente d'acceptation}, puis notifie la structure et
+        le donateur ;
+  \item la structure accepte tout ou partie ou refuse l'affectation ; en cas d'acceptation,
+        la quantité acceptée est enregistrée, le reliquat libéré et le besoin recalculé
+        (\emph{satisfaite} s'il est couvert) ; en cas de refus, la quantité est libérée ;
+  \item le responsable logistique enregistre la collecte dans son périmètre ; la plateforme
+        passe l'affectation en \emph{en cours de collecte} avec la date et le lieu ;
+  \item le responsable logistique enregistre la distribution ; l'affectation passe à
+        \emph{distribuée} et la structure est invitée à confirmer la réception ;
+  \item la structure confirme la réception une seule fois : \emph{réception confirmée} ou
+        \emph{réception partielle} avec un commentaire obligatoire ; la plateforme recalcule
+        les quantités, journalise l'opération et notifie le donateur, dont le reçu PDF devient
+        disponible.
 \end{enumerate}
 
 \subsection*{Variantes}
 
-Trois variantes sont prises en charge par les règles métier. Le \textbf{refus} d'une
-proposition par la structure et le \textbf{retrait} par le donateur sont enregistrés avant
-acceptation. Le \textbf{dépassement de quantité} est
-refusé à l'acceptation comme à l'affectation : le serveur verrouille le besoin, recalcule le
-reste à couvrir et renvoie une erreur explicite. La \textbf{confirmation de réception} est
-unique par affectation : lorsqu'un don est réparti entre plusieurs structures, chaque
+Les fragments \texttt{alt} de la figure couvrent l'acceptation, le refus et les deux formes de
+réception. Le \textbf{dépassement de quantité} est refusé à la création de l'affectation : le
+serveur verrouille le don et le besoin, recalcule la quantité disponible et le reste à
+couvrir, puis renvoie une erreur explicite. Le donateur peut \textbf{retirer} ses quantités
+libres tant qu'elles ne sont ni réservées ni engagées. La \textbf{confirmation de réception}
+est unique par affectation : lorsqu'un don est réparti entre plusieurs structures, chaque
 structure confirme la part qui la concerne, ce qui permet de calculer exactement le volume
 réceptionné.
 
-\section{Cycle de vie d'un don}
+\section{Cycle de vie d'une affectation}
 
-La figure~\ref{fig:cycle} représente le cycle de vie d'un don et l'acteur autorisé pour
-chaque transition. La collecte et la distribution sont enregistrées par le responsable
-logistique ; la réception est confirmée par la structure bénéficiaire destinataire. Le refus
-par la structure et le retrait par le donateur avant acceptation sont aussi représentés.
+Le statut global d'un don est calculé à partir de ses affectations ; le cycle de vie qui porte
+les décisions est celui de l'\textbf{affectation}, lien quantitatif entre un don et un besoin.
+La figure~\ref{fig:cycle} en représente les états et l'acteur autorisé pour chaque transition.
+Le retrait des quantités libres par le donateur et la clôture d'une demande par la structure
+restent des actions du don et du besoin, hors de ce cycle.
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[font=\small, node distance=10mm,
-  st/.style={draw=primary!70, fill=white, rounded corners=2pt, minimum width=5.6cm,
-             minimum height=0.9cm, align=center, inner sep=4pt},
-  ar/.style={-{Latex[length=2mm,width=1.6mm]}, draw=primary!75, line width=0.8pt},
-  va/.style={-{Latex[length=2mm,width=1.6mm]}, draw=rulegray, dashed, line width=0.7pt},
-  lbl/.style={font=\scriptsize, text=primary!85}
-]
-\node[st, fill=primary!10] (p) {Proposé};
-\node[st, below=of p] (a) {Accepté};
-\node[st, below=of a] (c) {En cours de collecte};
-\node[st, below=of c] (d) {Distribué};
-\node[st, below=of d, fill=positive!10] (r) {Réception confirmée (par affectation)};
-\node[st, right=28mm of p, text width=4.2cm] (ref) {Refusé};
-\node[st, above=of ref, text width=4.2cm] (ret) {Retiré};
-\draw[ar] (p) -- node[lbl, right=4pt] {accepter (structure bénéficiaire)} (a);
-\draw[ar] (a) -- node[lbl, right=4pt] {collecter (responsable logistique)} (c);
-\draw[ar] (c) -- node[lbl, right=4pt] {distribuer (responsable logistique)} (d);
-\draw[ar] (d) -- node[lbl, right=4pt] {confirmer (structure destinataire)} (r);
-\draw[ar] (p) -- node[lbl, above=2pt, sloped, font=\tiny] {refuser (structure)} (ref);
-\draw[ar] (p) -- node[lbl, above=2pt, sloped, font=\tiny] {retirer (donateur)} (ret);
-\end{tikzpicture}
-\caption{Cycle de vie d'un don et acteurs autorisés}\label{fig:cycle}
+\includegraphics[width=0.72\textwidth]{03-uml/png/etats_affectation.png}
+\caption{Cycle de vie d'une affectation et acteurs autorisés}\label{fig:cycle}
 \end{figure}
 
 \begin{table}[H]
 \centering
 \small
-\caption{Transitions du don et contrôles applicables}
+\caption{Transitions d'une affectation et contrôles applicables}
 \label{tab:transitions}
-\begin{tabularx}{\textwidth}{@{}L{3.6cm}L{3.5cm}Y@{}}
+\begin{tabularx}{\textwidth}{@{}L{4.2cm}L{3.4cm}Y@{}}
 \toprule
 \textbf{Transition} & \textbf{Acteur autorisé} & \textbf{Condition} \\
 \midrule
-Proposé $\rightarrow$ accepté & Structure propriétaire du besoin & Quantité positive et
-inférieure ou égale au reste à couvrir ; verrouillage du besoin. \\
-Proposé $\rightarrow$ refusé / retiré & Structure / donateur propriétaire &
-Proposition encore non acceptée ; motif facultatif. \\
-Accepté $\rightarrow$ en cours de collecte & Responsable logistique & Don accepté ; lieu et
-commentaire de collecte. \\
-En cours de collecte $\rightarrow$ distribué & Responsable logistique & Étape de collecte
-enregistrée. \\
-Distribué $\rightarrow$ réception confirmée & Structure destinataire & Une seule
-confirmation par affectation ; horodatage serveur ; quantité reçue. \\
+Création $\rightarrow$ en attente d'acceptation & Administrateur & Don disponible, besoin
+ouvert de même catégorie, propriétaire validé, plafonds du don et du besoin respectés. \\
+En attente $\rightarrow$ acceptée & Structure propriétaire du besoin & Quantité acceptée entre
+un et la quantité proposée ; le reliquat est libéré ; verrouillage de l'affectation. \\
+En attente $\rightarrow$ refusée & Structure propriétaire du besoin & Décision unique ; la
+quantité proposée redevient disponible. \\
+En attente $\rightarrow$ annulée & Administrateur & Aucune décision encore prise ; la quantité
+redevient disponible. \\
+Acceptée $\rightarrow$ en cours de collecte & Responsable logistique & Affectation acceptée ;
+région du besoin dans le périmètre ; lieu et commentaire de collecte. \\
+En cours de collecte $\rightarrow$ distribuée & Responsable logistique & Collecte enregistrée ;
+région dans le périmètre ; lieu et commentaire facultatif. \\
+Distribuée $\rightarrow$ réception confirmée ou partielle & Structure propriétaire du besoin &
+Confirmation unique ; quantité reçue entre zéro et la quantité acceptée ; commentaire
+obligatoire si la réception est partielle ; horodatage serveur. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -999,8 +1019,10 @@ pour le calcul de distance. L'application n'utilise aucune API payante.
 
 \paragraph{node:test} Le lanceur de tests natif de Node.js exécute la suite sans dépendance
 externe. \texttt{npm test} recrée une base jetable \texttt{madrassa\_test} par
-\texttt{tests/setup.ts}, puis lance 65 cas couvrant les modules, les fonctionnalités
-complémentaires, les algorithmes et les règles d'affichage. Le détail figure dans
+\texttt{tests/setup.ts}, puis lance 56 cas couvrant les modules, les fonctionnalités
+complémentaires, les algorithmes et les règles d'affichage. Les tests unitaires peuvent être
+lancés sans base avec \texttt{node --import tsx --test tests/matching.test.ts
+tests/rules.test.ts}. Le détail figure dans
 \texttt{docs/07-rapport-de-tests.md}.
 \logo{rapport-assets/nodejs.png}{Logo de Node.js, utilisé aussi pour l'exécution des tests}{fig:logo-node-test}
 
@@ -1046,11 +1068,12 @@ la cohérence : plafonnement des quantités, acceptation simultanée, affectatio
 statut de validation, coordonnées, empreinte du mot de passe. \\
 \texttt{sessions} & Jetons de session hachés, expiration à sept jours, révocation. \\
 \texttt{needs} & Besoins publiés par les structures : catégorie, quantité, région, ville,
-statut. \\
-\texttt{donations} & Propositions de dons : donateur, matériel, catégorie, quantité,
-statut, note. \\
-\texttt{affectations} & Lien quantitatif entre un don et un besoin, administrateur
-responsable, quantité affectée, quantité reçue, date et note de réception. \\
+priorité, statut. \\
+\texttt{donations} & Propositions de dons : donateur, besoin souhaité facultatif, matériel,
+catégorie, quantité proposée, quantité retirée, note ; le statut global est calculé. \\
+\texttt{affectations} & Lien quantitatif entre un don et un besoin : administrateur,
+quantité proposée, quantité acceptée, quantité reçue, statut propre, dates d'acceptation, de
+collecte, de distribution et de réception, note de réception. \\
 \texttt{operations} & Journal en ajout seul : acteur, type, lieu, note et date serveur. \\
 \texttt{notifications} & Notifications internes par destinataire, avec état de lecture. \\
 \bottomrule
@@ -1081,8 +1104,10 @@ suppression n'est exposée par l'application.
         \texttt{Content-Type: application/json}, sinon réponse 403 ou 415 ;
   \item requêtes SQL préparées et paramétrées, sans concaténation de valeur ;
   \item rôle, statut et propriété vérifiés côté serveur sur chaque route ; les périmètres
-        (\texttt{needScope}, \texttt{donationScope}, \texttt{operationScope}) s'appliquent aux
-        listes, aux statistiques, aux exports et aux reçus ;
+        (\texttt{needScope}, \texttt{donationScope}, \texttt{affectationScope},
+        \texttt{operationScope}) s'appliquent aux listes, aux statistiques et aux reçus ; les
+        exports globaux sont réservés à l'administrateur et un reçu n'est délivré qu'au
+        donateur propriétaire ou à l'administrateur ;
   \item journal métier en ajout seul, distinct du journal technique ; limitation des
         tentatives de connexion ;
   \item exports CSV protégés contre l'injection de formules ; contenus utilisateur échappés
@@ -1092,46 +1117,51 @@ suppression n'est exposée par l'application.
 \subsection{Reçus PDF et exports CSV/PDF}
 
 Les reçus et rapports sont produits côté serveur avec \textbf{pdf-lib}, en JavaScript, sans
-service externe ni binaire système. Un reçu PDF est généré pour un don réceptionné, avec
-contrôle du périmètre : il rappelle le matériel, les quantités proposée et acceptée, les
-affectations et les réceptions confirmées. La liste des dons est exportée en CSV avec trois
-colonnes de quantités (proposée, acceptée, reçue) ; la synthèse est disponible en CSV et en
-PDF. Les cellules CSV dangereuses sont neutralisées par préfixe et chaque export applique le
-même périmètre que les listes.
+service externe ni binaire système. Un reçu PDF est généré pour un don réceptionné, à la
+demande du donateur propriétaire ou de l'administrateur : il rappelle le matériel, les
+quantités proposée et retirée, chaque affectation avec sa quantité acceptée et sa quantité
+reçue, ainsi que les dates de réception. Les exports globaux (liste des dons en CSV, synthèse
+en CSV ou PDF) sont réservés à l'administrateur ; le CSV des dons comporte les quantités
+proposée, retirée, réservée, acceptée, distribuée, réceptionnée et disponible. Les cellules CSV
+dangereuses sont neutralisées par préfixe.
 
 \subsection{Recommandation et optimisation des affectations}
 
 La recommandation attribue à chaque demande ouverte un score de 0 à 100 :
-$45 \times (\text{reste} / \text{quantité}) + \text{proximité} + \min(20,\, 0{,}7 \times
-\text{ancienneté en jours})$. La proximité vaut 30 dans la même région, sinon
+$50 \times \text{reste}/\text{quantité} + \text{proximité} + \min(20,\, \text{ancienneté
+en jours} \times 2/3)$. La proximité vaut 30 dans la même région, sinon
 $\max(0, 30 - \text{distance}/50)$ ; la distance est calculée par la formule de haversine
 depuis les centroïdes des 12 régions (1\,500~km pour une région inconnue). Chaque suggestion
-expose deux raisons textuelles ; les six meilleures sont proposées au donateur.
+expose des raisons textuelles ; les six meilleures sont proposées au donateur.
 
-L'optimisation construit un plan glouton sur les dons au statut \emph{accepté} dont
-la quantité acceptée n'est pas encore entièrement affectée. Un couple (don, demande) est
-admissible si la catégorie correspond, si la demande n'est pas clôturée, et si la demande
-cible du don est admise sans consommer sa capacité déjà réservée. La quantité
-proposée est le minimum entre le reste à affecter du don et la capacité de la demande ; le
-score du couple combine proximité (35), adéquation de la quantité (20) et priorité de la
-demande (45). Le plan est une prévisualisation : l'administrateur l'applique ensuite dans
-une transaction qui insère les lignes \texttt{affectations}, journalise une opération
-\texttt{affectation} et notifie la structure et le donateur. Les dons sans affectation sont
-listés avec un motif. Dans le jeu de démonstration, les trois affectations initiales
-couvrent les dons acceptés ; le plan devient utile dès qu'un nouveau don est accepté par une
-structure.
+L'optimisation construit un plan glouton sur les dons dont la quantité \textbf{disponible}
+est strictement positive, hors dons retirés ou refusés, et sur les demandes ouvertes. Un couple
+(don, demande) est admissible si la catégorie correspond ; la capacité de la demande est son
+reste à couvrir diminué des réservations en attente. La quantité proposée est le minimum entre
+la quantité disponible du don et cette capacité. Le score du couple combine proximité (35,
+sinon $\max(0, 35 - \text{distance}/45)$), adéquation $\min(1, \text{quantité}/\text{capacité})
+\times 20$ et priorité du besoin (45 au maximum : basse 10, normale 20, haute 30, urgente 45).
+Le besoin souhaité par le donateur et la priorité servent de départage. Le plan est une
+prévisualisation : l'administrateur l'applique ensuite dans une transaction qui crée des
+affectations \emph{en attente d'acceptation}, journalise une opération \texttt{affectation}
+avec le score et ses raisons, puis notifie la structure et le donateur. Les dons sans
+affectation sont listés avec un motif ; aucune affectation n'est réputée acceptée avant la
+décision de la structure.
 
 \subsection{Tests et qualité}
 
-La qualité s'appuie sur \texttt{node:test} (65 cas de tests automatisés, alignés sur la
-version 3.2 : 27 tests d'API, 21 tests de fonctionnalités, 15 tests d'algorithmes et 2 tests
-de règles d'affichage), la vérification TypeScript stricte (0 erreur), le build Vite, l'outil PlantUML
-pour les diagrammes, Git et GitHub pour le versionnement et Visual Studio Code pour le
-développement. Les tests couvrent les cinq modules obligatoires, les fonctionnalités
-complémentaires, les algorithmes (distance, score, plan d'affectation) et la sécurité. Une
-campagne de re-vérification a complété la suite : parcours HTTP sur une instance isolée,
-contrôles de schéma, parcours des vues par rôle et contrôles de sécurité. Le détail figure
-dans \texttt{docs/07-rapport-de-tests.md}.
+La qualité s'appuie sur \texttt{node:test} (56 cas de tests automatisés : 30 tests d'API et
+de fonctionnalités, 20 tests d'algorithmes et 6 tests de règles d'affichage), la vérification
+TypeScript stricte (0 erreur), le build Vite, l'outil PlantUML pour les diagrammes, Git et
+GitHub pour le versionnement et Visual Studio Code pour le développement. Les tests couvrent
+les cinq modules obligatoires, les fonctionnalités complémentaires, les algorithmes (distance,
+scores 50 / 30 / 20 et 35 / 20 / 45, plan d'affectation), les règles d'affichage et la
+sécurité. Les deux fichiers unitaires (\texttt{matching} et \texttt{rules}, 26 cas) ne
+dépendent pas de la base : ils ont été exécutés et réussissent tous. Les 30 tests d'API et de
+fonctionnalités (\texttt{api.test.ts}, \texttt{features.test.ts}) sont écrits pour le nouveau
+modèle ; ils n'ont pas pu être exécutés dans l'environnement de rédaction, faute de serveur
+PostgreSQL démarré. Le typecheck et le build du client passent. Le détail figure dans
+\texttt{docs/07-rapport-de-tests.md}.
 
 \begin{table}[H]
 \centering
@@ -1142,12 +1172,11 @@ dans \texttt{docs/07-rapport-de-tests.md}.
 \toprule
 \textbf{Vérification} & \textbf{Résultat} \\
 \midrule
-Tests automatisés (\texttt{npm test}) & 65 cas alignés sur la version 3.2 \\
+Tests unitaires (\texttt{matching.test.ts}, \texttt{rules.test.ts}, sans base) & 26 cas exécutés, 26 réussis \\
+Tests d'API et de fonctionnalités (\texttt{api.test.ts}, \texttt{features.test.ts}) & 30 cas écrits, non exécutés : PostgreSQL non démarré \\
 Vérification des types (\texttt{npm run typecheck}) & 0 erreur \\
-Build du client (\texttt{npm run build}) & \texttt{main.js} 913~Ko, \texttt{main.css} 61,4~Ko \\
-Parcours HTTP complet sur instance isolée (version 3.1) & 61 contrôles, 0 échec \\
-Schéma et intégrité de la base (version 3.1) & 21 contrôles, 0 échec \\
-Parcours des vues par rôle (administrateur, responsable logistique, structure, donateur) et mobile 390~px & aucune erreur \\
+Build du client (\texttt{npm run build}) & \texttt{main.js} 928~Ko, \texttt{main.css} 61,4~Ko \\
+Parcours des vues par rôle et mobile & non rejoué après la refonte du modèle \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -1159,7 +1188,7 @@ barre latérale de navigation, une barre supérieure (contexte, titre de page, c
 notifications) et une zone de contenu (figure~\ref{fig:layout}). Les actions visibles
 dépendent du rôle et du statut du compte ; le serveur refuse toute action non autorisée même
 si elle est envoyée directement. La mise en page s'adapte du mobile à 390~px jusqu'aux écrans
-larges, où le kanban des dons affiche ses six colonnes. Les captures suivantes montrent
+larges, où le kanban des dons affiche ses neuf colonnes. Les captures suivantes montrent
 l'application compilée avec le jeu de démonstration décrit dans le cahier des charges.
 
 \begin{figure}[H]
@@ -1224,16 +1253,19 @@ fiche régionale détaillée. Les tuiles OpenStreetMap ne servent qu'au fond de 
 
 \subsection{Dons et collecte-distribution}
 
-\capture{rapport-assets/capture-dons.png}{Kanban des propositions de dons (six colonnes)}{fig:screen-donations}
+\capture{rapport-assets/capture-dons.png}{Kanban des propositions de dons (neuf colonnes)}{fig:screen-donations}
 
-Les dons (figure~\ref{fig:screen-donations}) sont présentés en kanban à six colonnes :
-Proposé, Accepté, En collecte, Distribué, Refusé et Retiré. Chaque carte indique le matériel,
-la quantité proposée (et la quantité acceptée ou reçue), la catégorie, le donateur, la
-demande cible (ou la mention \og non affecté à une demande\fg{}), la note, les affectations
-avec leur état de réception et les actions de l'étape autorisée : \og Accepter\fg{} ou
-\og Refuser\fg{} pour la structure, \og Retirer\fg{} pour le donateur, \og Affecter\fg{}
-pour l'administrateur, \og Collecte\fg{} et \og Distribution\fg{} pour le responsable
-logistique, \og Confirmer la réception\fg{} par affectation pour la structure destinataire.
+Les dons (figure~\ref{fig:screen-donations}) sont présentés en kanban à neuf colonnes
+calculées depuis les affectations : Proposé, En attente d'acceptation, Accepté, En collecte,
+Distribué, Réception partielle, Réceptionné, Refusé et Retiré. Chaque carte indique le
+matériel, les quantités proposée, retirée, réservée, acceptée et disponible, la catégorie, le
+donateur, le besoin souhaité, la note, les affectations avec leur statut et leurs dates, et
+les actions autorisées : \og Retirer\fg{} pour le donateur, \og Affecter\fg{} pour
+l'administrateur (et annulation d'une affectation en attente), \og Accepter\fg{},
+\og Refuser\fg{} et \og Confirmer la réception\fg{} pour la structure, \og Collecte\fg{} et
+\og Distribution\fg{} pour le responsable logistique. Les captures de démonstration
+proviennent de la version précédente du jeu de données ; l'application compilée utilise bien
+les neuf statuts décrits ici.
 
 \capture{rapport-assets/capture-collecte-distribution.png}{Vue Collecte et distribution}{fig:screen-distribution}
 
@@ -1280,9 +1312,10 @@ du compte.
 \addcontentsline{toc}{section}{Conclusion}
 
 La plateforme réalisée couvre les cinq modules obligatoires et les fonctionnalités
-complémentaires du sujet, avec une architecture simple à exploiter, une sécurité vérifiée
+complémentaires du sujet, avec une architecture simple à exploiter, une sécurité contrôlée
 côté serveur et une traçabilité complète des opérations. Les interfaces suivent une charte
-unique et s'adaptent au rôle de l'utilisateur.
+unique et s'adaptent au rôle de l'utilisateur. Les tests d'API et les captures restent à
+rejouer avec PostgreSQL démarré.
 
 % =====================================================================
 \chapter*{Conclusion générale}
@@ -1295,20 +1328,22 @@ donateurs et structures bénéficiaires et conserve la trace de chaque don de sa
 à sa réception.
 
 Le fonctionnement métier repose sur une répartition claire des responsabilités : le donateur
-propose le matériel et suit ses contributions ; la structure bénéficiaire publie ses besoins,
-accepte ou refuse une proposition et confirme la réception de chaque affectation qui lui est
-destinée ; le responsable logistique coordonne la collecte et enregistre les étapes de
-collecte et de distribution dans la plateforme ; l'administrateur valide les comptes, réalise
-les affectations quantitatives et supervise le journal des opérations. Le modèle de données distingue le rattachement
-facultatif souhaité par le donateur de l'affectation quantitative, ce qui permet de répartir
-un don entre plusieurs besoins et de recevoir plusieurs dons pour un même besoin. La
-réception est confirmée par affectation, avec quantité reçue et horodatage serveur.
+propose le matériel, retire ses quantités libres et suit ses contributions ; la structure
+bénéficiaire publie ses besoins priorisés, accepte tout ou partie ou refuse chaque affectation
+et confirme la réception ; le responsable logistique enregistre la collecte et la distribution
+dans son périmètre régional ; l'administrateur valide les comptes, attribue les rôles, crée et
+annule les affectations, optimise le plan et supervise le journal des opérations. Le modèle de
+données distingue le besoin souhaité par le donateur de l'affectation quantitative créée par
+l'administrateur, ce qui permet de répartir un don entre plusieurs besoins et de recevoir
+plusieurs dons pour un même besoin. Les quantités sont calculées côté serveur et la réception
+est confirmée une seule fois par affectation, avec quantité reçue et horodatage serveur.
 
 Sur le plan technique, la plateforme s'appuie sur Node.js 22, TypeScript 5, Hono 4,
 PostgreSQL 16, React 19, Vite 6, argon2id et pdf-lib. Les règles métier sont contrôlées côté
 serveur, les accès sont cloisonnés par périmètre et chaque transition est journalisée en
-ajout seul. La suite compte 65 tests automatisés alignés sur la version 3.2 ; le typage
-strict ne relève aucune erreur et le build Vite passe.
+ajout seul. La suite compte 56 tests automatisés : les 26 tests unitaires passent ; les 30
+tests d'API et de fonctionnalités sont écrits pour le nouveau modèle et restent à exécuter avec
+PostgreSQL démarré. Le typage strict ne relève aucune erreur et le build Vite passe.
 
 Le projet comporte des limites assumées : le transport physique du matériel n'est pas
 modélisé et relève de modalités hors plateforme ; les notifications restent internes, sans

@@ -94,7 +94,7 @@ src/client/*.tsx         vues React + design system
 src/client/style.css     charte complète
 tests/*.test.ts          api, features, matching, rules
 scripts/make-icons.ts    encodeur PNG + rasterisation de l'octogone
-public/                  index.html, build/, manifest.webmanifest, sw.js, icons/
+public/                  index.html, build/, icons/
 docs/                    livrables
 ```
 

@@ -16,16 +16,19 @@ skinparam UsecaseBorderColor black
 skinparam UsecaseFontColor black
 skinparam packageBackgroundColor white
 skinparam packageBorderColor black
-title 03 — Gestion des dons
+title 03 — Gestion des dons et des affectations
 actor "Donateur" as Donateur
 actor "Structure bénéficiaire" as Structure
+actor "Administrateur" as Admin
 rectangle "MadrassaSolidarité" {
   usecase "Consulter le statut d’un don" as UC_suivre
   usecase "Publier une proposition de don" as UC_proposer
   usecase "Associer facultativement le don à un besoin" as UC_associer
-  usecase "Retirer sa proposition avant acceptation" as UC_retirer
-  usecase "Accepter tout ou partie d’une proposition" as UC_accepter
-  usecase "Refuser une proposition de don" as UC_refuser
+  usecase "Retirer des quantités libres de sa proposition" as UC_retirer
+  usecase "Créer une affectation quantitative" as UC_affecter
+  usecase "Annuler une affectation en attente" as UC_annuler
+  usecase "Accepter tout ou partie d’une affectation" as UC_accepter
+  usecase "Refuser une affectation" as UC_refuser
 }
 Donateur -- UC_suivre
 Donateur -- UC_proposer
@@ -34,4 +37,7 @@ Donateur -- UC_retirer
 Structure -- UC_suivre
 Structure -- UC_accepter
 Structure -- UC_refuser
+Admin -- UC_suivre
+Admin -- UC_affecter
+Admin -- UC_annuler
 @enduml

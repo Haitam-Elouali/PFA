@@ -23,8 +23,10 @@ function need(overrides: Partial<Need> = {}): Need {
     quantity: 100,
     region: 'Marrakech-Safi',
     city: 'Chichaoua',
+    priority: 'normale',
     status: 'ouverte',
     committed: 0,
+    reserved: 0,
     received: 0,
     createdAt: Date.now() - 10 * DAY,
     updatedAt: Date.now() - 10 * DAY,
@@ -34,6 +36,7 @@ function need(overrides: Partial<Need> = {}): Need {
 
 function donation(overrides: Partial<Donation> = {}): Donation {
   const quantity = overrides.quantity ?? 40
+  const withdrawnQuantity = overrides.withdrawnQuantity ?? 0
   return {
     id: 1,
     donorId: 20,
@@ -47,10 +50,13 @@ function donation(overrides: Partial<Donation> = {}): Donation {
     categoryId: 'fournitures',
     item: 'Cahiers 200 pages',
     quantity,
-    acceptedQuantity: quantity,
-    affectedQuantity: 0,
+    withdrawnQuantity,
+    reservedQuantity: 0,
+    acceptedQuantity: 0,
+    distributedQuantity: 0,
     receivedQuantity: 0,
-    status: 'accepte',
+    availableQuantity: quantity - withdrawnQuantity,
+    status: 'propose',
     note: '',
     receivedAt: null,
     createdAt: Date.now() - 2 * DAY,
@@ -77,7 +83,7 @@ describe('proximité géographique', () => {
   })
 })
 
-describe('score de recommandation', () => {
+describe('score de recommandation (50 + 30 + 20 = 100)', () => {
   test('une demande de la même région passe devant une demande lointaine', () => {
     const local = scoreNeedForDonor(need({ id: 1, region: 'Casablanca-Settat' }), 'Casablanca-Settat')
     const distant = scoreNeedForDonor(
@@ -89,11 +95,43 @@ describe('score de recommandation', () => {
     expect(local.reasons.join(' ')).toContain('votre région')
   })
 
+  test('les composantes totalisent réellement 100 points', () => {
+    const now = Date.now()
+    const perfect = scoreNeedForDonor(
+      need({ id: 1, region: 'Marrakech-Safi', createdAt: now - 30 * DAY }),
+      'Marrakech-Safi',
+      now,
+    )
+    expect(perfect.score).toBe(100)
+    const fresh = scoreNeedForDonor(
+      need({ id: 2, region: 'Marrakech-Safi', createdAt: now }),
+      'Marrakech-Safi',
+      now,
+    )
+    expect(fresh.score).toBe(80)
+    const covered = scoreNeedForDonor(
+      need({ id: 3, region: 'Marrakech-Safi', committed: 50, createdAt: now }),
+      'Marrakech-Safi',
+      now,
+    )
+    expect(covered.score).toBe(55)
+  })
+
   test('un besoin presque couvert est moins prioritaire qu’un besoin intact', () => {
     const nearlyDone = scoreNeedForDonor(need({ committed: 90 }), 'Marrakech-Safi')
     const untouched = scoreNeedForDonor(need({ committed: 0 }), 'Marrakech-Safi')
     expect(untouched.score).toBeGreaterThan(nearlyDone.score)
     expect(remainingOf(need({ committed: 90 }))).toBe(10)
+  })
+
+  test('une région inconnue ne donne aucun point de proximité', () => {
+    const result = scoreNeedForDonor(
+      need({ region: 'Région inventée', createdAt: Date.now() }),
+      'Marrakech-Safi',
+      Date.now(),
+    )
+    expect(result.score).toBe(50)
+    expect(result.distanceKm).toBe(1500)
   })
 
   test('le score reste borné à 100 et les raisons sont explicites', () => {
@@ -102,25 +140,39 @@ describe('score de recommandation', () => {
       'Marrakech-Safi',
     )
     expect(result.score).toBeLessThanOrEqual(100)
+    expect(result.score).toBeGreaterThanOrEqual(0)
     expect(result.reasons.length).toBeGreaterThanOrEqual(2)
-  })
-
-  test('la priorité augmente avec l’ancienneté de la demande', () => {
-    const recent = needPriority(need({ createdAt: Date.now() - DAY }))
-    const old = needPriority(need({ createdAt: Date.now() - 60 * DAY }))
-    expect(old).toBeGreaterThan(recent)
-    expect(old).toBeLessThanOrEqual(1)
   })
 })
 
-describe('optimisation de l’affectation', () => {
-  test('un don accepté est proposé sur une demande compatible', () => {
+describe('priorité du besoin (10 / 20 / 30 / 45 points)', () => {
+  test('chaque niveau a son nombre de points', () => {
+    expect(needPriority(need({ priority: 'basse' }))).toBe(10)
+    expect(needPriority(need({ priority: 'normale' }))).toBe(20)
+    expect(needPriority(need({ priority: 'haute' }))).toBe(30)
+    expect(needPriority(need({ priority: 'urgente' }))).toBe(45)
+  })
+})
+
+describe('optimisation de l’affectation (35 + 20 + 45 = 100)', () => {
+  test('un don disponible est proposé sur une demande compatible', () => {
     const plan = buildAllocationPlan([donation()], [need({ quantity: 100 })])
     expect(plan.proposals).toHaveLength(1)
     expect(plan.proposals[0]!.needId).toBe(1)
     expect(plan.proposals[0]!.quantity).toBe(40)
     expect(plan.coveredUnits).toBe(40)
+    expect(plan.proposals[0]!.score).toBeGreaterThan(0)
+    expect(plan.proposals[0]!.score).toBeLessThanOrEqual(100)
     expect(plan.proposals[0]!.reasons.length).toBeGreaterThan(0)
+  })
+
+  test('les réservations en attente réduisent la capacité de la demande', () => {
+    const plan = buildAllocationPlan(
+      [donation({ quantity: 100 })],
+      [need({ quantity: 100, reserved: 60 })],
+    )
+    expect(plan.proposals).toHaveLength(1)
+    expect(plan.proposals[0]!.quantity).toBe(40)
   })
 
   test('un don plus grand que le reste à couvrir est affecté partiellement', () => {
@@ -133,13 +185,13 @@ describe('optimisation de l’affectation', () => {
     expect(plan.coveredUnits).toBe(40)
   })
 
-  test('une demande sans reste à couvrir écarte le don avec un motif', () => {
+  test('une demande sans capacité écarte le don avec un motif', () => {
     const plan = buildAllocationPlan(
       [donation()],
       [need({ quantity: 100, committed: 100 })],
     )
     expect(plan.proposals).toHaveLength(0)
-    expect(plan.unmatched[0]!.reason).toContain('couvertes')
+    expect(plan.unmatched[0]!.reason).toContain('même catégorie')
   })
 
   test('les catégories différentes ne sont jamais rapprochées', () => {
@@ -151,12 +203,12 @@ describe('optimisation de l’affectation', () => {
     expect(plan.unmatched[0]!.reason).toContain('même catégorie')
   })
 
-  test('un don non accepté, refusé ou déjà affecté n’entre pas dans le plan', () => {
+  test('un don sans quantité disponible ou clôturé n’entre pas dans le plan', () => {
     const plan = buildAllocationPlan(
       [
-        donation({ status: 'propose' }),
-        donation({ id: 2, status: 'refuse' }),
-        donation({ id: 3, affectedQuantity: 40 }),
+        donation({ status: 'retire', availableQuantity: 0 }),
+        donation({ id: 2, status: 'refuse', availableQuantity: 0 }),
+        donation({ id: 3, availableQuantity: 0 }),
       ],
       [need()],
     )
@@ -164,13 +216,16 @@ describe('optimisation de l’affectation', () => {
     expect(plan.unmatched).toHaveLength(0)
   })
 
-  test('un don accepté peut être réparti entre plusieurs demandes', () => {
+  test('une demande clôturée est ignorée', () => {
+    const plan = buildAllocationPlan([donation()], [need({ status: 'cloturee' })])
+    expect(plan.proposals).toHaveLength(0)
+    expect(plan.unmatched[0]!.reason).toContain('même catégorie')
+  })
+
+  test('un don peut être réparti entre plusieurs demandes', () => {
     const plan = buildAllocationPlan(
       [donation({ quantity: 60 })],
-      [
-        need({ id: 1, quantity: 30 }),
-        need({ id: 2, quantity: 20, categoryId: 'fournitures' }),
-      ],
+      [need({ id: 1, quantity: 30 }), need({ id: 2, quantity: 20 })],
     )
     expect(plan.proposals).toHaveLength(2)
     expect(plan.coveredUnits).toBe(50)
@@ -185,14 +240,25 @@ describe('optimisation de l’affectation', () => {
     expect(plan.coveredUnits).toBe(60)
   })
 
-  test('la demande la plus urgente est servie en premier', () => {
+  test('la demande de priorité urgente est servie avant une demande de priorité basse', () => {
     const plan = buildAllocationPlan(
       [donation({ id: 1, quantity: 20 })],
       [
-        need({ id: 7, quantity: 100, committed: 92, createdAt: Date.now() - DAY }),
-        need({ id: 8, quantity: 100, committed: 0, createdAt: Date.now() - 40 * DAY }),
+        need({ id: 7, quantity: 100, priority: 'basse', committed: 80 }),
+        need({ id: 8, quantity: 100, priority: 'urgente' }),
       ],
     )
     expect(plan.proposals[0]!.needId).toBe(8)
+    expect(plan.proposals[0]!.reasons.join(' ')).toContain('urgente')
+  })
+
+  test('la demande souhaitée par le donateur départage deux demandes équivalentes', () => {
+    const plan = buildAllocationPlan(
+      [donation({ id: 1, quantity: 10, needId: 2 })],
+      [need({ id: 1, quantity: 10 }), need({ id: 2, quantity: 10 })],
+    )
+    expect(plan.proposals).toHaveLength(1)
+    expect(plan.proposals[0]!.needId).toBe(2)
+    expect(plan.proposals[0]!.reasons.join(' ')).toContain('souhaitée')
   })
 })

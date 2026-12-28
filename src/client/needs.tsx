@@ -4,13 +4,16 @@ import {
   CATEGORIES,
   CATEGORY_LABELS,
   NEED_STATUS_LABELS,
+  PRIORITIES,
+  PRIORITY_LABELS,
   REGIONS,
+  needAvailable,
   needProgress,
   needRemaining,
   type Need,
 } from '../shared/types'
-import { api, canDonate, canPublishNeed, chipClass, errorMessage, isAdmin } from './api'
-import { Button, Card, Empty, Field, Modal, ProgressRing } from './ui'
+import { api, canDonate, canPublishNeed, chipClass, errorMessage } from './api'
+import { Button, Empty, Field, Modal, ProgressRing } from './ui'
 import type { ViewProps } from './shell'
 
 type NeedDraft = {
@@ -21,6 +24,7 @@ type NeedDraft = {
   quantity: string
   region: string
   city: string
+  priority: string
 }
 
 export function NeedsView({ user, tick, refresh, notify }: ViewProps) {
@@ -61,6 +65,7 @@ export function NeedsView({ user, tick, refresh, notify }: ViewProps) {
       quantity: '10',
       region: user.region || REGIONS[0],
       city: user.city,
+      priority: 'normale',
     })
   }
 
@@ -73,13 +78,18 @@ export function NeedsView({ user, tick, refresh, notify }: ViewProps) {
       quantity: String(need.quantity),
       region: need.region,
       city: need.city,
+      priority: need.priority,
     })
   }
 
-  async function changeStatus(need: Need, status: string) {
+  async function changeStatus(need: Need, status: 'ouverte' | 'cloturee') {
     try {
       await api(`/api/needs/${need.id}/status`, 'PATCH', { status })
-      notify('Statut de la demande mis à jour.')
+      notify(
+        status === 'cloturee'
+          ? 'Demande clôturée : elle ne reçoit plus de nouvelles affectations.'
+          : 'Demande réouverte.',
+      )
       refresh()
     } catch (cause) {
       notify(errorMessage(cause), 'error')
@@ -122,6 +132,16 @@ export function NeedsView({ user, tick, refresh, notify }: ViewProps) {
             </option>
           ))}
         </select>
+        <select
+          className="input input--compact"
+          value={filters.status}
+          onChange={(event) => setFilters({ ...filters, status: event.target.value })}
+        >
+          <option value="">Tous les statuts</option>
+          <option value="ouverte">Ouverte</option>
+          <option value="satisfaite">Satisfaite</option>
+          <option value="cloturee">Clôturée</option>
+        </select>
         {canPublishNeed(user) && (
           <Button onClick={startCreate}>
             <Plus size={16} /> Nouvelle demande
@@ -141,13 +161,17 @@ export function NeedsView({ user, tick, refresh, notify }: ViewProps) {
         <div className="need-grid">
           {needs.map((need) => {
             const remaining = needRemaining(need)
+            const available = needAvailable(need)
             const progress = needProgress(need)
-            const owner = need.ownerId === user.id
+            const owner = user.role === 'structure' && need.ownerId === user.id
             return (
               <article className="need-card" key={need.id}>
                 <header className="need-top">
                   <span className="tag">{CATEGORY_LABELS[need.categoryId] ?? need.categoryId}</span>
-                  <span className={chipClass(need.status)}>{NEED_STATUS_LABELS[need.status]}</span>
+                  <span className="need-badges">
+                    <span className={chipClass(need.priority)}>{PRIORITY_LABELS[need.priority]}</span>
+                    <span className={chipClass(need.status)}>{NEED_STATUS_LABELS[need.status]}</span>
+                  </span>
                 </header>
                 <h3 className="need-title">{need.title}</h3>
                 <p className="muted small need-desc">
@@ -167,8 +191,8 @@ export function NeedsView({ user, tick, refresh, notify }: ViewProps) {
                     </strong>
                     <span className="muted small">
                       {remaining > 0
-                        ? `${remaining} unité(s) encore attendue(s)`
-                        : 'Besoin entièrement couvert'}
+                        ? `${remaining} unité(s) à couvrir · ${need.reserved} réservée(s) · ${available} disponible(s)`
+                        : 'Besoin entièrement couvert par les engagements'}
                     </span>
                   </div>
                 </div>
@@ -178,21 +202,20 @@ export function NeedsView({ user, tick, refresh, notify }: ViewProps) {
                       Proposer un don
                     </Button>
                   )}
-                  {(owner || isAdmin(user)) && (
+                  {owner && (
                     <div className="need-owner-actions">
                       <Button size="sm" variant="ghost" onClick={() => startEdit(need)}>
                         Modifier
                       </Button>
-                      <select
-                        className="input input--tiny"
-                        aria-label="Statut de la demande"
-                        value={need.status}
-                        onChange={(event) => void changeStatus(need, event.target.value)}
-                      >
-                        <option value="ouverte">Ouverte</option>
-                        <option value="satisfaite">Satisfaite</option>
-                        <option value="cloturee">Clôturée</option>
-                      </select>
+                      {need.status === 'cloturee' ? (
+                        <Button size="sm" variant="ghost" onClick={() => void changeStatus(need, 'ouverte')}>
+                          Réouvrir
+                        </Button>
+                      ) : (
+                        <Button size="sm" variant="ghost" onClick={() => void changeStatus(need, 'cloturee')}>
+                          Clôturer
+                        </Button>
+                      )}
                     </div>
                   )}
                 </footer>
@@ -259,6 +282,7 @@ function NeedDialog({
         quantity: Number(form.quantity),
         region: form.region,
         city: form.city,
+        priority: form.priority,
       }
       if (form.id === null) {
         await api('/api/needs', 'POST', payload)
@@ -280,7 +304,7 @@ function NeedDialog({
       open
       onOpenChange={(open) => !open && onClose()}
       title={form.id === null ? 'Nouvelle demande de matériel' : 'Modifier la demande'}
-      description="Précisez le matériel, la quantité et la localisation pour permettre aux donateurs de cibler leur contribution."
+      description="Précisez le matériel, la quantité, la priorité et la localisation pour permettre aux donateurs de cibler leur contribution."
       wide
     >
       <form className="stack" onSubmit={submit}>
@@ -332,15 +356,15 @@ function NeedDialog({
           </Field>
         </div>
         <div className="field-row">
-          <Field label="Région">
+          <Field label="Priorité">
             <select
               className="input"
-              value={form.region}
-              onChange={(event) => setForm({ ...form, region: event.target.value })}
+              value={form.priority}
+              onChange={(event) => setForm({ ...form, priority: event.target.value })}
             >
-              {REGIONS.map((region) => (
-                <option key={region} value={region}>
-                  {region}
+              {PRIORITIES.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.label}
                 </option>
               ))}
             </select>
@@ -354,6 +378,19 @@ function NeedDialog({
             />
           </Field>
         </div>
+        <Field label="Région">
+          <select
+            className="input"
+            value={form.region}
+            onChange={(event) => setForm({ ...form, region: event.target.value })}
+          >
+            {REGIONS.map((region) => (
+              <option key={region} value={region}>
+                {region}
+              </option>
+            ))}
+          </select>
+        </Field>
         <div className="modal-foot">
           <Button type="button" variant="ghost" onClick={onClose}>
             Annuler
@@ -439,7 +476,7 @@ export function DonationDialog({
         needId: form.needId ? Number(form.needId) : null,
         note: form.note,
       })
-      notify('Proposition de don enregistrée.')
+      notify('Proposition de don enregistrée. L’administration pourra l’affecter à une demande.')
       onSaved()
     } catch (cause) {
       notify(errorMessage(cause), 'error')
@@ -457,8 +494,8 @@ export function DonationDialog({
       title="Proposer un don"
       description={
         need
-          ? `Demande : ${need.title} — ${need.ownerName}, ${need.city}.`
-          : 'Votre proposition pourra être associée à une demande existante.'
+          ? `Demande souhaitée : ${need.title} — ${need.ownerName}, ${need.city}.`
+          : 'Votre proposition pourra indiquer une demande souhaitée. L’affectation reste décidée par l’administration.'
       }
     >
       <form className="stack" onSubmit={submit}>
@@ -500,7 +537,7 @@ export function DonationDialog({
           </Field>
         </div>
         {!need && (
-          <Field label="Associer à une demande (facultatif)">
+          <Field label="Demande souhaitée (facultatif)">
             <select
               className="input"
               value={form.needId}
@@ -513,7 +550,7 @@ export function DonationDialog({
                 })
               }}
             >
-              <option value="">Aucune demande pour l’instant</option>
+              <option value="">Aucune demande souhaitée</option>
               {openNeeds.map((entry) => (
                 <option key={entry.id} value={entry.id}>
                   {entry.title} — {entry.city} ({needRemaining(entry)} restants)
@@ -525,7 +562,7 @@ export function DonationDialog({
         {selected && (
           <p className="note">
             Reste à couvrir sur cette demande : <strong>{needRemaining(selected)}</strong> unité(s)
-            sur {selected.quantity}.
+            sur {selected.quantity}. Cette indication reste une préférence.
           </p>
         )}
         <Field label="Précisions (facultatif)">

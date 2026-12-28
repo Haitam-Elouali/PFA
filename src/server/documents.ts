@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 import {
+  AFFECTATION_STATUS_LABELS,
   CATEGORY_LABELS,
   DONATION_STATUS_LABELS,
   OPERATION_LABELS,
@@ -12,7 +13,6 @@ import {
 } from '../shared/types'
 
 const PINE = rgb(0.059, 0.239, 0.18)
-const SAND = rgb(0.976, 0.953, 0.898)
 const CLAY = rgb(0.761, 0.357, 0.227)
 const INK = rgb(0.082, 0.125, 0.102)
 const MUTED = rgb(0.471, 0.51, 0.435)
@@ -128,8 +128,8 @@ function fact(frame: Frame, label: string, value: string, x = MARGIN, width = 24
   const { page, regular, bold } = frame
   page.drawText(safe(label), { x, y: frame.y, size: 8, font: regular, color: MUTED })
   for (const line of wrap(value, bold, 11, width)) {
-    page.drawText(line, { x, y: frame.y - 13, size: 11, font: bold, color: INK })
     frame.y -= 15
+    page.drawText(line, { x, y: frame.y + 2, size: 11, font: bold, color: INK })
   }
   frame.y -= 9
 }
@@ -156,13 +156,16 @@ function footer(frame: Frame, note: string): void {
   })
 }
 
-/** Official receipt for a donation whose reception was confirmed. */
+/**
+ * Receipt for a donation: it lists only the quantities really received, per
+ * affectation, with the beneficiary structure and the confirmation date.
+ */
 export async function buildReceiptPdf(input: {
   donation: Donation
   need: Need | null
   operations: Operation[]
 }): Promise<Uint8Array> {
-  const { donation, need, operations } = input
+  const { donation, operations } = input
   const frame = await newFrame()
   band(frame, 'MadrassaSolidarité', 'Plateforme de gestion et de distribution des dons', `RECU ${receiptNumber(donation)}`)
 
@@ -173,25 +176,25 @@ export async function buildReceiptPdf(input: {
   section(frame, 'Don')
   fact(frame, 'Matériel', donation.item)
   fact(frame, 'Catégorie', CATEGORY_LABELS[donation.categoryId] ?? donation.categoryId)
-  fact(frame, 'Quantité proposée', `${donation.quantity} unité(s)`)
-  fact(frame, 'Quantité acceptée', `${donation.acceptedQuantity} unité(s)`)
-  fact(frame, 'Statut', DONATION_STATUS_LABELS[donation.status])
+  fact(frame, 'Quantité proposée', `${donation.quantity} unite(s)`)
+  fact(frame, 'Quantité retirée', `${donation.withdrawnQuantity} unite(s)`)
+  fact(frame, 'Quantité réservée', `${donation.reservedQuantity} unite(s) en attente de décision`)
+  fact(frame, 'Quantité acceptée (engagée)', `${donation.acceptedQuantity} unite(s)`)
+  fact(frame, 'Quantité distribuée', `${donation.distributedQuantity} unite(s)`)
+  fact(frame, 'Quantité réellement reçue', `${donation.receivedQuantity} unite(s)`)
+  fact(frame, 'Statut du don', DONATION_STATUS_LABELS[donation.status])
 
-  section(frame, 'Affectations et réceptions')
-  if (donation.affectations.length === 0) {
-    fact(frame, 'Structure', need ? need.ownerOrg || need.ownerName : 'Aucune affectation enregistrée')
+  section(frame, 'Structures destinataires et réceptions')
+  const receivedAffectations = donation.affectations.filter((entry) => entry.dateReception !== null)
+  if (receivedAffectations.length === 0) {
+    fact(frame, 'Structure', 'Aucune réception confirmée')
   } else {
-    for (const affectation of donation.affectations) {
-      const reception = affectation.receptionConfirmedAt
-        ? `${affectation.receivedQuantity ?? 0}/${affectation.quantity} unite(s), confirmee le ${formatDateTime(affectation.receptionConfirmedAt)}`
-        : `${affectation.quantity} unite(s) affectee(s), reception en attente`
-      fact(
-        frame,
-        `Demande - ${affectation.needOwnerName}`,
-        `${affectation.needTitle} : ${reception}`,
-        MARGIN,
-        420,
-      )
+    for (const affectation of receivedAffectations) {
+      const quantity = `${affectation.quantityReceived ?? 0} unite(s) recue(s) sur ${affectation.quantityAccepted ?? affectation.quantityProposed} acceptee(s)`
+      const detail = `${affectation.needTitle} : ${quantity}, reception confirmee le ${formatDateTime(affectation.dateReception!)}`
+      fact(frame, `Structure - ${affectation.needOwnerName}`, detail, MARGIN, 420)
+      if (affectation.noteReception)
+        fact(frame, 'Note de réception', affectation.noteReception, MARGIN, 420)
     }
   }
   fact(
@@ -255,8 +258,11 @@ export async function buildSynthesisPdf(stats: Stats, scopeLabel: string): Promi
     ['Demandes ouvertes', stats.needsOpen],
     ['Demandes satisfaites', stats.needsSatisfied],
     ['Unités demandées', stats.requestedQuantity],
-    ['Unités promises', stats.donatedQuantity],
-    ['Unités réceptionnées', stats.distributedQuantity],
+    ['Unités proposées', stats.proposedQuantity],
+    ['Unités réservées', stats.reservedQuantity],
+    ['Unités acceptées', stats.acceptedQuantity],
+    ['Unités distribuées', stats.distributedQuantity],
+    ['Unités réceptionnées', stats.receivedQuantity],
     ['Dons enregistrés', stats.donationsCount],
     ['Dons en attente', stats.donationsPending],
   ]
@@ -264,16 +270,13 @@ export async function buildSynthesisPdf(stats: Stats, scopeLabel: string): Promi
   const startY = frame.y
   for (const [label, value] of kpis) {
     const x = MARGIN + column * 168
-    page.drawText(safe(label), { x, y: startY - Math.floor(column / 3) * 0, size: 8, font: regular, color: MUTED })
-    page.drawText(String(value), { x, y: startY - 14, size: 15, font: bold, color: PINE })
+    const y = startY - Math.floor(column / 3) * 34
+    page.drawText(safe(label), { x, y, size: 8, font: regular, color: MUTED })
+    page.drawText(String(value), { x, y: y - 14, size: 15, font: bold, color: PINE })
     column += 1
-    if (column === 3) {
-      column = 0
-      frame.y -= 34
-    }
+    if (column === 3) column = 0
   }
-  if (column !== 0) frame.y -= 34
-  frame.y -= 6
+  frame.y = startY - Math.ceil(kpis.length / 3) * 34 - 6
 
   const table = (
     title: string,
@@ -311,7 +314,7 @@ export async function buildSynthesisPdf(stats: Stats, scopeLabel: string): Promi
 
   table(
     'Dons par catégorie',
-    [{ label: 'Catégorie', x: 0 }, { label: 'Dons', x: 250 }, { label: 'Unités', x: 330, align: 'right' }],
+    [{ label: 'Catégorie', x: 0 }, { label: 'Dons', x: 250 }, { label: 'Unités acceptées', x: 330, align: 'right' }],
     stats.byCategory.map((entry) => [
       CATEGORY_LABELS[entry.categoryId] ?? entry.categoryId,
       String(entry.count),
@@ -374,10 +377,14 @@ export function donationsCsv(donations: Donation[]): string {
       'Matériel',
       'Catégorie',
       'Quantité proposée',
+      'Quantité retirée',
+      'Quantité réservée',
       'Quantité acceptée',
+      'Quantité distribuée',
       'Quantité reçue',
+      'Quantité disponible',
       'Statut',
-      'Demande',
+      'Demande souhaitée',
       'Structure bénéficiaire',
       'Réception confirmée le',
     ],
@@ -391,11 +398,15 @@ export function donationsCsv(donations: Donation[]): string {
       donation.item,
       CATEGORY_LABELS[donation.categoryId] ?? donation.categoryId,
       donation.quantity,
+      donation.withdrawnQuantity,
+      donation.reservedQuantity,
       donation.acceptedQuantity,
+      donation.distributedQuantity,
       donation.receivedQuantity,
+      donation.availableQuantity,
       DONATION_STATUS_LABELS[donation.status],
       donation.needTitle ?? 'Non rattaché',
-      donation.needOwnerName ?? '',
+      donation.affectations.map((entry) => entry.needOwnerName).join(' / ') || '',
       donation.receivedAt ? formatDateTime(donation.receivedAt) : '',
     ])
   }
@@ -404,8 +415,30 @@ export function donationsCsv(donations: Donation[]): string {
 
 export function synthesisCsv(stats: Stats): string {
   const rows: (string | number)[][] = [
-    ['Type', 'Libellé', 'Demandes', 'Quantité demandée', 'Quantité promise', 'Quantité reçue', 'Dons'],
-    ['Synthèse', 'Plateforme', stats.needsTotal, stats.requestedQuantity, stats.donatedQuantity, stats.distributedQuantity, stats.donationsCount],
+    [
+      'Type',
+      'Libellé',
+      'Demandes',
+      'Quantité demandée',
+      'Quantité proposée',
+      'Quantité réservée',
+      'Quantité acceptée',
+      'Quantité distribuée',
+      'Quantité reçue',
+      'Dons',
+    ],
+    [
+      'Synthèse',
+      'Plateforme',
+      stats.needsTotal,
+      stats.requestedQuantity,
+      stats.proposedQuantity,
+      stats.reservedQuantity,
+      stats.acceptedQuantity,
+      stats.distributedQuantity,
+      stats.receivedQuantity,
+      stats.donationsCount,
+    ],
   ]
   for (const entry of stats.byCategory) {
     rows.push([
@@ -413,13 +446,16 @@ export function synthesisCsv(stats: Stats): string {
       CATEGORY_LABELS[entry.categoryId] ?? entry.categoryId,
       '',
       '',
+      '',
+      '',
       entry.quantity,
+      '',
       '',
       entry.count,
     ])
   }
   for (const entry of stats.byRegion) {
-    rows.push(['Région', entry.region, entry.needs, entry.requested, '', entry.received, ''])
+    rows.push(['Région', entry.region, entry.needs, entry.requested, '', '', '', '', entry.received, ''])
   }
   for (const entry of stats.byStructure) {
     rows.push([
@@ -428,9 +464,14 @@ export function synthesisCsv(stats: Stats): string {
       entry.needs,
       entry.requested,
       '',
+      '',
+      '',
+      '',
       entry.received,
       '',
     ])
   }
   return csv(rows)
 }
+
+export { AFFECTATION_STATUS_LABELS }

@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Route, ShieldCheck } from 'lucide-react'
+import { Route, ShieldCheck, UserCog } from 'lucide-react'
 import {
   ACCOUNT_STATUS_LABELS,
   ORG_TYPE_LABELS,
   ROLE_LABELS,
   formatDate,
+  type AccountStatus,
   type AllocationPlan,
   type User,
 } from '../shared/types'
 import { api, chipClass, errorMessage } from './api'
-import { Button, Card, CardHead, Empty } from './ui'
+import { Button, Card, CardHead, Empty, Field, Modal } from './ui'
 import type { ViewProps } from './shell'
 
 export function AdminView({ tick, refresh, notify }: ViewProps) {
@@ -17,6 +18,9 @@ export function AdminView({ tick, refresh, notify }: ViewProps) {
   const [loading, setLoading] = useState(true)
   const [plan, setPlan] = useState<AllocationPlan | null>(null)
   const [planning, setPlanning] = useState(false)
+  const [roleTarget, setRoleTarget] = useState<User | null>(null)
+  const [roleForm, setRoleForm] = useState({ role: 'logistique', perimetre: '' })
+  const [roleBusy, setRoleBusy] = useState(false)
 
   async function loadPlan() {
     setPlanning(true)
@@ -38,7 +42,7 @@ export function AdminView({ tick, refresh, notify }: ViewProps) {
         'POST',
         {},
       )
-      notify(`${data.applied} affectation(s) appliquée(s).`)
+      notify(`${data.applied} affectation(s) proposée(s), en attente de décision des structures.`)
       setPlan(data.plan)
       refresh()
     } catch (cause) {
@@ -76,6 +80,30 @@ export function AdminView({ tick, refresh, notify }: ViewProps) {
       refresh()
     } catch (cause) {
       notify(errorMessage(cause), 'error')
+    }
+  }
+
+  function openRole(target: User) {
+    setRoleTarget(target)
+    setRoleForm({
+      role: target.role === 'admin' ? 'donateur' : target.role === 'structure' ? 'structure' : target.role,
+      perimetre: target.perimetre,
+    })
+  }
+
+  async function submitRole(event: React.FormEvent) {
+    event.preventDefault()
+    if (!roleTarget) return
+    setRoleBusy(true)
+    try {
+      await api(`/api/admin/users/${roleTarget.id}/role`, 'POST', roleForm)
+      notify(`Rôle de ${roleTarget.displayName} mis à jour.`)
+      setRoleTarget(null)
+      refresh()
+    } catch (cause) {
+      notify(errorMessage(cause), 'error')
+    } finally {
+      setRoleBusy(false)
     }
   }
 
@@ -155,7 +183,7 @@ export function AdminView({ tick, refresh, notify }: ViewProps) {
       <Card>
         <CardHead
           title="Optimisation de l’affectation"
-          subtitle="Associez les dons non affectés aux demandes compatibles : proximité, urgence et quantité."
+          subtitle="Proximité 35 points, adéquation des quantités 20 points, priorité du besoin 45 points. Les propositions restent en attente de décision des structures."
           aside={
             <Button size="sm" variant="ghost" onClick={() => void loadPlan()} disabled={planning}>
               <Route size={14} /> {planning ? 'Calcul…' : 'Calculer le plan'}
@@ -171,7 +199,7 @@ export function AdminView({ tick, refresh, notify }: ViewProps) {
           <Empty
             icon={<Route size={22} />}
             title="Aucune affectation pertinente"
-            description="Aucun don non affecté ne correspond au reste à couvrir des demandes ouvertes."
+            description="Aucun don avec quantité disponible ne correspond au reste à couvrir des demandes ouvertes."
           />
         ) : (
           <>
@@ -179,16 +207,17 @@ export function AdminView({ tick, refresh, notify }: ViewProps) {
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Don non affecté</th>
+                    <th>Don disponible</th>
                     <th>Demande proposée</th>
+                    <th>Priorité</th>
                     <th className="num">Unités</th>
                     <th className="num">Score</th>
                     <th>Justification</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {plan.proposals.map((proposal) => (
-                    <tr key={proposal.donationId}>
+                  {plan.proposals.map((proposal, index) => (
+                    <tr key={`${proposal.donationId}-${proposal.needId}-${index}`}>
                       <td>
                         <strong>{proposal.donationItem}</strong>
                         <span className="muted small block">{proposal.donorName}</span>
@@ -197,6 +226,7 @@ export function AdminView({ tick, refresh, notify }: ViewProps) {
                         {proposal.needTitle}
                         <span className="muted small block">{proposal.needOwnerName}</span>
                       </td>
+                      <td>{proposal.needPriority}</td>
                       <td className="num">{proposal.quantity}</td>
                       <td className="num">{proposal.score}</td>
                       <td className="muted small">{proposal.reasons.join(' · ')}</td>
@@ -253,6 +283,11 @@ export function AdminView({ tick, refresh, notify }: ViewProps) {
                     {entry.orgType && (
                       <span className="muted small block">{ORG_TYPE_LABELS[entry.orgType]}</span>
                     )}
+                    {entry.role === 'logistique' && (
+                      <span className="muted small block">
+                        Périmètre : {entry.perimetre || 'tout le territoire'}
+                      </span>
+                    )}
                   </td>
                   <td>
                     {entry.city}
@@ -260,25 +295,32 @@ export function AdminView({ tick, refresh, notify }: ViewProps) {
                   </td>
                   <td>
                     <span className={chipClass(entry.status)}>
-                      {ACCOUNT_STATUS_LABELS[entry.status]}
+                      {ACCOUNT_STATUS_LABELS[entry.status as AccountStatus]}
                     </span>
                   </td>
                   <td>{formatDate(entry.createdAt)}</td>
                   <td>
-                    {entry.role !== 'admin' && entry.status !== 'actif' && (
-                      <Button size="sm" variant="ghost" onClick={() => void decide(entry, 'actif')}>
-                        Valider
-                      </Button>
-                    )}
-                    {entry.role !== 'admin' && entry.status === 'actif' && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => void decide(entry, 'refuse')}
-                      >
-                        Refuser
-                      </Button>
-                    )}
+                    <div className="card-actions">
+                      {entry.role !== 'admin' && entry.status !== 'actif' && (
+                        <Button size="sm" variant="ghost" onClick={() => void decide(entry, 'actif')}>
+                          Valider
+                        </Button>
+                      )}
+                      {entry.role !== 'admin' && entry.status === 'actif' && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => void decide(entry, 'refuse')}
+                        >
+                          Refuser
+                        </Button>
+                      )}
+                      {entry.role !== 'admin' && (
+                        <Button size="sm" variant="ghost" onClick={() => openRole(entry)}>
+                          <UserCog size={14} /> Rôle
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -286,6 +328,55 @@ export function AdminView({ tick, refresh, notify }: ViewProps) {
           </table>
         </div>
       </details>
+
+      <Modal
+        open={roleTarget !== null}
+        onOpenChange={(next) => !next && setRoleTarget(null)}
+        title="Attribuer un rôle métier"
+        description="Le rôle administrateur ne peut pas être attribué ici. Un compte promu structure doit être validé."
+      >
+        <form className="stack" onSubmit={submitRole}>
+          {roleTarget && (
+            <p className="modal-context">
+              <span>
+                <strong>{roleTarget.displayName}</strong> · {roleTarget.email}
+              </span>
+            </p>
+          )}
+          <Field label="Rôle">
+            <select
+              className="input"
+              value={roleForm.role}
+              onChange={(event) => setRoleForm({ ...roleForm, role: event.target.value })}
+            >
+              <option value="donateur">Donateur</option>
+              <option value="structure">Structure bénéficiaire</option>
+              <option value="logistique">Responsable logistique</option>
+            </select>
+          </Field>
+          {roleForm.role === 'logistique' && (
+            <Field
+              label="Périmètre logistique (facultatif)"
+              hint="Une ou plusieurs régions séparées par des virgules. Vide = tout le territoire."
+            >
+              <input
+                className="input"
+                placeholder="Marrakech-Safi, Souss-Massa"
+                value={roleForm.perimetre}
+                onChange={(event) => setRoleForm({ ...roleForm, perimetre: event.target.value })}
+              />
+            </Field>
+          )}
+          <div className="modal-foot">
+            <Button type="button" variant="ghost" onClick={() => setRoleTarget(null)}>
+              Annuler
+            </Button>
+            <Button type="submit" disabled={roleBusy}>
+              {roleBusy ? 'Enregistrement…' : 'Attribuer le rôle'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   )
 }

@@ -88,3 +88,11 @@ export async function markAllRead(userId: number): Promise<number> {
     userId,
   ])
 }
+
+/** Marks one notification as read, only when it belongs to this user. */
+export async function markRead(userId: number, notificationId: number): Promise<number> {
+  return execute(
+    'UPDATE notifications SET read_at = ? WHERE id = ? AND user_id = ? AND read_at IS NULL',
+    [ts(Date.now()), notificationId, userId],
+  )
+}

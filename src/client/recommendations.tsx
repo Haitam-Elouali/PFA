@@ -41,7 +41,7 @@ export function RecommendationsView({
   return (
     <div className="stack-lg">
       <p className="muted small">
-        Demandes classées par volume manquant, distance et ancienneté, depuis{' '}
+        Demandes classées par volume restant, proximité et ancienneté, depuis{' '}
         <strong>{data?.originRegion ?? user.region}</strong>. Le score est sur 100.
       </p>
 
@@ -108,8 +108,9 @@ export function RecommendationsView({
       )}
 
       <p className="muted small">
-        Score = 45 % du volume manquant + 30 % de proximité + 20 % d’ancienneté + 5 % si la
-        demande n’a reçu aucune promesse.
+        Score = 50 points pour le volume restant + 30 points de proximité + 20 points d’ancienneté
+        (2/3 point par jour, plafond atteint à 30 jours). Région inconnue : 1500 km, soit 0 point de
+        proximité.
       </p>
 
       <DonationDialog

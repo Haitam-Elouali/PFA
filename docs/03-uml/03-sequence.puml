@@ -1,5 +1,5 @@
 @startuml Sequence-don
-title MadrassaSolidarité — scénario simple : de la proposition à la réception d'un don
+title MadrassaSolidarité — scénario : proposition, affectation, décision et réception
 autonumber
 skinparam shadowing false
 skinparam defaultFontName "Segoe UI"
@@ -12,34 +12,44 @@ actor "Responsable\nlogistique" as Logistique
 participant "MadrassaSolidarité" as App
 database "Base de données" as Base
 
-Donateur -> App : proposer un don pour un besoin
-App -> Base : enregistrer le don
+Donateur -> App : proposer un don (besoin souhaité facultatif)
+App -> Base : enregistrer le don (statut proposé)
 Base --> App : don enregistré
-App --> Structure : signaler la proposition
+App --> Structure : notifier la proposition (si besoin souhaité)
 
-Structure -> App : accepter le don (tout ou partie)
-App -> Base : enregistrer la quantité acceptée
-Base --> App : état enregistré
-App --> Donateur : informer de l'acceptation
+Admin -> App : affecter une quantité à un besoin
+App -> Base : vérifier les plafonds et créer l'affectation
+Base --> App : affectation en attente d'acceptation
+App --> Structure : notifier l'affectation à décider
+App --> Donateur : notifier la quantité réservée
 
-Admin -> App : affecter le don à une demande
-App -> Base : enregistrer l'affectation
-Base --> App : affectation enregistrée
-App --> Structure : signaler l'affectation
-App --> Donateur : informer de l'affectation
+Structure -> App : accepter tout ou partie ou refuser l'affectation
+alt Acceptation
+  App -> Base : statut acceptée, quantité acceptée, reliquat libéré
+  App -> Base : recalculer le besoin (satisfaite si couvert)
+  Base --> App : quantités et statut à jour
+else Refus
+  App -> Base : statut refusée, quantité libérée pour réaffectation
+  Base --> App : quantité disponible à nouveau
+end
+App --> Donateur : notifier la décision
 
-Logistique -> App : coordonner et enregistrer la collecte
-App -> Base : enregistrer l'étape de collecte
+Logistique -> App : enregistrer la collecte (dans son périmètre)
+App -> Base : statut en cours de collecte, date et lieu
 Base --> App : étape enregistrée
-App --> Donateur : signaler l'avancement
 
 Logistique -> App : enregistrer la distribution
-App -> Base : enregistrer l'étape de distribution
+App -> Base : statut distribuée, date et lieu
 Base --> App : étape enregistrée
+App --> Structure : demander la confirmation de réception
 
-Structure -> App : confirmer la réception de l'affectation
-App -> Base : confirmer la réception et mettre à jour le besoin
-Base --> App : mise à jour faite
-App --> Donateur : confirmer la réception
-
+Structure -> App : confirmer la réception de l'affectation (une seule fois)
+alt Réception complète
+  App -> Base : statut réception confirmée, quantité reçue
+else Réception partielle (note obligatoire)
+  App -> Base : statut réception partielle, quantité reçue et note
+end
+App -> Base : recalculer besoin et don, journaliser l'opération
+Base --> App : quantités et statuts à jour
+App --> Donateur : notifier la réception ; reçu PDF disponible
 @enduml

@@ -58,6 +58,12 @@ export function ProfileView({
               </span>
             </dd>
           </div>
+          {user.role === 'logistique' && (
+            <div>
+              <dt>Périmètre logistique</dt>
+              <dd>{user.perimetre || 'Tout le territoire'}</dd>
+            </div>
+          )}
         </dl>
       </Card>
 

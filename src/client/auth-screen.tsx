@@ -14,7 +14,13 @@ const DEMOS: { email: string; password: string; role: string }[] = [
   { email: 'donateur@madrassa.ma', password: 'Donateur1234', role: 'Donateur' },
 ]
 
-export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void }) {
+export function AuthScreen({
+  onSignedIn,
+  onPublic,
+}: {
+  onSignedIn: (user: User) => void
+  onPublic: () => void
+}) {
   const [mode, setMode] = useState<AuthMode>('login')
   const [login, setLogin] = useState({ email: '', password: '' })
   const [register, setRegister] = useState({
@@ -90,6 +96,9 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
       </section>
 
       <section className="auth-panel">
+        <button type="button" className="btn btn--ghost btn--sm" onClick={onPublic}>
+          ← Consulter les besoins publics
+        </button>
         <div className="auth-tabs" role="tablist" aria-label="Accès au compte">
           <button
             type="button"

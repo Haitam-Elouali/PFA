@@ -1,27 +1,27 @@
 import { useEffect, useState } from 'react'
 import { MapPin, PackageCheck, Truck } from 'lucide-react'
-import type { Donation } from '../shared/types'
+import type { Affectation } from '../shared/types'
 import { api, errorMessage } from './api'
-import { AffectationList, DonationActions } from './donation-actions'
+import { AffectationList } from './donation-actions'
 import { Card, Empty } from './ui'
 import type { ViewProps } from './shell'
 
-const STAGES = [
-  { key: 'accepte', title: 'À affecter et collecter', icon: MapPin },
-  { key: 'en_collecte', title: 'En collecte', icon: Truck },
-  { key: 'distribue', title: 'À réceptionner par affectation', icon: PackageCheck },
-] as const
+const STAGES: { key: Affectation['status']; title: string; icon: typeof MapPin }[] = [
+  { key: 'acceptee', title: 'Collecte à enregistrer', icon: MapPin },
+  { key: 'en_cours_collecte', title: 'Distribution à enregistrer', icon: Truck },
+  { key: 'distribuee', title: 'Réception à confirmer', icon: PackageCheck },
+]
 
 export function DistributionView({ user, tick, refresh, notify }: ViewProps) {
-  const [donations, setDonations] = useState<Donation[]>([])
+  const [affectations, setAffectations] = useState<Affectation[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let live = true
     void (async () => {
       try {
-        const data = await api<{ donations: Donation[] }>('/api/donations')
-        if (live) setDonations(data.donations)
+        const data = await api<{ affectations: Affectation[] }>('/api/affectations')
+        if (live) setAffectations(data.affectations)
       } catch (cause) {
         if (live) notify(errorMessage(cause), 'error')
       } finally {
@@ -33,19 +33,17 @@ export function DistributionView({ user, tick, refresh, notify }: ViewProps) {
     }
   }, [tick, notify])
 
-  if (loading && donations.length === 0) return <p className="muted">Chargement des opérations…</p>
+  if (loading && affectations.length === 0) return <p className="muted">Chargement des opérations…</p>
 
-  const pending = donations.filter(
-    (donation) =>
-      STAGES.some((stage) => stage.key === donation.status) &&
-      !(donation.status === 'distribue' && donation.receivedAt !== null),
+  const pending = affectations.filter((entry) =>
+    STAGES.some((stage) => stage.key === entry.status),
   )
 
   if (pending.length === 0)
     return (
       <Empty
         title="Aucune opération en cours"
-        description="Les dons acceptés apparaîtront ici pour l’affectation, la collecte et la distribution."
+        description="Les affectations acceptées apparaîtront ici pour la collecte, la distribution et la réception."
       />
     )
 
@@ -53,11 +51,7 @@ export function DistributionView({ user, tick, refresh, notify }: ViewProps) {
     <div className="stack-lg">
       <div className="stage-grid">
         {STAGES.map((stage) => {
-          const rows = donations.filter(
-            (donation) =>
-              donation.status === stage.key &&
-              !(stage.key === 'distribue' && donation.receivedAt !== null),
-          )
+          const rows = affectations.filter((entry) => entry.status === stage.key)
           const Icon = stage.icon
           return (
             <Card key={stage.key} className="stage-card">
@@ -71,30 +65,24 @@ export function DistributionView({ user, tick, refresh, notify }: ViewProps) {
                 <span className="board-count">{rows.length}</span>
               </header>
               {rows.length === 0 ? (
-                <p className="board-empty">Aucun don à cette étape.</p>
+                <p className="board-empty">Aucune affectation à cette étape.</p>
               ) : (
                 <ul className="stage-list">
-                  {rows.map((donation) => (
-                    <li key={donation.id}>
+                  {rows.map((entry) => (
+                    <li key={entry.id}>
                       <div className="stage-item">
                         <div>
-                          <strong>{donation.item}</strong>
+                          <strong>{entry.donationItem}</strong>
                           <span className="muted small block">
-                            {donation.quantity} unités · {donation.donorName}
+                            {entry.quantityAccepted ?? entry.quantityProposed} unité(s) · {entry.donorName}
                           </span>
                           <span className="muted small block">
-                            {donation.needTitle ?? 'Non affecté'}
+                            {entry.needTitle} · {entry.needOwnerName}
                           </span>
                         </div>
-                        <DonationActions
-                          donation={donation}
-                          user={user}
-                          notify={notify}
-                          onDone={refresh}
-                        />
                       </div>
                       <AffectationList
-                        donation={donation}
+                        affectations={[entry]}
                         user={user}
                         notify={notify}
                         onDone={refresh}

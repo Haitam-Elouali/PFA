@@ -64,7 +64,7 @@ L'icône de l'application garde un octogone régulier et un carré ambre, géné
 
 `Button` (primary, ghost, danger, sand ; tailles md, sm, icon), `Card`, `CardHead`, `Field`,
 `Chip` (ok, wait, info, danger, neutral), `ProgressRing`, `Empty`, `Modal` (Radix),
-`Stat`, `Table`, `Board` (kanban 6 colonnes), `Flow` (journal), `Toast`.
+`Stat`, `Table`, `Board` (kanban 9 colonnes), `Flow` (journal), `Toast`.
 
 ## 2. Structure générale
 
@@ -196,7 +196,7 @@ lignes : rôle, adresse e-mail, statut.
 
 | Largeur | Adaptation |
 | --- | --- |
-| ≥ 1180 px | barre latérale fixe de 262 px, kanban 6 colonnes à défilement horizontal, grilles 2 colonnes |
+| ≥ 1180 px | barre latérale fixe de 262 px, kanban 9 colonnes à défilement horizontal, grilles 2 colonnes |
 | 960 – 1179 px | kanban 2 colonnes |
 | ≤ 960 px | barre latérale repliée en bandeau en haut, navigation qui passe à la ligne, grilles sur une colonne, héro empilé |
 | ≤ 720 px | kanban et cartes sur une colonne, carte 340 px, onglets de navigation défilants, marges réduites, `safe-area-inset` respecté |

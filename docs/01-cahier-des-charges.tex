@@ -138,18 +138,20 @@ les objectifs, les acteurs, les exigences fonctionnelles et non fonctionnelles. 
 manques récurrents --- absence de besoins structurés, de validation des bénéficiaires, de
 cycle de vie contrôlé, de journal opposable et de pilotage territorial --- auxquels la
 solution répond. Il présente ensuite ce qui distingue la plateforme des outils existants : une logistique
-collaborative à trois acteurs, un plan d'affectation qui répartit plusieurs dons sur
-plusieurs besoins, et un mode hors-ligne qui laisse l'application utilisable sans réseau. Le document justifie enfin chaque choix
-technologique, détaille la sécurité et la conformité à la loi marocaine 09-08, puis conclut.
+collaborative à cinq profils, un plan d'affectation qui répartit plusieurs dons sur
+plusieurs besoins et une décision d'acceptation portée par la structure. Le document justifie
+enfin chaque choix technologique, détaille la sécurité et la protection des données, puis
+conclut.
 
-La version 3.2 précise la répartition des responsabilités : le donateur propose le matériel
-et suit l'évolution de ses contributions sans organiser la collecte ni la distribution ;
-l'administrateur coordonne et enregistre les étapes de collecte et de distribution dans la
-plateforme ; la structure bénéficiaire accepte les propositions et confirme la réception de
-chaque affectation qui lui est destinée. Les décisions nouvelles --- coordination logistique
-par l'administrateur, confirmation de réception par affectation, table \texttt{affectations}
-et fonctionnalité facultative F3.7 (refus et retrait) --- sont signalées et soumises à la
-validation de l'encadrante.
+La version 3.2 précise la répartition des responsabilités : le donateur propose le matériel,
+peut l'associer à un besoin souhaité, retire ses quantités libres et suit l'évolution de ses
+contributions sans organiser la collecte ni la distribution ; l'administrateur valide les
+comptes, attribue les rôles métier, crée les affectations quantitatives entre dons et
+besoins, peut annuler une affectation en attente et optimise le plan ; la structure
+bénéficiaire accepte tout ou partie ou refuse chaque affectation et confirme la réception une
+seule fois par affectation ; le responsable logistique enregistre la collecte et la
+distribution dans son périmètre régional. La table \texttt{affectations} et les statuts
+propres à l'affectation portent le cycle de vie contrôlé.
 
 % =====================================================================
 %  SOMMAIRE
@@ -186,10 +188,10 @@ souffrent de trois faiblesses structurelles :
         besoins restent ouverts ni quel volume a réellement été distribué.
 \end{itemize}
 
-Le cadre légal marocain encadre par ailleurs la collecte et le traitement des données
-personnelles (loi 09-08 relative à la protection des personnes physiques à l'égard du
-traitement des données à caractère personnel). Une plateforme qui héberge des comptes,
-des adresses et des coordonnées doit donc intégrer cette exigence dès sa conception.
+Une plateforme qui héberge des comptes, des adresses et des coordonnées doit par ailleurs
+intégrer la protection des données personnelles dès sa conception : finalité déterminée,
+minimisation des champs collectés, limitation de la durée de conservation et restriction des
+accès par rôle.
 
 \subsection{Problématique}
 
@@ -279,12 +281,12 @@ Le tableau~\ref{tab:comparatif} reprend les neuf critères pour les cinq famille
 Besoins structurés (catégorie, quantité, statut) & \non & \non & \non & \partiel & \partiel & Catégorie, quantité, région, statut \\
 Validation des structures bénéficiaires & \non & \non & \partiel & \oui & \partiel & Compte structure validé par l'administrateur \\
 Appariement entre un don et un besoin & \non & \non & \non & \partiel & \non & Don rattaché, plafonné au reste à couvrir \\
-Cycle de vie du don suivi & \non & \non & \non & \partiel & \partiel & Proposé, accepté, collecte, distribution, réception \\
+Cycle de vie du don suivi & \non & \non & \non & \partiel & \partiel & Affectation suivie de la décision à la réception \\
 Journal d'audit horodaté & \non & \partiel & \partiel & \non & \oui & Acteur, type, lieu, note, date \\
 Pilotage territorial et statistiques & \non & \partiel & \partiel & \non & \oui & 12 régions, catégories, structures \\
 Reçus et rapports exportables & \non & \non & \oui & \partiel & \oui & Reçu PDF, exports CSV et PDF \\
 Coût et accessibilité & \oui & \oui & \partiel & \oui & \non & Logiciel libre, sans clé d'API \\
-Adaptation au contexte marocain & \partiel & \partiel & \oui & \oui & \partiel & Régions, français, loi 09-08 \\
+Adaptation au contexte marocain & \partiel & \partiel & \oui & \oui & \partiel & Régions, français, cinq profils \\
 \bottomrule
 \end{tabularx}
 
@@ -297,15 +299,16 @@ Adaptation au contexte marocain & \partiel & \partiel & \oui & \oui & \partiel &
 \subsection{Valeur ajoutée : un don suivi de bout en bout}
 
 Le don de matériel scolaire n'est pas un geste isolé. Il part d'une structure qui exprime un
- besoin, passe par un donateur qui offre un lot, et arrive par un administrateur qui organise
- la remise. Les outils actuels ne suivent qu'un seul de ces moments : une annonce, une
- messagerie, un tableur tenu à part. Le fil se casse à chaque passage de relais, et le donateur
- perd de vue ce qu'est devenu son don.
+ besoin, passe par un donateur qui offre un lot, puis par l'administrateur qui affecte et le
+ responsable logistique qui enregistre la collecte et la distribution, jusqu'à la structure qui
+ confirme la réception. Les outils actuels ne suivent qu'un seul de ces moments : une annonce,
+ une messagerie, un tableur tenu à part. Le fil se casse à chaque passage de relais, et le
+ donateur perd de vue ce qu'est devenu son don.
 
 La plateforme apporte une seule chose : la \textbf{continuité de cette information}. Le besoin
- exprimé, la promesse du donateur et la réception confirmée restent une même ligne, tenue par
- les trois acteurs, et lisible sur le terrain, même là où le réseau manque. Chacun voit l'état
- du don sans le redemander, et la générosité devient vérifiable au lieu d'être supposée.
+ exprimé, la proposition du donateur, l'affectation et la réception confirmée restent une même
+ ligne, tenue par les acteurs, et lisible sur le terrain. Chacun voit l'état du don sans le
+ redemander, et la générosité devient vérifiable au lieu d'être supposée.
 
 Cette continuité est ce qui manque au marché. La confiance dans un don dépend de ce que le
  donateur apprend après son geste \cite{donenconfiance,givelink} ; or les plateformes
@@ -324,11 +327,12 @@ Concevoir et développer une plateforme collaborative qui permette :
         matériel et d'en suivre la couverture ;
   \item aux \textbf{donateurs} de proposer des contributions ciblées, de les rattacher
         facultativement à un besoin et d'en suivre l'évolution et la destination ;
-  \item aux \textbf{responsables de la plateforme} de coordonner la logistique, de la
-        proposition jusqu'à la réception, de valider les structures, de superviser les
-        échanges et de produire des états de synthèse ;
-  \item aux \textbf{structures bénéficiaires} d'accepter les propositions et de confirmer la
-        réception du matériel qui leur est affecté ;
+  \item aux \textbf{administrateurs} de valider les comptes, d'attribuer les rôles, de créer
+        les affectations, d'optimiser le plan et de produire les états de synthèse ;
+  \item au \textbf{responsable logistique} d'enregistrer la collecte et la distribution des
+        affectations acceptées dans son périmètre ;
+  \item aux \textbf{structures bénéficiaires} d'accepter tout ou partie ou de refuser une
+        affectation et de confirmer la réception du matériel qui leur est destiné ;
   \item d'assurer la \textbf{traçabilité de bout en bout}, de la publication d'un besoin à la
         confirmation de réception.
 \end{itemize}
@@ -345,8 +349,7 @@ Concevoir et développer une plateforme collaborative qui permette :
   \item Assurer la traçabilité des opérations : acteur, type, lieu, note et horodatage.
   \item Permettre la consultation des besoins par catégorie, région et structure.
   \item Produire des tableaux de bord, des cartes et des statistiques adaptés au rôle connecté.
-  \item Garantir la sécurité des données, le cloisonnement des périmètres et la conformité
-        à la loi 09-08.
+  \item Garantir la sécurité des données et le cloisonnement des périmètres par rôle.
   \item Fournir des documents opposables (reçus PDF, exports CSV/PDF) sans dépendance à un
         service payant.
 \end{enumerate}
@@ -364,23 +367,26 @@ Concevoir et développer une plateforme collaborative qui permette :
 \toprule
 \textbf{Acteur} & \textbf{Description} & \textbf{Droits principaux} \\
 \midrule
-Utilisateur & Personne non authentifiée. & Créer un compte donateur, établissement ou
-association ; se connecter. \\
+Visiteur & Personne non authentifiée. & Consulter les besoins et la carte en lecture seule,
+créer un compte donateur, établissement ou association, se connecter. \\
 Donateur & Particulier ou entreprise proposant du matériel. & Créer et gérer son profil,
 publier une proposition de don (matériel, catégorie, quantité, caractéristiques), l'associer
-facultativement à un besoin existant, consulter le statut de ses propositions, suivre
-l'évolution et la destination de ses contributions, consulter son historique et ses reçus. \\
+facultativement à un besoin existant, retirer les quantités encore libres, consulter le statut
+de ses propositions, suivre l'évolution et la destination de ses contributions, télécharger
+ses reçus PDF. \\
 Structure bénéficiaire & Établissement scolaire ou association. & Créer et gérer son profil,
-publier ses besoins, modifier ses demandes selon les règles métier, consulter et filtrer les
-besoins, accepter tout ou partie d'une proposition de don, refuser une proposition (F3.7),
-consulter les dons qui lui sont affectés, confirmer la réception du matériel, consulter son
+publier des besoins priorisés, modifier ses demandes selon les règles métier, clôturer ou
+rouvrir une demande, accepter tout ou partie ou refuser une affectation, consulter les dons
+qui lui sont affectés, confirmer la réception une fois par affectation, consulter son
 historique et ses statistiques. \\
+Responsable logistique & Chargé de la coordination numérique des opérations logistiques. &
+Enregistrer la collecte et la distribution des affectations acceptées dans son périmètre
+régional, consulter les dons et l'historique logistique. \\
 Administrateur & Responsable de la plateforme. & Valider ou refuser les comptes structures,
-gérer les rôles et les autorisations, superviser les utilisateurs, les demandes et les dons,
-coordonner l'organisation des collectes, coordonner et suivre la distribution des dons,
-réaliser les affectations quantitatives entre dons et besoins, superviser les opérations,
-consulter et contrôler le journal des opérations, produire les rapports et les statistiques
-globales, gérer l'optimisation des affectations. \\
+attribuer les rôles métier et le périmètre logistique, superviser les utilisateurs, les
+demandes et les dons, créer et annuler les affectations quantitatives, optimiser les
+affectations, superviser les opérations, consulter et contrôler le journal, produire les
+rapports et statistiques globales (exports CSV / PDF). \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -390,15 +396,13 @@ demande avant validation par un administrateur. Un compte refusé ne peut ni pub
 accepter de don.
 
 \textbf{Coordination numérique et transport physique.} Le donateur ne coordonne ni ne
-déclenche la collecte ou la distribution dans la plateforme. La responsabilité de
-l'administrateur porte sur la coordination et l'enregistrement des étapes dans la plateforme,
-ainsi que sur le suivi et la traçabilité des opérations. Le présent cahier des charges ne désigne pas de
-transporteur physique : le donateur met le matériel à disposition selon les modalités
-convenues hors plateforme, et la remise physique n'est pas modélisée comme une action
-distincte. Cette limite est signalée : si l'encadrante souhaite un responsable logistique
-distinct, un acteur \og Responsable logistique\fg{} pourra être introduit après validation,
-avec ses propres droits (planification des créneaux, enregistrement du transport) et son
-périmètre de données. Cette évolution n'est pas incluse dans la version 3.2.
+déclenche la collecte ou la distribution dans la plateforme. La coordination numérique et
+l'enregistrement des étapes de collecte et de distribution appartiennent au responsable
+logistique, dans la limite de son périmètre régional ; l'administrateur crée et annule les
+affectations et optimise le plan. Le présent cahier des charges ne désigne pas de transporteur
+physique : la remise physique n'est pas modélisée comme une action distincte. Le responsable
+logistique est un rôle métier attribué par l'administrateur ; le formulaire public ne crée
+jamais de compte administrateur ni de compte logistique.
 
 \subsection{Règles d'accès transverses}
 
@@ -414,10 +418,10 @@ périmètre de données. Cette évolution n'est pas incluse dans la version 3.2.
         métier, et une seule fois ; le contrôle est effectué côté serveur à partir de la
         session, du rôle et de la propriété de la ressource, jamais à partir de l'interface.
   \item Chaque transition du cycle de vie est réservée à l'acteur autorisé : le donateur
-        propose et retire (F3.7) sa proposition avant acceptation ; la structure propriétaire
-        du besoin accepte ou refuse (F3.7) la proposition et confirme la réception ;
-        l'administrateur coordonne et enregistre la collecte et la distribution et réalise les
-        affectations.
+        propose, retire ses quantités libres et demande son reçu ; l'administrateur crée ou
+        annule une affectation en attente ; la structure propriétaire du besoin accepte tout ou
+        partie ou refuse l'affectation, puis confirme la réception ; le responsable logistique
+        enregistre la collecte et la distribution dans son périmètre.
 \end{enumerate}
 
 \section{Exigences fonctionnelles}
@@ -460,15 +464,16 @@ F1.6 & Notification du demandeur lors de la décision de validation ou de refus.
 \textbf{Réf.} & \textbf{Exigence} & \textbf{Priorité} \\
 \midrule
 F2.1 & Publication d'une demande : intitulé, description, type de matériel (catégorie),
-quantité, région et ville. & \must \\
+quantité, région, ville et priorité (basse, normale, haute, urgente). & \must \\
 F2.2 & Modification d'une demande par sa structure propriétaire, dans la limite des
-engagements déjà pris. & \must \\
-F2.3 & Consultation et filtrage par recherche, région, catégorie et statut. & \must \\
-F2.4 & Mise à jour du statut d'une demande par sa structure : \emph{ouverte},
-\emph{satisfaite}, \emph{clôturée} ; passage automatique à \emph{satisfaite} lorsque la
-quantité promise couvre le besoin. & \must \\
+engagements et réservations déjà pris. & \must \\
+F2.3 & Consultation et filtrage par recherche, région, catégorie, priorité et statut ;
+lecture publique en liste et sur la carte. & \must \\
+F2.4 & Clôture et réouverture d'une demande par sa structure ; statut \emph{ouverte},
+\emph{satisfaite}, \emph{clôturée} ; passage automatique à \emph{satisfaite} lorsque les
+quantités acceptées couvrent le besoin. & \must \\
 F2.5 & Refus des incohérences : quantité nulle ou négative, quantité inférieure aux
-engagements déjà enregistrés. & \must \\
+engagements et réservations déjà enregistrés. & \must \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -485,27 +490,24 @@ engagements déjà enregistrés. & \must \\
 F3.1 & Proposition d'un don : matériel, catégorie, quantité et caractéristiques. & \must \\
 F3.2 & Association facultative d'un don à un besoin existant : le donateur peut indiquer un
 besoin cible souhaité, qui ne vaut pas affectation effective. & \must \\
-F3.3 & Gestion des quantités proposées et acceptées : le donateur fixe la quantité proposée,
-la structure accepte tout ou partie ; refus d'une quantité supérieure au reste à couvrir de
-la demande. & \must \\
-F3.4 & Cycle de vie : proposé, accepté, en cours de collecte, distribué ; la réception est
-confirmée par affectation. & \must \\
-F3.5 & Transitions réservées : acceptation et refus par la structure bénéficiaire propriétaire
-du besoin ; retrait par le donateur avant acceptation (F3.7) ; collecte et distribution
-coordonnées et enregistrées par l'administrateur ; réception confirmée par la structure
-bénéficiaire destinataire. \avalider{} & \must \\
-F3.6 & Aucune étape ne peut être sautée ni rejouée. & \must \\
-F3.7 & \textbf{Nouvelle fonctionnalité facultative, à valider} : refus d'une proposition par
-la structure bénéficiaire avant acceptation et retrait d'une proposition par le donateur
-avant acceptation, avec motif facultatif, notification interne et journalisation. & \could \\
+F3.3 & Gestion des quantités calculées côté serveur : proposée, réservée, engagée,
+réceptionnée, disponible. Le donateur fixe la quantité proposée ; l'administrateur crée
+l'affectation dans la limite de la quantité disponible et du reste à couvrir du besoin
+(réservations déduites) ; la structure accepte tout ou partie. & \must \\
+F3.4 & Cycle de vie de l'affectation : en attente d'acceptation, acceptée, refusée, en cours
+de collecte, distribuée, réception confirmée, réception partielle, annulée ; statut global du
+don calculé depuis ses affectations. & \must \\
+F3.5 & Transitions réservées : décision (accepter tout ou partie ou refuser) et réception par
+la structure bénéficiaire propriétaire du besoin ; annulation d'une affectation en attente par
+l'administrateur ; collecte et distribution enregistrées par le responsable logistique dans
+son périmètre ; retrait des quantités libres par le donateur. & \must \\
+F3.6 & Aucune étape ne peut être sautée ni rejouée ; une décision est unique par affectation
+et une réception est unique par affectation. & \must \\
+F3.7 & Retrait des quantités libres par le donateur (hors réservations et engagements), avec
+motif facultatif, notification interne et journalisation. & \must \\
 \bottomrule
 \end{tabularx}
 \end{table}
-
-\noindent\footnotesize F3.1 à F3.4 et F3.6 reprennent les exigences de la version 3.1.
-F3.5 est corrigée : la coordination de la collecte et de la distribution appartient à
-l'administrateur, la réception à la structure bénéficiaire. F3.7 est une proposition nouvelle,
-précisée en section~5.8 et soumise à validation.
 
 \subsection{Module 4 --- Collecte et distribution}
 
@@ -516,14 +518,16 @@ précisée en section~5.8 et soumise à validation.
 \toprule
 \textbf{Réf.} & \textbf{Exigence} & \textbf{Priorité} \\
 \midrule
-F4.1 & Organisation de la collecte : l'administrateur coordonne et enregistre le lieu et le
-commentaire dans la plateforme, puis suit l'avancement. \avalider{} & \must \\
+F4.1 & Collecte et distribution : le responsable logistique enregistre le lieu et le
+commentaire dans la plateforme, uniquement pour les affectations de son périmètre régional.
+& \must \\
 F4.2 & Affectation quantitative des dons aux besoins des structures bénéficiaires, réalisée
-par l'administrateur après prévisualisation et contrôle des quantités restantes ; un même
+par l'administrateur après prévisualisation et contrôle des quantités disponibles ; un même
 don peut être réparti entre plusieurs besoins et un besoin peut recevoir plusieurs dons. & \must \\
 F4.3 & Confirmation de réception par la structure bénéficiaire pour chaque affectation
 destinée à son besoin, unique par affectation et horodatée côté serveur ; la quantité reçue
-est enregistrée. \avalider{} & \must \\
+est enregistrée entre zéro et la quantité acceptée ; une réception partielle exige un
+commentaire. & \must \\
 F4.4 & Conservation de l'historique des opérations : journal en ajout seul avec acteur,
 type, lieu, note et date. & \must \\
 F4.5 & Historique filtrable et cloisonné par périmètre. & \must \\
@@ -531,11 +535,10 @@ F4.5 & Historique filtrable et cloisonné par périmètre. & \must \\
 \end{tabularx}
 \end{table}
 
-\noindent\footnotesize F4.1, F4.2 et F4.3 sont précisées : l'administrateur coordonne et
-enregistre les étapes de collecte et de distribution dans la plateforme et réalise les
-affectations quantitatives ; il n'est pas pour autant le transporteur physique du matériel.
-La structure bénéficiaire confirme la réception de chaque affectation qui la concerne.
-F4.4 et F4.5 sont conservées.
+\noindent\footnotesize Le responsable logistique enregistre les étapes de collecte et de
+distribution dans la plateforme sans être le transporteur physique du matériel.
+L'administrateur réalise les affectations quantitatives. La structure bénéficiaire confirme
+la réception de chaque affectation qui la concerne.
 
 \subsection{Module 5 --- Tableau de bord et statistiques}
 
@@ -572,8 +575,8 @@ F6.1 & Cartographie interactive des besoins par région, filtrable par catégori
 F6.2 & Recommandation de dons selon le besoin et la proximité géographique. & \could \\
 F6.3 & Notifications automatiques à chaque étape du cycle de vie. & \could \\
 F6.4 & Génération de reçus PDF et de rapports CSV ou PDF. & \could \\
-F6.5 & Application mobile installable (PWA) avec coquille hors ligne. & \could \\
-F6.6 & Optimisation de l'affectation des dons (quantités et priorités). & \could \\
+F6.6 & Optimisation de l'affectation des dons : score 35 / 20 / 45 (proximité, adéquation,
+priorité) et départage par le besoin souhaité. & \could \\
 F6.7 & Historique exportable et filtres par type d'opération. & \should \\
 \bottomrule
 \end{tabularx}
@@ -582,25 +585,26 @@ F6.7 & Historique exportable et filtres par type d'opération. & \should \\
 \subsection{Règles métier transverses}
 
 \begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
-  \item \textbf{Plafonnement} : pour chaque besoin, la somme des quantités acceptées ne peut
-        dépasser la quantité demandée ; pour chaque don, la somme des quantités affectées ne
-        peut dépasser la quantité acceptée. Le contrôle est effectué à la proposition, à
-        l'acceptation et à l'affectation, dans une transaction.
+  \item \textbf{Plafonnement} : pour chaque besoin, la somme des quantités engagées et
+        réservées ne peut dépasser la quantité demandée ; pour chaque don, la somme des
+        quantités réservées et engagées, ajoutée aux quantités retirées, ne peut dépasser la
+        quantité proposée. Le contrôle est effectué à la création de l'affectation et à
+        l'acceptation, dans une transaction avec verrouillage.
   \item \textbf{Séquence} : une action hors séquence est refusée avec un code 409 et un
         message rappelant le statut courant.
-  \item \textbf{Responsabilités} : l'acceptation et le refus d'une proposition appartiennent
-        à la structure propriétaire du besoin ; le retrait appartient au donateur avant
-        acceptation (F3.7) ; la coordination et l'enregistrement de la collecte et de la
-        distribution appartiennent à l'administrateur ; la confirmation de réception
-        appartient exclusivement à la structure bénéficiaire destinataire ; le donateur
-        publie sa proposition et consulte son suivi sans déclencher les étapes logistiques.
+  \item \textbf{Responsabilités} : la décision (accepter tout ou partie ou refuser) et la
+        réception appartiennent à la structure propriétaire du besoin ; le retrait des
+        quantités libres appartient au donateur ; la collecte et la distribution sont
+        enregistrées par le responsable logistique dans son périmètre ; l'administrateur crée
+        et annule les affectations en attente et attribue les rôles métier.
   \item \textbf{Affectation} : l'administrateur réalise chaque affectation quantitative
-        entre un don et un besoin, après prévisualisation ; il en est responsable et il est
-        journalisé. Le rattachement facultatif à un besoin (F3.2) reste une préférence du
-        donateur et ne remplace pas l'affectation effective.
+        entre un don et un besoin, après prévisualisation ou optimisation ; elle est
+        journalisée avec le score et ses raisons. Le besoin souhaité (F3.2) reste une
+        préférence du donateur et ne remplace pas l'affectation effective.
   \item \textbf{Réception} : possible uniquement après l'enregistrement de la distribution,
         une seule fois par affectation, et horodatée côté serveur ; la quantité reçue est
-        enregistrée sur l'affectation.
+        enregistrée sur l'affectation, entre zéro et la quantité acceptée ; une réception
+        partielle exige une note.
   \item \textbf{Traçabilité} : chaque transition écrit une ligne dans le journal des
         opérations, en ajout seul (\emph{append-only}), avec l'acteur, le type, le lieu, la
         note et la date serveur.
@@ -620,32 +624,21 @@ exécute et la condition vérifiée côté serveur.
 \toprule
 \textbf{Transition} & \textbf{Acteur autorisé} & \textbf{Condition vérifiée côté serveur} \\
 \midrule
-Proposé $\rightarrow$ accepté & Structure propriétaire du besoin & Quantité acceptée positive et inférieure ou égale au reste à couvrir ; verrouillage du besoin. \\
-Proposé $\rightarrow$ retiré & Donateur propriétaire (F3.7) & Proposition non encore acceptée ; motif facultatif. \\
-Proposé $\rightarrow$ refusé & Structure propriétaire (F3.7) & Proposition non encore acceptée ; motif facultatif. \\
-Accepté $\rightarrow$ en cours de collecte & Administrateur & Don accepté et affectation enregistrée ; lieu et commentaire de collecte. \\
-En cours de collecte $\rightarrow$ distribué & Administrateur & Collecte enregistrée pour ce don ou cette affectation. \\
-Distribué $\rightarrow$ réception confirmée & Structure bénéficiaire destinataire & Distribution enregistrée ; une seule confirmation par affectation, horodatée côté serveur. \\
+Création $\rightarrow$ en attente d'acceptation & Administrateur & Don disponible, besoin ouvert de même catégorie, structure validée, plafonds du don et du besoin respectés ; verrouillage. \\
+En attente $\rightarrow$ acceptée & Structure propriétaire du besoin & Quantité acceptée entre un et la quantité proposée ; reliquat libéré ; besoin recalculé. \\
+En attente $\rightarrow$ refusée & Structure propriétaire du besoin & Décision unique ; quantité proposée libérée. \\
+En attente $\rightarrow$ annulée & Administrateur & Aucune décision encore prise ; quantité proposée libérée. \\
+Acceptée $\rightarrow$ en cours de collecte & Responsable logistique & Région du besoin dans le périmètre ; lieu et commentaire de collecte. \\
+En cours de collecte $\rightarrow$ distribuée & Responsable logistique & Collecte enregistrée ; région dans le périmètre. \\
+Distribuée $\rightarrow$ réception confirmée / partielle & Structure propriétaire du besoin & Distribution enregistrée ; confirmation unique, horodatée côté serveur ; note obligatoire si partielle. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{Nouvelles fonctionnalités proposées à l'étude}
+\subsection{Extensions proposées à l'étude}
 
-Les fonctionnalités ci-dessous ne font pas partie du périmètre obligatoire de la version 3.1.
-Elles sont proposées pour examen, avec leur priorité MoSCoW ; aucune n'est intégrée au
-périmètre obligatoire avant l'accord de l'encadrante.
-
-\paragraph{F3.7 --- Refus et retrait d'une proposition de don (priorité \could).}
-\textbf{Intérêt :} libérer rapidement une proposition que la structure ne peut pas honorer
-et permettre au donateur de corriger ou retirer une offre devenue indisponible.
-\textbf{Description :} la structure propriétaire refuse une proposition avant acceptation ;
-le donateur retire sa proposition avant acceptation ; un motif facultatif peut être saisi.
-\textbf{Acteurs :} structure bénéficiaire, donateur ; l'administrateur consulte le journal.
-\textbf{Règles métier :} refus et retrait possibles uniquement au statut \emph{proposé} ;
-statut final \emph{refusé} ou \emph{retiré} ; notification interne au donateur ou à la
-structure ; journalisation en ajout seul. \textbf{Statut :} nouvelle fonctionnalité
-facultative, \avalider.
+Les extensions ci-dessous ne font pas partie du périmètre livré ; elles restent des
+propositions pour la suite du projet.
 
 \paragraph{Planification des créneaux de collecte (priorité \should).}
 \textbf{Intérêt :} réduire les rendez-vous manqués et donner une visibilité commune sur les
@@ -675,23 +668,18 @@ tant que la proposition n'est pas acceptée ; elle est affichée à la structure
 journalisée ; elle ne remplace pas le contrôle à la réception. \textbf{Statut :} extension
 proposée, \avalider.
 
-\subsection{Décisions métier à valider}
+\subsection{Décisions métier retenues et points ouverts}
 
-Les points suivants ne figurent pas comme exigences approuvées dans la version 3.1 et
-nécessitent la validation de l'encadrante avant d'être tenus pour définitifs :
+Le périmètre retenu pour la version 3.2 est le suivant : cinq profils (visiteur, donateur,
+structure bénéficiaire, responsable logistique, administrateur) ; sept tables, dont
+\texttt{affectations} ; une affectation créée par l'administrateur puis acceptée, acceptée
+partiellement, refusée ou annulée ; une collecte et une distribution enregistrées par le
+responsable logistique dans son périmètre ; une réception unique et horodatée par affectation ;
+un retrait des quantités libres par le donateur ; des exports globaux réservés à
+l'administrateur.
 
-\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
-  \item l'administrateur de la plateforme est-il le responsable qui coordonne et enregistre
-        les étapes de collecte et de distribution dans le système ?
-  \item qui assure le transport physique du matériel et où a lieu la remise ?
-  \item la confirmation de réception est-elle portée par chaque affectation, avec
-        enregistrement de la quantité reçue ?
-  \item la fonctionnalité F3.7 (refus et retrait avant acceptation) est-elle retenue ?
-  \item le passage de six à sept tables, avec la table \texttt{affectations}, est-il
-        approuvé ?
-  \item les extensions créneaux de collecte, signalement d'anomalies et état du matériel
-        sont-elles retenues, et à quelle priorité ?
-\end{enumerate}
+Le transport physique du matériel et la remise réelle restent hors plateforme. Les extensions
+(créneaux de collecte, signalement d'anomalies, état du matériel) restent à l'étude.
 
 % =====================================================================
 \section{Exigences non fonctionnelles}
@@ -788,9 +776,6 @@ argon2id & hachage des mots de passe & algorithme recommandé par l'OWASP ; four
  compilation \\
 pdf-lib & reçus et rapports PDF & produit les PDF côté serveur en JavaScript : ni service
  externe, ni binaire système, ni navigateur \emph{headless} \\
-Application installable (PWA) & installation sur mobile et bureau & un manifeste et un
- service worker suffisent : installation depuis le navigateur et coquille consultable hors
- ligne, sans store \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -814,7 +799,7 @@ L'application tient dans un seul processus : ce processus sert l'interface et l'
 ]
 \node[b, fill=primary!10] (c)
   {\textbf{1. Navigateur --- poste de l'utilisateur}\\   React 19 : écrans, carte, graphiques\\
-   Service worker : coquille et fichiers mis en cache};
+   Interface compilée par Vite 6, servie par le serveur};
 \node[b, below=of c] (s)
   {\textbf{2. Serveur --- un processus Node.js 22}\\
    Hono : routes \texttt{/api} et fichiers statiques\\
@@ -842,8 +827,8 @@ L'application tient dans un seul processus : ce processus sert l'interface et l'
 \paragraph{Le navigateur affiche.}
  Il ne contient aucune règle métier et n'a aucun accès à la base. Il demande des données au
  serveur, les affiche et envoie les actions de l'utilisateur. Un seul code sert l'ordinateur,
- la tablette et le mobile. Le service worker garde une copie de la page : l'application
- s'installe et s'ouvre hors ligne, mais les données viennent toujours du serveur.
+ la tablette et le mobile. Les données et les actions viennent toujours du serveur ; le
+ navigateur ne conserve aucune règle métier.
 
 \Needspace{15\baselineskip}
 \paragraph{Le serveur décide.}
@@ -877,16 +862,16 @@ L'application tient dans un seul processus : ce processus sert l'interface et l'
  sans réseau, la carte disparaît, le reste de l'application fonctionne.
 
 \paragraph{Une action de bout en bout.}
- Prenons l'acceptation d'un don par la structure bénéficiaire propriétaire du besoin.
+ Prenons la décision d'une structure sur une affectation créée par l'administrateur.
  (1) Le navigateur envoie une requête JSON au serveur, avec le cookie de session.
- (2) Le serveur vérifie l'origine, la session et le rôle, puis lit le don en base.
- (3) Il ouvre une transaction, verrouille le besoin concerné, recalcule le reste à couvrir
- et refuse si la quantité dépasse ou si le don n'appartient pas au périmètre de la structure.
- (4) Il met le don au statut accepté, crée ou met à jour l'affectation correspondante, écrit
- une ligne au journal et une notification. (5) Il valide la transaction et renvoie le don à
- jour ; le navigateur redessine l'écran. La collecte et la distribution suivent le même
- modèle, déclenchées et journalisées par l'administrateur ; la confirmation de réception
- est déclenchée par la structure destinataire, pour chaque affectation.
+ (2) Le serveur vérifie l'origine, la session et le rôle, puis lit l'affectation en base.
+ (3) Il ouvre une transaction, verrouille l'affectation, vérifie qu'elle appartient bien à la
+ structure et qu'elle attend encore une décision. (4) Il enregistre la quantité acceptée (ou
+ le refus), libère le reliquat, recalcule les quantités du don et le statut du besoin,
+ écrit une ligne au journal et une notification. (5) Il valide la transaction et renvoie
+ l'affectation à jour ; le navigateur redessine l'écran. La collecte et la distribution sont
+ enregistrées par le responsable logistique dans son périmètre ; la réception est confirmée
+ par la structure destinataire, une seule fois par affectation.
 
 \paragraph{Pourquoi ce découpage.}
  Chaque couche a une seule responsabilité, donc elle se remplace sans toucher aux autres :
@@ -897,13 +882,12 @@ L'application tient dans un seul processus : ce processus sert l'interface et l'
 \section{Sécurité, conformité et exploitation}
 % =====================================================================
 
-\subsection{Cadre légal et données personnelles}
+\subsection{Données personnelles}
 
 La plateforme traite des données à caractère personnel : identité du responsable, adresse
-e-mail, téléphone, organisme, région et ville. Elle relève de la loi marocaine 09-08 et des
-recommandations de la CNDP \cite{cndp}. Quatre principes sont appliqués : finalité déterminée,
-minimisation des champs collectés, limitation de la durée de conservation et restriction des
-accès par rôle.
+e-mail, téléphone, organisme, région et ville. Quatre principes sont appliqués : finalité
+déterminée, minimisation des champs collectés, limitation de la durée de conservation et
+restriction des accès par rôle.
 
 \begin{table}[H]
 \centering
@@ -1001,20 +985,21 @@ et l'affectation étendue à la programmation linéaire.
         avec lieu et commentaire. Le donateur propose le matériel et le met à disposition ;
         l'application ne lui attribue pas la coordination de la collecte et ne désigne pas
         le transporteur physique.
-  \item[Distribution] Étape coordonnée et enregistrée dans la plateforme par
-        l'administrateur, suivie jusqu'à la confirmation de réception par la structure
-        destinataire ; elle ne désigne pas le transporteur physique.
+  \item[Distribution] Étape enregistrée dans la plateforme par le responsable logistique,
+        suivie jusqu'à la confirmation de réception par la structure destinataire ; elle ne
+        désigne pas le transporteur physique.
   \item[Réception] Confirmation unique et horodatée côté serveur par la structure
         bénéficiaire destinataire pour une affectation donnée, avec quantité reçue et note
-        éventuelle.
-  \item[Refus / retrait] Refus d'une proposition par la structure bénéficiaire ou retrait
-        par le donateur avant acceptation (F3.7, fonctionnalité facultative proposée).
-  \item[Responsable logistique] Acteur distinct envisagé pour le transport et les créneaux
-        de collecte ; évolution proposée, non incluse dans la version 3.2.
-  \item[Périmètre] Ensemble des données qu'un rôle est autorisé à consulter ou modifier.
-  \item[PWA] \emph{Progressive Web App} : application web installable, avec manifeste et
-        service worker.  \item[Mode hors ligne] Fonctionnement de l'application installée sans connexion :
-        l'interface reste disponible ; les données et les actions demandent le réseau.
+        éventuelle ; une réception partielle exige une note.
+  \item[Affectation] Lien quantitatif entre un don et un besoin, créé par l'administrateur ;
+        elle porte son propre statut (en attente d'acceptation, acceptée, refusée, en cours de
+        collecte, distribuée, réception confirmée, réception partielle, annulée).
+  \item[Refus / retrait] Refus d'une affectation par la structure bénéficiaire ; retrait des
+        quantités libres par le donateur.
+  \item[Responsable logistique] Acteur disposant d'un périmètre régional ; il enregistre la
+        collecte et la distribution.
+  \item[Périmètre] Ensemble des données qu'un rôle est autorisé à consulter ou modifier ; pour
+        le responsable logistique, liste de régions (vide = tout le territoire).
   \item[CSRF] \emph{Cross-Site Request Forgery} : falsification de requête entre sites.
   \item[MVCC] \emph{Multi-Version Concurrency Control} : contrôle de concurrence par versions
         multiples, utilisé par PostgreSQL.

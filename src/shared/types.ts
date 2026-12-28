@@ -2,28 +2,42 @@ export type Role = 'admin' | 'logistique' | 'donateur' | 'structure'
 export type OrgType = 'etablissement' | 'association'
 export type AccountStatus = 'actif' | 'en_attente' | 'refuse'
 export type NeedStatus = 'ouverte' | 'satisfaite' | 'cloturee'
+export type NeedPriority = 'basse' | 'normale' | 'haute' | 'urgente'
+
+/** Life cycle of one quantitative assignment (one donation → one need). */
+export type AffectationStatus =
+  | 'en_attente_acceptation'
+  | 'acceptee'
+  | 'refusee'
+  | 'en_cours_collecte'
+  | 'distribuee'
+  | 'reception_confirmee'
+  | 'reception_partielle'
+  | 'annulee'
+
+/** Global status of a donation, computed from its affectations and its free quantity. */
 export type DonationStatus =
   | 'propose'
+  | 'en_attente_acceptation'
   | 'accepte'
-  | 'en_collecte'
+  | 'en_cours_collecte'
   | 'distribue'
+  | 'reception_partielle'
+  | 'receptionne'
   | 'refuse'
   | 'retire'
+
 export type OperationType =
   | 'proposition'
   | 'affectation'
   | 'acceptation'
   | 'refus'
+  | 'annulation'
   | 'retrait'
   | 'collecte'
   | 'distribution'
   | 'reception'
-
-/**
- * Life-cycle actions available on a donation. Reception is confirmed per
- * affectation, not on the donation itself.
- */
-export type ActionName = 'accepter' | 'refuser' | 'retirer' | 'collecter' | 'distribuer'
+  | 'compte'
 
 export const CATEGORIES = [
   { id: 'fournitures', label: 'Fournitures scolaires' },
@@ -62,6 +76,30 @@ export const ROLE_LABELS: Record<Role, string> = {
   structure: 'Structure bénéficiaire',
 }
 
+export const PRIORITIES: { id: NeedPriority; label: string; points: number }[] = [
+  { id: 'basse', label: 'Basse', points: 10 },
+  { id: 'normale', label: 'Normale', points: 20 },
+  { id: 'haute', label: 'Haute', points: 30 },
+  { id: 'urgente', label: 'Urgente', points: 45 },
+]
+
+export const PRIORITY_IDS = PRIORITIES.map((entry) => entry.id)
+
+export const PRIORITY_LABELS: Record<NeedPriority, string> = {
+  basse: 'Basse',
+  normale: 'Normale',
+  haute: 'Haute',
+  urgente: 'Urgente',
+}
+
+/** Points given to a need priority in the assignment score (maximum 45). */
+export const PRIORITY_POINTS: Record<NeedPriority, number> = {
+  basse: 10,
+  normale: 20,
+  haute: 30,
+  urgente: 45,
+}
+
 /** Approximate centroids of the 12 Moroccan regions, for proximity scoring. */
 export const REGION_COORDS: Record<string, { lat: number; lng: number }> = {
   'Casablanca-Settat': { lat: 33.2, lng: -7.4 },
@@ -95,11 +133,25 @@ export const NEED_STATUS_LABELS: Record<NeedStatus, string> = {
   cloturee: 'Clôturée',
 }
 
+export const AFFECTATION_STATUS_LABELS: Record<AffectationStatus, string> = {
+  en_attente_acceptation: 'En attente d’acceptation',
+  acceptee: 'Acceptée',
+  refusee: 'Refusée',
+  en_cours_collecte: 'En cours de collecte',
+  distribuee: 'Distribuée',
+  reception_confirmee: 'Réception confirmée',
+  reception_partielle: 'Réception partielle',
+  annulee: 'Annulée',
+}
+
 export const DONATION_STATUS_LABELS: Record<DonationStatus, string> = {
   propose: 'Proposé',
+  en_attente_acceptation: 'En attente d’acceptation',
   accepte: 'Accepté',
-  en_collecte: 'En collecte',
+  en_cours_collecte: 'En collecte',
   distribue: 'Distribué',
+  reception_partielle: 'Réception partielle',
+  receptionne: 'Réceptionné',
   refuse: 'Refusé',
   retire: 'Retiré',
 }
@@ -107,12 +159,14 @@ export const DONATION_STATUS_LABELS: Record<DonationStatus, string> = {
 export const OPERATION_LABELS: Record<OperationType, string> = {
   proposition: 'Proposition de don',
   affectation: 'Affectation à une demande',
-  acceptation: 'Acceptation',
-  refus: 'Refus de la proposition',
-  retrait: 'Retrait de la proposition',
+  acceptation: 'Acceptation d’une affectation',
+  refus: 'Refus d’une affectation',
+  annulation: 'Annulation d’une affectation',
+  retrait: 'Retrait de quantités proposées',
   collecte: 'Collecte',
   distribution: 'Distribution',
   reception: 'Réception confirmée',
+  compte: 'Gestion de compte',
 }
 
 /** The signed-in account, as returned by the API. */
@@ -126,6 +180,8 @@ export type User = {
   phone: string
   region: string
   city: string
+  /** Regions assigned to the logistics manager, comma-separated; empty = all. */
+  perimetre: string
   status: AccountStatus
   createdAt: number
 }
@@ -143,9 +199,12 @@ export type Need = {
   quantity: number
   region: string
   city: string
+  priority: NeedPriority
   status: NeedStatus
-  /** Quantity already covered by accepted, collected or distributed donations. */
+  /** Quantity accepted and still valid (engaged). */
   committed: number
+  /** Quantity of affectations waiting for the structure decision. */
+  reserved: number
   /** Quantity confirmed as received by the beneficiary structure. */
   received: number
   createdAt: number
@@ -154,23 +213,34 @@ export type Need = {
 
 /**
  * Quantitative link between one donation and one need, created by an
- * administrator. Reception is confirmed on the affectation by the structure
- * that owns the need.
+ * administrator. It carries its own status; the structure that owns the need
+ * accepts, accepts partially or refuses it. Reception is confirmed once on
+ * this affectation.
  */
 export type Affectation = {
   id: number
   donationId: number
+  donationItem: string
+  donationCategoryId: string
+  donorId: number
+  donorName: string
   needId: number
   needTitle: string
   needOwnerId: number
   needOwnerName: string
-  quantity: number
-  receivedQuantity: number | null
+  needRegion: string
+  quantityProposed: number
+  quantityAccepted: number | null
+  quantityReceived: number | null
+  status: AffectationStatus
   note: string
   adminId: number
   adminName: string
-  receptionConfirmedAt: number | null
-  receptionNote: string
+  dateAcceptation: number | null
+  dateCollecte: number | null
+  dateDistribution: number | null
+  dateReception: number | null
+  noteReception: string
   createdAt: number
 }
 
@@ -179,7 +249,7 @@ export type Donation = {
   donorId: number
   donorName: string
   donorRegion: string
-  /** Preferred need of the donor (F3.2); not the effective affectation. */
+  /** Preferred need of the donor; a preference, never a definitive assignment. */
   needId: number | null
   needTitle: string | null
   needOwnerId: number | null
@@ -187,13 +257,21 @@ export type Donation = {
   needRemaining: number | null
   categoryId: string
   item: string
+  /** Quantity offered by the donor. */
   quantity: number
-  /** Quantity accepted by the structure (all or part of the proposal). */
+  /** Quantity definitively withdrawn by the donor. */
+  withdrawnQuantity: number
+  /** Quantity reserved by affectations waiting for the structure decision. */
+  reservedQuantity: number
+  /** Quantity accepted and still valid (engaged). */
   acceptedQuantity: number
-  /** Sum of the quantities of the affectations. */
-  affectedQuantity: number
-  /** Sum of the quantities received, from the affectations. */
+  /** Quantity accepted and already distributed. */
+  distributedQuantity: number
+  /** Quantity confirmed as received, from the affectations. */
   receivedQuantity: number
+  /** Quantity that can still be assigned: offered − withdrawn − reserved − accepted. */
+  availableQuantity: number
+  /** Global status, computed from the affectations and the free quantity. */
   status: DonationStatus
   note: string
   /** Last reception confirmation among the affectations. */
@@ -205,10 +283,11 @@ export type Donation = {
 
 export type Operation = {
   id: number
-  donationId: number
+  donationId: number | null
   item: string
   needId: number | null
   needTitle: string | null
+  affectationId: number | null
   actorId: number
   actorName: string
   type: OperationType
@@ -282,8 +361,11 @@ export type Stats = {
   needsSatisfied: number
   needsClosed: number
   requestedQuantity: number
-  donatedQuantity: number
+  proposedQuantity: number
+  reservedQuantity: number
+  acceptedQuantity: number
   distributedQuantity: number
+  receivedQuantity: number
   donationsCount: number
   donationsPending: number
   donorsCount: number
@@ -303,6 +385,7 @@ export type AllocationProposal = {
   needId: number
   needTitle: string
   needOwnerName: string
+  needPriority: NeedPriority
   score: number
   distanceKm: number
   reasons: string[]
@@ -314,18 +397,48 @@ export type AllocationPlan = {
   coveredUnits: number
 }
 
+/** Remaining quantity to receive on a need (requested − received). */
+export function needToReceive(need: Need): number {
+  return Math.max(0, need.quantity - need.received)
+}
+
+/** Remaining quantity to cover (requested − engaged). */
+export function needRemaining(need: Need): number {
+  return Math.max(0, need.quantity - need.committed)
+}
+
+/** Quantity that can still be promised to a new affectation (requested − engaged − reserved). */
+export function needAvailable(need: Need): number {
+  return Math.max(0, need.quantity - need.committed - need.reserved)
+}
+
 export function needProgress(need: Need): number {
   if (need.quantity <= 0) return 0
   return Math.min(100, Math.round((need.received / need.quantity) * 100))
 }
 
-export function needRemaining(need: Need): number {
-  return Math.max(0, need.quantity - need.committed)
-}
-
-/** Quantity accepted on a donation that is not yet affected to a need. */
-export function donationRemaining(donation: Donation): number {
-  return Math.max(0, donation.acceptedQuantity - donation.affectedQuantity)
+/** Global status of a donation, computed from its affectations. */
+export function computeDonationStatus(
+  donation: Pick<Donation, 'affectations' | 'quantity' | 'withdrawnQuantity'>,
+): DonationStatus {
+  const list = donation.affectations.filter((entry) => entry.status !== 'annulee')
+  if (list.length === 0) return donation.withdrawnQuantity >= donation.quantity ? 'retire' : 'propose'
+  const active = list.filter((entry) => entry.status !== 'refusee')
+  if (active.length === 0) return 'refuse'
+  const received = list.filter(
+    (entry) => entry.status === 'reception_confirmee' || entry.status === 'reception_partielle',
+  )
+  if (received.length > 0 && received.length === active.length) {
+    return received.some((entry) => entry.status === 'reception_partielle')
+      ? 'reception_partielle'
+      : 'receptionne'
+  }
+  if (received.length > 0) return 'reception_partielle'
+  if (list.some((entry) => entry.status === 'distribuee')) return 'distribue'
+  if (list.some((entry) => entry.status === 'en_cours_collecte')) return 'en_cours_collecte'
+  if (list.some((entry) => entry.status === 'acceptee')) return 'accepte'
+  if (list.some((entry) => entry.status === 'en_attente_acceptation')) return 'en_attente_acceptation'
+  return 'refuse'
 }
 
 export function formatDate(value: number): string {

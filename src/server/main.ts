@@ -1,6 +1,6 @@
 import { serve } from '@hono/node-server'
 import { api } from './api'
-import { ensureDemoLogistics, ensureDemoNotifications, ensureSchema, ensureSeed, pool } from './db'
+import { ensureDemoLogistics, ensureSchema, ensureSeed, pool } from './db'
 
 const port = Number(process.env.PORT ?? 5173)
 const hostname = process.env.HOST ?? '127.0.0.1'
@@ -8,7 +8,6 @@ const hostname = process.env.HOST ?? '127.0.0.1'
 await ensureSchema()
 await ensureSeed()
 await ensureDemoLogistics()
-await ensureDemoNotifications()
 
 const server = serve({ fetch: api.fetch, port, hostname }, (info) => {
   console.log(`MadrassaSolidarité — http://${hostname}:${info.port}`)

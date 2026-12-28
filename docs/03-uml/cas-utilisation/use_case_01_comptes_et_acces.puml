@@ -30,6 +30,7 @@ rectangle "MadrassaSolidarité" {
   usecase "Consulter les comptes et leurs statuts" as UC_comptes
   usecase "Valider un compte structure" as UC_valider
   usecase "Refuser un compte structure" as UC_refuser
+  usecase "Attribuer un rôle métier et un périmètre" as UC_role
 }
 Visiteur -- UC_creer_don
 Visiteur -- UC_creer_structure
@@ -41,4 +42,5 @@ Admin -- UC_compte
 Admin -- UC_comptes
 Admin -- UC_valider
 Admin -- UC_refuser
+Admin -- UC_role
 @enduml

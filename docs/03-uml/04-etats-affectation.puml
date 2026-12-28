@@ -1,0 +1,32 @@
+@startuml Etats-Affectation
+title Cycle de vie d'une affectation (don → besoin)
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+hide empty description
+
+[*] --> EnAttente : créée par l'administrateur
+
+state "EN_ATTENTE_ACCEPTATION" as EnAttente
+state "ACCEPTEE" as Acceptee
+state "REFUSEE" as Refusee
+state "ANNULEE" as Annulee
+state "EN_COURS_COLLECTE" as Collecte
+state "DISTRIBUEE" as Distribuee
+state "RECEPTION_CONFIRMEE" as Confirmee
+state "RECEPTION_PARTIELLE" as Partielle
+
+EnAttente --> Acceptee : la structure accepte tout ou partie
+EnAttente --> Refusee : la structure refuse
+EnAttente --> Annulee : l'administrateur annule
+Acceptee --> Collecte : le responsable logistique enregistre la collecte
+Collecte --> Distribuee : le responsable logistique enregistre la distribution
+Distribuee --> Confirmee : la structure confirme la réception complète
+Distribuee --> Partielle : la structure confirme une réception partielle (note)
+Confirmee --> [*]
+Partielle --> [*]
+Refusee --> [*]
+Annulee --> [*]
+@enduml

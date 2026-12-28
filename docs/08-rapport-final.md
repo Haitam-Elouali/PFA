@@ -18,7 +18,7 @@ couvre les cinq modules obligatoires et les cinq fonctionnalités complémentair
 | --- | --- |
 | 1 — Utilisateurs | inscription en trois profils, argon2id, sessions serveur, profils modifiables, validation des structures par l'administrateur |
 | 2 — Besoins | publication, modification, filtres (recherche, région, catégorie, statut), satisfaction automatique, clôture |
-| 3 — Dons | proposition avec ou sans demande cible, plafonnement par le reste à couvrir, acceptation tout ou partie, machine à états à six statuts (proposé, accepté, en collecte, distribué, refusé, retiré), refus et retrait avant acceptation |
+| 3 — Dons et affectations | proposition avec besoin souhaité facultatif, retrait des quantités libres, affectation créée par l'administrateur, acceptation totale ou partielle ou refus par la structure, annulation ; neuf statuts de don calculés depuis les huit statuts d'affectation |
 | 4 — Collecte et distribution | affectation quantitative par l'administrateur (plusieurs-à-plusieurs), collecte et distribution coordonnées et enregistrées par le responsable logistique, confirmation de réception unique et horodatée par affectation par la structure destinataire, journal complet |
 | 5 — Tableau de bord | quatre indicateurs (ouvertes, satisfaites, unités demandées, unités reçues), graphique par catégorie, bascule région / structure, flux des opérations |
 
@@ -54,7 +54,7 @@ couvre les cinq modules obligatoires et les cinq fonctionnalités complémentair
 | Difficulté | Solution |
 | --- | --- |
 | Vérifier les mutations sans framework d'authentification | middleware `Origin` + `Content-Type` JSON, testé explicitement |
-| Empêcher les dépassements de quantité | contrôle à la proposition, à l'acceptation (quantité acceptée) et à l'affectation (plafonds du don et de la demande), avec verrouillage de ligne dans une transaction ; refus de réduction sous les engagements |
+| Empêcher les dépassements de quantité | contrôle à la création de l'affectation (quantité disponible du don, reste à couvrir du besoin réservations déduites) et à l'acceptation (quantité acceptée), avec verrouillage de ligne dans une transaction ; refus de réduction sous les engagements et réservations |
 | Réception d'un don réparti entre plusieurs structures | table `affectations` (sept tables) portant quantité affectée, quantité reçue et date de confirmation de réception ; confirmation unique par affectation |
 | Coordination logistique sans transport physique | le responsable logistique coordonne et enregistre la collecte et la distribution dans la plateforme ; le transport physique reste hors périmètre et est signalé comme limite |
 | Traçabilité sans duplication d'état | table `operations` en append-only, statut du don conservé comme source de vérité |

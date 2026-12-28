@@ -29,6 +29,7 @@ import { MapView } from './map'
 import { NeedsView } from './needs'
 import { NotificationBell } from './notifications'
 import { ProfileView } from './profile'
+import { PublicPortal } from './public-portal'
 import { RecommendationsView } from './recommendations'
 import { ReportsView } from './reports'
 
@@ -56,16 +57,32 @@ export type ViewProps = {
 
 type Flash = { text: string; kind: 'ok' | 'error'; id: number }
 
-const NAV: { id: View; label: string; icon: typeof LayoutDashboard; adminOnly?: boolean }[] = [
+const NAV: {
+  id: View
+  label: string
+  icon: typeof LayoutDashboard
+  adminOnly?: boolean
+  roles?: User['role'][]
+}[] = [
   { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
   { id: 'needs', label: 'Besoins', icon: ClipboardList },
   { id: 'map', label: 'Carte des besoins', icon: MapIcon },
-  { id: 'donations', label: 'Dons', icon: Gift },
-  { id: 'distribution', label: 'Collecte & distribution', icon: Truck },
+  { id: 'donations', label: 'Dons et affectations', icon: Gift },
+  {
+    id: 'distribution',
+    label: 'Collecte & distribution',
+    icon: Truck,
+    roles: ['admin', 'logistique', 'structure'],
+  },
   { id: 'recommendations', label: 'Recommandations', icon: Sparkles },
   { id: 'history', label: 'Historique', icon: History },
-  { id: 'reports', label: 'Reçus & rapports', icon: ReceiptText },
-  { id: 'admin', label: 'Validation des comptes', icon: ShieldCheck, adminOnly: true },
+  {
+    id: 'reports',
+    label: 'Reçus & rapports',
+    icon: ReceiptText,
+    roles: ['admin', 'donateur'],
+  },
+  { id: 'admin', label: 'Administration', icon: ShieldCheck, adminOnly: true },
   { id: 'profile', label: 'Mon profil', icon: UserRound },
 ]
 
@@ -100,9 +117,16 @@ export function App() {
     })()
   }, [])
 
+  const [publicSpace, setPublicSpace] = useState(true)
+
   if (!ready) return <div className="boot">Chargement de la plateforme…</div>
   if (fatal) return <div className="boot">{fatal}</div>
-  if (!user) return <AuthScreen onSignedIn={setUser} />
+  if (!user)
+    return publicSpace ? (
+      <PublicPortal onLogin={() => setPublicSpace(false)} />
+    ) : (
+      <AuthScreen onSignedIn={setUser} onPublic={() => setPublicSpace(true)} />
+    )
   return <Workspace user={user} onUser={setUser} onSignedOut={() => setUser(null)} />
 }
 
@@ -139,7 +163,9 @@ function Workspace({
     onSignedOut()
   }
 
-  const nav = NAV.filter((item) => !item.adminOnly || isAdmin(user))
+  const nav = NAV.filter(
+    (item) => (!item.adminOnly || isAdmin(user)) && (!item.roles || item.roles.includes(user.role)),
+  )
   const props: ViewProps = { user, tick, refresh, notify, navigate: setView }
   const header = HEADERS[view]
   const roleLabel =

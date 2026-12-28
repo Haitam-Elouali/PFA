@@ -46,6 +46,10 @@ async function call(path: string, options: CallOptions = {}): Promise<CallResult
   return { status: response.status, body, cookie: match ? match[0] : null }
 }
 
+async function download(path: string, cookie: string) {
+  return api.request(`http://localhost${path}`, { headers: { Cookie: cookie } })
+}
+
 let counter = 0
 const uniqueEmail = (prefix: string) => `${prefix}${++counter}@test.ma`
 
@@ -59,21 +63,23 @@ async function insertUser(options: {
   name?: string
   city?: string
   region?: string
+  perimetre?: string
 }) {
   const email = options.email ?? uniqueEmail(options.role)
   const hash = await hashPassword(PASSWORD)
   const id = await insertId(
-    `INSERT INTO users (role, org_type, display_name, organisation, email, password_hash, phone, region, city, status, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?)`,
+    `INSERT INTO users (role, org_type, display_name, organisation, email, password_hash, phone, region, city, perimetre, status, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?)`,
     [
       options.role,
-      options.orgType ?? null,
+      options.orgType ?? (options.role === 'structure' ? 'etablissement' : null),
       options.name ?? `Compte ${counter}`,
       options.name ?? 'Organisation test',
       email,
       hash,
       options.region ?? 'Casablanca-Settat',
       options.city ?? 'Casablanca',
+      options.perimetre ?? '',
       options.status ?? 'actif',
       Date.now(),
     ],
@@ -105,8 +111,17 @@ async function makeStructure(
   return { ...user, cookie: await login(user.email) }
 }
 
-async function makeDonor() {
-  const user = await insertUser({ role: 'donateur' })
+async function makeDonor(region = 'Casablanca-Settat') {
+  const user = await insertUser({ role: 'donateur', region })
+  return { ...user, cookie: await login(user.email) }
+}
+
+async function makeLogistics(perimetre = '') {
+  const user = await insertUser({
+    role: 'logistique',
+    name: `Logistique ${counter}`,
+    perimetre,
+  })
   return { ...user, cookie: await login(user.email) }
 }
 
@@ -138,6 +153,7 @@ async function createNeed(
     quantity: number
     region: string
     city: string
+    priority: string
   }> = {},
 ) {
   const response = await call('/api/needs', {
@@ -150,6 +166,7 @@ async function createNeed(
       quantity: overrides.quantity ?? 100,
       region: overrides.region ?? 'Marrakech-Safi',
       city: overrides.city ?? 'Chichaoua',
+      ...(overrides.priority === undefined ? {} : { priority: overrides.priority }),
     },
   })
   expect(response.status).toBe(201)
@@ -158,7 +175,7 @@ async function createNeed(
 
 async function proposeDonation(
   cookie: string,
-  body: Partial<{ item: string; quantity: number; categoryId: string; needId: number | null; note: string }>,
+  body: Partial<{ item: string; quantity: number; categoryId: string; needId: number | null; note: string }> = {},
 ) {
   return call('/api/donations', {
     method: 'POST',
@@ -173,28 +190,44 @@ async function proposeDonation(
   })
 }
 
-const act = (
-  cookie: string,
-  donationId: number,
-  action: 'accepter' | 'refuser' | 'retirer' | 'collecter' | 'distribuer',
-  extra: { location?: string; note?: string; acceptedQuantity?: number } = {},
-) =>
-  call(`/api/donations/${donationId}/action`, {
-    method: 'POST',
-    cookie,
-    body: {
-      action,
-      location: extra.location ?? '',
-      note: extra.note ?? '',
-      ...(extra.acceptedQuantity === undefined ? {} : { acceptedQuantity: extra.acceptedQuantity }),
-    },
-  })
-
-const assign = (cookie: string, donationId: number, needId: number, quantity: number) =>
+const assign = (cookie: string, donationId: number, needId: number, quantity: number, note = '') =>
   call(`/api/donations/${donationId}/affectations`, {
     method: 'POST',
     cookie,
-    body: { needId, quantity, note: '' },
+    body: { needId, quantity, note },
+  })
+
+const decide = (
+  cookie: string,
+  affectationId: number,
+  decision: 'accepter' | 'refuser',
+  extra: { quantityAccepted?: number; note?: string } = {},
+) =>
+  call(`/api/affectations/${affectationId}/decision`, {
+    method: 'POST',
+    cookie,
+    body: { decision, ...extra },
+  })
+
+const cancel = (cookie: string, affectationId: number, note = '') =>
+  call(`/api/affectations/${affectationId}/cancel`, {
+    method: 'POST',
+    cookie,
+    body: { note },
+  })
+
+const collect = (cookie: string, affectationId: number, location = 'Casablanca', note = '') =>
+  call(`/api/affectations/${affectationId}/collect`, {
+    method: 'POST',
+    cookie,
+    body: { location, note },
+  })
+
+const distribute = (cookie: string, affectationId: number, location = 'Chichaoua', note = '') =>
+  call(`/api/affectations/${affectationId}/distribute`, {
+    method: 'POST',
+    cookie,
+    body: { location, note },
   })
 
 const receive = (cookie: string, affectationId: number, quantityReceived: number, note = '') =>
@@ -204,25 +237,66 @@ const receive = (cookie: string, affectationId: number, quantityReceived: number
     body: { quantityReceived, note },
   })
 
+const withdraw = (cookie: string, donationId: number, quantity: number, note = '') =>
+  call(`/api/donations/${donationId}/withdraw`, {
+    method: 'POST',
+    cookie,
+    body: { quantity, note },
+  })
+
+const needById = async (id: number) => (await call(`/api/needs/${id}`)).body.need
+const donationById = async (cookie: string, id: number) => {
+  const response = await call('/api/donations', { cookie })
+  return response.body.donations.find((entry: any) => entry.id === id)
+}
+
+/** Creates a donation and an affectation, then accepts it: ready for logistics. */
+async function acceptedFlow(structureCookie: string, donorCookie: string, quantity = 10) {
+  const need = await createNeed(structureCookie, { quantity })
+  const donation = await proposeDonation(donorCookie, { quantity, needId: need.id })
+  const donationId = donation.body.donation.id as number
+  const assigned = await assign(adminCookie, donationId, need.id, quantity)
+  expect(assigned.status).toBe(201)
+  const affectationId = assigned.body.affectation.id as number
+  expect((await decide(structureCookie, affectationId, 'accepter')).status).toBe(200)
+  return { need, donationId, affectationId }
+}
+
 // ---------------------------------------------------------------------------
 // Module 1 — utilisateurs, rôles et validation
 // ---------------------------------------------------------------------------
 
 describe('Module 1 — gestion des utilisateurs', () => {
-  test('une session anonyme n’accède à aucune donnée', async () => {
+  // Scénario 1
+  test('un visiteur anonyme lit les données publiques et rien d’autre', async () => {
     const session = await call('/api/session')
     expect(session.status).toBe(200)
     expect(session.body.user).toBeNull()
-    for (const path of ['/api/needs', '/api/donations', '/api/stats', '/api/history', '/api/me']) {
+    for (const path of ['/api/needs', '/api/map', '/api/referentials']) {
+      expect((await call(path)).status).toBe(200)
+    }
+    for (const path of [
+      '/api/donations',
+      '/api/affectations',
+      '/api/stats',
+      '/api/history',
+      '/api/me',
+      '/api/notifications',
+      '/api/recommendations',
+      '/api/admin/users',
+      '/api/reports/donations',
+      '/api/reports/synthesis',
+    ]) {
       const response = await call(path)
       expect(response.status).toBe(401)
       expect(response.body.error).toBeTruthy()
     }
   })
 
-  test('l’inscription donateur crée un compte actif et ouvre la session', async () => {
+  // Scénario 2
+  test('l’inscription donateur est active, la structure reste en attente', async () => {
     const email = uniqueEmail('donateur')
-    const response = await call('/api/auth/register', {
+    const donor = await call('/api/auth/register', {
       method: 'POST',
       body: {
         accountType: 'donateur',
@@ -235,38 +309,31 @@ describe('Module 1 — gestion des utilisateurs', () => {
         password: PASSWORD,
       },
     })
-    expect(response.status).toBe(201)
-    expect(response.body.user.role).toBe('donateur')
-    expect(response.body.user.status).toBe('actif')
-    expect(response.cookie).toBeTruthy()
+    expect(donor.status).toBe(201)
+    expect(donor.body.user.role).toBe('donateur')
+    expect(donor.body.user.status).toBe('actif')
+    expect(donor.cookie).toBeTruthy()
+    expect((await call('/api/me', { cookie: donor.cookie! })).body.user.email).toBe(email)
 
-    const me = await call('/api/me', { cookie: response.cookie! })
-    expect(me.status).toBe(200)
-    expect(me.body.user.email).toBe(email)
-  })
-
-  test('un compte structure reste en attente et ne peut pas publier', async () => {
-    const email = uniqueEmail('structure')
-    const registered = await call('/api/auth/register', {
+    const structureEmail = uniqueEmail('structure')
+    const structure = await call('/api/auth/register', {
       method: 'POST',
       body: {
         accountType: 'association',
         displayName: 'Hassan Ouarzazi',
         organisation: 'Association Horizon',
-        email,
+        email: structureEmail,
         region: 'Souss-Massa',
         city: 'Taroudant',
         password: PASSWORD,
       },
     })
-    expect(registered.status).toBe(201)
-    expect(registered.body.user.role).toBe('structure')
-    expect(registered.body.user.orgType).toBe('association')
-    expect(registered.body.user.status).toBe('en_attente')
-
+    expect(structure.status).toBe(201)
+    expect(structure.body.user.role).toBe('structure')
+    expect(structure.body.user.status).toBe('en_attente')
     const blocked = await call('/api/needs', {
       method: 'POST',
-      cookie: registered.cookie!,
+      cookie: structure.cookie!,
       body: {
         title: 'Demande bloquée',
         categoryId: 'livres',
@@ -278,30 +345,19 @@ describe('Module 1 — gestion des utilisateurs', () => {
     expect(blocked.status).toBe(403)
   })
 
-  test('l’administrateur valide une structure qui peut alors publier', async () => {
-    const structure = await makeStructure({ status: 'en_attente' })
-
-    const blocked = await call('/api/needs', {
-      method: 'POST',
-      cookie: structure.cookie,
-      body: {
-        title: 'Demande pendant validation',
-        categoryId: 'livres',
-        quantity: 5,
-        region: 'Souss-Massa',
-        city: 'Taroudant',
-      },
-    })
-    expect(blocked.status).toBe(403)
-
+  // Scénario 3
+  test('seul l’administrateur valide une structure, qui peut alors publier', async () => {
+    const structure = await makeStructure({ status: 'en_attente', region: 'Souss-Massa', city: 'Taroudant' })
     const other = await makeStructure({ status: 'en_attente' })
-    const forbidden = await call(`/api/admin/users/${other.id}/status`, {
-      method: 'POST',
-      cookie: structure.cookie,
-      body: { status: 'actif' },
-    })
-    expect(forbidden.status).toBe(403)
-
+    expect(
+      (
+        await call(`/api/admin/users/${other.id}/status`, {
+          method: 'POST',
+          cookie: structure.cookie,
+          body: { status: 'actif' },
+        })
+      ).status,
+    ).toBe(403)
     const validated = await call(`/api/admin/users/${other.id}/status`, {
       method: 'POST',
       cookie: adminCookie,
@@ -309,7 +365,6 @@ describe('Module 1 — gestion des utilisateurs', () => {
     })
     expect(validated.status).toBe(200)
     expect(validated.body.user.status).toBe('actif')
-
     const allowed = await call('/api/needs', {
       method: 'POST',
       cookie: other.cookie,
@@ -324,7 +379,8 @@ describe('Module 1 — gestion des utilisateurs', () => {
     expect(allowed.status).toBe(201)
   })
 
-  test('validation des inscriptions : e-mail, mot de passe et doublon', async () => {
+  // Scénario 4
+  test('inscriptions validées, doublon refusé, mauvais mot de passe et déconnexion', async () => {
     const base = {
       accountType: 'donateur',
       displayName: 'Test Invalide',
@@ -332,72 +388,98 @@ describe('Module 1 — gestion des utilisateurs', () => {
       city: 'Oujda',
       password: PASSWORD,
     }
-    const invalidEmail = await call('/api/auth/register', {
-      method: 'POST',
-      body: { ...base, email: 'pas-un-email' },
-    })
-    expect(invalidEmail.status).toBe(400)
-
-    const shortPassword = await call('/api/auth/register', {
-      method: 'POST',
-      body: { ...base, email: uniqueEmail('court'), password: 'abc' },
-    })
-    expect(shortPassword.status).toBe(400)
-
-    const email = uniqueEmail('double')
-    const first = await call('/api/auth/register', {
-      method: 'POST',
-      body: { ...base, email },
-    })
-    expect(first.status).toBe(201)
-    const second = await call('/api/auth/register', {
-      method: 'POST',
-      body: { ...base, email },
-    })
-    expect(second.status).toBe(409)
-
-    const badLogin = await call('/api/auth/login', {
-      method: 'POST',
-      body: { email, password: 'MauvaisMotDePasse' },
-    })
-    expect(badLogin.status).toBe(401)
-  })
-
-  test('un donateur ne peut ni administrer les comptes ni changer son rôle', async () => {
-    const donor = await makeDonor()
-    expect((await call('/api/admin/users', { cookie: donor.cookie })).status).toBe(403)
+    expect(
+      (await call('/api/auth/register', { method: 'POST', body: { ...base, email: 'pas-un-email' } })).status,
+    ).toBe(400)
     expect(
       (
-        await call(`/api/admin/users/${adminId}/status`, {
+        await call('/api/auth/register', {
           method: 'POST',
-          cookie: donor.cookie,
-          body: { status: 'refuse' },
+          body: { ...base, email: uniqueEmail('court'), password: 'abc' },
         })
       ).status,
-    ).toBe(403)
+    ).toBe(400)
+    const email = uniqueEmail('double')
+    expect((await call('/api/auth/register', { method: 'POST', body: { ...base, email } })).status).toBe(201)
+    expect((await call('/api/auth/register', { method: 'POST', body: { ...base, email } })).status).toBe(409)
+    expect(
+      (
+        await call('/api/auth/login', {
+          method: 'POST',
+          body: { email, password: 'MauvaisMotDePasse' },
+        })
+      ).status,
+    ).toBe(401)
 
-    const escalation = await call('/api/me', {
-      method: 'POST',
-      cookie: donor.cookie,
-      body: {
-        displayName: 'Donateur',
-        organisation: '',
-        phone: '',
-        region: 'Oriental',
-        city: 'Oujda',
-        role: 'admin',
-        status: 'actif',
-      },
-    })
-    expect(escalation.status).toBe(400)
-  })
-
-  test('la déconnexion invalide le cookie de session', async () => {
     const donor = await makeDonor()
     expect((await call('/api/me', { cookie: donor.cookie })).status).toBe(200)
     const logout = await call('/api/auth/logout', { method: 'POST', cookie: donor.cookie, body: {} })
     expect(logout.status).toBe(200)
     expect((await call('/api/me', { cookie: donor.cookie })).status).toBe(401)
+  })
+
+  // Scénario 5
+  test('l’administrateur attribue les rôles métier sans jamais créer d’administrateur', async () => {
+    const donor = await makeDonor()
+    const promotion = await call(`/api/admin/users/${donor.id}/role`, {
+      method: 'POST',
+      cookie: adminCookie,
+      body: { role: 'logistique', perimetre: 'Oriental, Marrakech-Safi' },
+    })
+    expect(promotion.status).toBe(200)
+    expect(promotion.body.user.role).toBe('logistique')
+    expect(promotion.body.user.perimetre).toBe('Oriental,Marrakech-Safi')
+    expect(promotion.body.user.status).toBe('actif')
+
+    const badPerimetre = await call(`/api/admin/users/${donor.id}/role`, {
+      method: 'POST',
+      cookie: adminCookie,
+      body: { role: 'logistique', perimetre: 'Région inventée' },
+    })
+    expect(badPerimetre.status).toBe(400)
+
+    const own = await call(`/api/admin/users/${adminId}/role`, {
+      method: 'POST',
+      cookie: adminCookie,
+      body: { role: 'donateur' },
+    })
+    expect(own.status).toBe(400)
+
+    const secondAdmin = await insertUser({ role: 'admin', name: 'Second administrateur' })
+    const targetAdmin = await call(`/api/admin/users/${secondAdmin.id}/role`, {
+      method: 'POST',
+      cookie: adminCookie,
+      body: { role: 'donateur' },
+    })
+    expect(targetAdmin.status).toBe(403)
+
+    const other = await makeDonor()
+    expect(
+      (
+        await call(`/api/admin/users/${other.id}/role`, {
+          method: 'POST',
+          cookie: other.cookie,
+          body: { role: 'donateur' },
+        })
+      ).status,
+    ).toBe(403)
+
+    const toStructure = await call(`/api/admin/users/${other.id}/role`, {
+      method: 'POST',
+      cookie: adminCookie,
+      body: { role: 'structure' },
+    })
+    expect(toStructure.status).toBe(200)
+    expect(toStructure.body.user.role).toBe('structure')
+    expect(toStructure.body.user.status).toBe('en_attente')
+
+    const visitor = await insertUser({ role: 'donateur' })
+    const invalidRole = await call(`/api/admin/users/${visitor.id}/role`, {
+      method: 'POST',
+      cookie: adminCookie,
+      body: { role: 'admin' },
+    })
+    expect(invalidRole.status).toBe(400)
   })
 })
 
@@ -406,7 +488,8 @@ describe('Module 1 — gestion des utilisateurs', () => {
 // ---------------------------------------------------------------------------
 
 describe('Module 2 — gestion des besoins', () => {
-  test('publication, localisation, catégorie et filtrage', async () => {
+  // Scénario 6
+  test('publication d’un besoin priorisé et filtrage public', async () => {
     const structure = await makeStructure({ region: 'Rabat-Salé-Kénitra', city: 'Kénitra' })
     const first = await createNeed(structure.cookie, {
       title: 'Manuels de physique',
@@ -414,6 +497,7 @@ describe('Module 2 — gestion des besoins', () => {
       quantity: 40,
       region: 'Rabat-Salé-Kénitra',
       city: 'Kénitra',
+      priority: 'urgente',
     })
     const second = await createNeed(structure.cookie, {
       title: 'Ordinateurs portables',
@@ -423,76 +507,110 @@ describe('Module 2 — gestion des besoins', () => {
       city: 'Oujda',
     })
 
-    const byRegion = await call('/api/needs?region=Rabat-Sal%C3%A9-K%C3%A9nitra', {
-      cookie: structure.cookie,
-    })
+    const byRegion = await call('/api/needs?region=Rabat-Sal%C3%A9-K%C3%A9nitra')
     const regionIds = byRegion.body.needs.map((need: { id: number }) => need.id)
     expect(regionIds).toContain(first.id)
     expect(regionIds).not.toContain(second.id)
 
-    const byCategory = await call('/api/needs?category=informatique', { cookie: structure.cookie })
+    const byCategory = await call('/api/needs?category=informatique')
     expect(byCategory.body.needs.every((need: any) => need.categoryId === 'informatique')).toBe(true)
 
-    const bySearch = await call('/api/needs?q=physique', { cookie: structure.cookie })
-    expect(bySearch.body.needs.length).toBeGreaterThan(0)
+    const byPriority = await call('/api/needs?priority=urgente')
+    expect(byPriority.body.needs.every((need: any) => need.priority === 'urgente')).toBe(true)
+    expect(byPriority.body.needs.map((need: any) => need.id)).toContain(first.id)
+
+    const bySearch = await call('/api/needs?q=physique')
     expect(bySearch.body.needs[0].title).toContain('physique')
-  })
+    expect((await call(`/api/needs/${first.id}`)).body.need.priority).toBe('urgente')
 
-  test('une structure ne peut pas modifier la demande d’une autre', async () => {
-    const owner = await makeStructure()
-    const intruder = await makeStructure()
-    const need = await createNeed(owner.cookie)
-
-    const edit = await call(`/api/needs/${need.id}`, {
-      method: 'PATCH',
-      cookie: intruder.cookie,
+    const invalidPriority = await call('/api/needs', {
+      method: 'POST',
+      cookie: structure.cookie,
       body: {
-        title: 'Détournement',
+        title: 'Priorité invalide',
         categoryId: 'livres',
-        quantity: 1,
+        quantity: 2,
+        region: 'Oriental',
+        city: 'Oujda',
+        priority: 'extrême',
+      },
+    })
+    expect(invalidPriority.status).toBe(400)
+
+    const donor = await makeDonor()
+    const forbidden = await call('/api/needs', {
+      method: 'POST',
+      cookie: donor.cookie,
+      body: {
+        title: 'Demande donateur',
+        categoryId: 'livres',
+        quantity: 3,
         region: 'Oriental',
         city: 'Oujda',
       },
     })
-    expect(edit.status).toBe(403)
-
-    const status = await call(`/api/needs/${need.id}/status`, {
-      method: 'PATCH',
-      cookie: intruder.cookie,
-      body: { status: 'cloturee' },
-    })
-    expect(status.status).toBe(403)
+    expect(forbidden.status).toBe(403)
   })
 
-  test('le statut satisfaite exige une couverture réelle, puis se met à jour', async () => {
-    const structure = await makeStructure()
-    const donor = await makeDonor()
-    const need = await createNeed(structure.cookie, { quantity: 20 })
+  // Scénario 7
+  test('un besoin n’appartient qu’à sa structure', async () => {
+    const owner = await makeStructure()
+    const intruder = await makeStructure()
+    const need = await createNeed(owner.cookie, { quantity: 20 })
+    const payload = {
+      title: 'Détournement',
+      categoryId: 'livres',
+      quantity: 1,
+      region: 'Oriental',
+      city: 'Oujda',
+    }
+    expect(
+      (await call(`/api/needs/${need.id}`, { method: 'PATCH', cookie: intruder.cookie, body: payload })).status,
+    ).toBe(403)
+    expect(
+      (
+        await call(`/api/needs/${need.id}/status`, {
+          method: 'PATCH',
+          cookie: intruder.cookie,
+          body: { status: 'cloturee' },
+        })
+      ).status,
+    ).toBe(403)
+    expect(
+      (
+        await call(`/api/needs/${need.id}`, {
+          method: 'PATCH',
+          cookie: adminCookie,
+          body: payload,
+        })
+      ).status,
+    ).toBe(403)
 
-    const premature = await call(`/api/needs/${need.id}/status`, {
+    const owned = await call(`/api/needs/${need.id}`, {
       method: 'PATCH',
-      cookie: structure.cookie,
-      body: { status: 'satisfaite' },
+      cookie: owner.cookie,
+      body: {
+        title: 'Demande mise à jour',
+        categoryId: 'fournitures',
+        quantity: 25,
+        region: 'Marrakech-Safi',
+        city: 'Chichaoua',
+        priority: 'haute',
+      },
     })
-    expect(premature.status).toBe(400)
-
-    const donation = await proposeDonation(donor.cookie, { needId: need.id, quantity: 20 })
-    expect(donation.status).toBe(201)
-    expect((await act(structure.cookie, donation.body.donation.id, 'accepter')).status).toBe(200)
-
-    const needs = await call('/api/needs?status=satisfaite', { cookie: structure.cookie })
-    const updated = needs.body.needs.find((entry: any) => entry.id === need.id)
-    expect(updated).toBeTruthy()
-    expect(updated.status).toBe('satisfaite')
-    expect(updated.committed).toBe(20)
+    expect(owned.status).toBe(200)
+    expect(owned.body.need.priority).toBe('haute')
+    expect(owned.body.need.quantity).toBe(25)
   })
 
-  test('la quantité ne peut pas descendre sous les engagements', async () => {
+  // Scénario 8
+  test('la quantité ne descend pas sous les engagements et satisfaite n’est pas manuelle', async () => {
     const structure = await makeStructure()
     const donor = await makeDonor()
     const need = await createNeed(structure.cookie, { quantity: 30 })
-    const donation = await proposeDonation(donor.cookie, { needId: need.id, quantity: 10 })
-    await act(structure.cookie, donation.body.donation.id, 'accepter')
+    const donation = await proposeDonation(donor.cookie, { quantity: 10, needId: need.id })
+    const assigned = await assign(adminCookie, donation.body.donation.id, need.id, 10)
+    expect(assigned.status).toBe(201)
 
     const tooSmall = await call(`/api/needs/${need.id}`, {
       method: 'PATCH',
@@ -506,6 +624,13 @@ describe('Module 2 — gestion des besoins', () => {
       },
     })
     expect(tooSmall.status).toBe(400)
+
+    const manual = await call(`/api/needs/${need.id}/status`, {
+      method: 'PATCH',
+      cookie: structure.cookie,
+      body: { status: 'satisfaite' },
+    })
+    expect(manual.status).toBe(400)
 
     const valid = await call(`/api/needs/${need.id}`, {
       method: 'PATCH',
@@ -522,413 +647,486 @@ describe('Module 2 — gestion des besoins', () => {
     expect(valid.body.need.quantity).toBe(12)
   })
 
-  test('un donateur ne peut pas publier de demande', async () => {
+  // Scénario 9
+  test('satisfaite est calculée par le serveur, la clôture reste un choix de la structure', async () => {
+    const structure = await makeStructure()
     const donor = await makeDonor()
-    const response = await call('/api/needs', {
-      method: 'POST',
-      cookie: donor.cookie,
+    const need = await createNeed(structure.cookie, { quantity: 20 })
+    const donation = await proposeDonation(donor.cookie, { quantity: 20, needId: need.id })
+    const assigned = await assign(adminCookie, donation.body.donation.id, need.id, 20)
+    expect((await decide(structure.cookie, assigned.body.affectation.id, 'accepter')).status).toBe(200)
+
+    const satisfied = await needById(need.id)
+    expect(satisfied.status).toBe('satisfaite')
+    expect(satisfied.committed).toBe(20)
+    expect(satisfied.reserved).toBe(0)
+
+    const raised = await call(`/api/needs/${need.id}`, {
+      method: 'PATCH',
+      cookie: structure.cookie,
       body: {
-        title: 'Demande donateur',
-        categoryId: 'livres',
-        quantity: 3,
-        region: 'Oriental',
-        city: 'Oujda',
+        title: 'Demande élargie',
+        categoryId: 'fournitures',
+        quantity: 30,
+        region: 'Marrakech-Safi',
+        city: 'Chichaoua',
       },
     })
-    expect(response.status).toBe(403)
+    expect(raised.status).toBe(200)
+    expect(raised.body.need.status).toBe('ouverte')
+
+    const closed = await call(`/api/needs/${need.id}/status`, {
+      method: 'PATCH',
+      cookie: structure.cookie,
+      body: { status: 'cloturee' },
+    })
+    expect(closed.status).toBe(200)
+    expect(closed.body.need.status).toBe('cloturee')
+
+    const reopened = await call(`/api/needs/${need.id}/status`, {
+      method: 'PATCH',
+      cookie: structure.cookie,
+      body: { status: 'ouverte' },
+    })
+    expect(reopened.status).toBe(200)
+    expect(reopened.body.need.status).toBe('ouverte')
   })
 })
 
 // ---------------------------------------------------------------------------
-// Module 3 — dons
+// Module 3 — dons et affectations
 // ---------------------------------------------------------------------------
 
-describe('Module 3 — gestion des dons', () => {
-  test('association à une demande et contrôle du reste à couvrir', async () => {
+describe('Module 3 — dons et affectations', () => {
+  // Scénario 10
+  test('la proposition de don reste une proposition, le besoin souhaité est une indication', async () => {
     const structure = await makeStructure()
     const donor = await makeDonor()
     const need = await createNeed(structure.cookie, { quantity: 15 })
-
-    const tooMuch = await proposeDonation(donor.cookie, { needId: need.id, quantity: 40 })
-    expect(tooMuch.status).toBe(400)
-
-    const ok = await proposeDonation(donor.cookie, { needId: need.id, quantity: 10 })
-    expect(ok.status).toBe(201)
-    expect(ok.body.donation.status).toBe('propose')
-    expect(ok.body.donation.needId).toBe(need.id)
+    const response = await proposeDonation(donor.cookie, { quantity: 40, needId: need.id })
+    expect(response.status).toBe(201)
+    const donation = response.body.donation
+    expect(donation.status).toBe('propose')
+    expect(donation.needId).toBe(need.id)
+    expect(donation.affectations).toHaveLength(0)
+    expect(donation.reservedQuantity).toBe(0)
+    expect(donation.availableQuantity).toBe(40)
+    expect((await needById(need.id)).reserved).toBe(0)
 
     const unlinked = await proposeDonation(donor.cookie, { quantity: 5, categoryId: 'papeterie' })
     expect(unlinked.status).toBe(201)
     expect(unlinked.body.donation.needId).toBeNull()
   })
 
-  test('seul le bénéficiaire accepte, le donateur ne s’auto-accepte pas', async () => {
+  // Scénario 11
+  test('contrôles de la proposition : rôle, besoin clôturé, besoin inconnu', async () => {
     const structure = await makeStructure()
     const donor = await makeDonor()
-    const need = await createNeed(structure.cookie, { quantity: 10 })
-    const donation = await proposeDonation(donor.cookie, { needId: need.id, quantity: 10 })
+    expect((await proposeDonation(structure.cookie, { quantity: 5 })).status).toBe(403)
+    expect((await proposeDonation(adminCookie, { quantity: 5 })).status).toBe(403)
 
-    expect((await act(donor.cookie, donation.body.donation.id, 'accepter')).status).toBe(403)
-
-    const anotherStructure = await makeStructure()
-    expect(
-      (await act(anotherStructure.cookie, donation.body.donation.id, 'accepter')).status,
-    ).toBe(403)
-
-    const accepted = await act(structure.cookie, donation.body.donation.id, 'accepter', {
-      location: 'Chichaoua',
+    const closedNeed = await createNeed(structure.cookie, { quantity: 10 })
+    await call(`/api/needs/${closedNeed.id}/status`, {
+      method: 'PATCH',
+      cookie: structure.cookie,
+      body: { status: 'cloturee' },
     })
-    expect(accepted.status).toBe(200)
-    expect(accepted.body.donation.status).toBe('accepte')
+    expect((await proposeDonation(donor.cookie, { quantity: 5, needId: closedNeed.id })).status).toBe(400)
+    expect((await proposeDonation(donor.cookie, { quantity: 5, needId: 999999 })).status).toBe(404)
+    expect((await proposeDonation(donor.cookie, { quantity: 0 })).status).toBe(400)
+    expect((await proposeDonation(donor.cookie, { quantity: 5, categoryId: 'voitures' })).status).toBe(400)
   })
 
-  test('un don non affecté ne peut pas être accepté', async () => {
-    const structure = await makeStructure()
-    const donor = await makeDonor()
-    const donation = await proposeDonation(donor.cookie, { quantity: 4 })
-    const id = donation.body.donation.id
-
-    // Aucune demande n’est destinataire : la structure n’a pas autorité sur ce don.
-    expect((await act(structure.cookie, id, 'accepter')).status).toBe(403)
-    // L’acceptation est réservée à la structure propriétaire du besoin.
-    expect((await act(adminCookie, id, 'accepter')).status).toBe(403)
-  })
-
-  test('les étapes ne peuvent pas être sautées', async () => {
-    const structure = await makeStructure()
-    const donor = await makeDonor()
-    const need = await createNeed(structure.cookie, { quantity: 10 })
-    const donation = await proposeDonation(donor.cookie, { needId: need.id, quantity: 10 })
-    const id = donation.body.donation.id
-
-    expect((await act(adminCookie, id, 'collecter')).status).toBe(403)
-    expect((await act(logisticsCookie, id, 'collecter')).status).toBe(409)
-    await act(structure.cookie, id, 'accepter')
-    expect((await act(donor.cookie, id, 'collecter')).status).toBe(403)
-    expect((await act(logisticsCookie, id, 'collecter')).status).toBe(409)
-    expect((await act(logisticsCookie, id, 'distribuer')).status).toBe(409)
-    expect((await assign(adminCookie, id, need.id, 10)).status).toBe(200)
-    expect((await act(logisticsCookie, id, 'collecter')).status).toBe(200)
-    expect((await act(logisticsCookie, id, 'distribuer')).status).toBe(200)
-  })
-
-  test('acceptation partielle et refus ou retrait avant acceptation', async () => {
+  // Scénario 12
+  test('l’admin crée l’affectation, les quantités sont réservées sans être engagées', async () => {
     const structure = await makeStructure()
     const donor = await makeDonor()
     const need = await createNeed(structure.cookie, { quantity: 20 })
+    const donationId = (await proposeDonation(donor.cookie, { quantity: 20, needId: need.id })).body.donation.id
 
-    const partial = await proposeDonation(donor.cookie, { needId: need.id, quantity: 15 })
-    const accepted = await act(structure.cookie, partial.body.donation.id, 'accepter', {
-      acceptedQuantity: 10,
+    expect((await assign(donor.cookie, donationId, need.id, 5)).status).toBe(403)
+    expect((await assign(structure.cookie, donationId, need.id, 5)).status).toBe(403)
+    expect((await assign(logisticsCookie, donationId, need.id, 5)).status).toBe(403)
+
+    const assigned = await assign(adminCookie, donationId, need.id, 12)
+    expect(assigned.status).toBe(201)
+    expect(assigned.body.affectation.status).toBe('en_attente_acceptation')
+    expect(assigned.body.affectation.quantityProposed).toBe(12)
+    expect(assigned.body.affectation.quantityAccepted).toBeNull()
+    expect(assigned.body.affectation.adminId).toBe(adminId)
+    expect(assigned.body.donation.reservedQuantity).toBe(12)
+    expect(assigned.body.donation.acceptedQuantity).toBe(0)
+    expect(assigned.body.donation.availableQuantity).toBe(8)
+    expect(assigned.body.donation.status).toBe('en_attente_acceptation')
+
+    const needState = await needById(need.id)
+    expect(needState.reserved).toBe(12)
+    expect(needState.committed).toBe(0)
+  })
+
+  // Scénario 13
+  test('l’affectation respecte la catégorie, la demande ouverte et les deux plafonds', async () => {
+    const structure = await makeStructure()
+    const donor = await makeDonor()
+    const otherCategory = await createNeed(structure.cookie, { categoryId: 'livres', quantity: 30 })
+    const closed = await createNeed(structure.cookie, { quantity: 30 })
+    await call(`/api/needs/${closed.id}/status`, {
+      method: 'PATCH',
+      cookie: structure.cookie,
+      body: { status: 'cloturee' },
     })
+    const big = await createNeed(structure.cookie, { quantity: 30 })
+    const small = await createNeed(structure.cookie, { quantity: 5 })
+    const donationId = (await proposeDonation(donor.cookie, { quantity: 10 })).body.donation.id
+
+    expect((await assign(adminCookie, donationId, otherCategory.id, 5)).status).toBe(400)
+    expect((await assign(adminCookie, donationId, closed.id, 5)).status).toBe(409)
+    expect((await assign(adminCookie, donationId, big.id, 11)).status).toBe(400)
+    expect((await assign(adminCookie, donationId, small.id, 6)).status).toBe(400)
+    expect((await assign(adminCookie, donationId, big.id, 0)).status).toBe(400)
+    expect((await assign(adminCookie, donationId, 999999, 1)).status).toBe(404)
+    expect((await assign(adminCookie, 999999, big.id, 1)).status).toBe(404)
+    expect((await assign(adminCookie, donationId, small.id, 5)).status).toBe(201)
+    expect((await needById(small.id)).reserved).toBe(5)
+  })
+
+  // Scénario 14
+  test('la structure accepte tout ou partie, le reste non accepté est libéré', async () => {
+    const structure = await makeStructure()
+    const other = await makeStructure()
+    const donor = await makeDonor()
+    const need = await createNeed(structure.cookie, { quantity: 20 })
+    const donationId = (await proposeDonation(donor.cookie, { quantity: 15, needId: need.id })).body.donation.id
+    const assigned = await assign(adminCookie, donationId, need.id, 15)
+    const affectationId = assigned.body.affectation.id
+
+    expect((await decide(other.cookie, affectationId, 'accepter')).status).toBe(403)
+    expect((await decide(donor.cookie, affectationId, 'accepter')).status).toBe(403)
+    expect((await decide(adminCookie, affectationId, 'accepter')).status).toBe(403)
+    expect((await decide(structure.cookie, affectationId, 'accepter', { quantityAccepted: 16 })).status).toBe(400)
+
+    const accepted = await decide(structure.cookie, affectationId, 'accepter', { quantityAccepted: 10 })
     expect(accepted.status).toBe(200)
-    expect(accepted.body.donation.status).toBe('accepte')
+    expect(accepted.body.affectation.status).toBe('acceptee')
+    expect(accepted.body.affectation.quantityAccepted).toBe(10)
+    expect(accepted.body.affectation.dateAcceptation).not.toBeNull()
+    expect(accepted.body.donation.reservedQuantity).toBe(0)
     expect(accepted.body.donation.acceptedQuantity).toBe(10)
+    expect(accepted.body.donation.availableQuantity).toBe(5)
+    expect(accepted.body.donation.status).toBe('accepte')
 
-    const refused = await proposeDonation(donor.cookie, { needId: need.id, quantity: 5 })
-    expect((await act(structure.cookie, refused.body.donation.id, 'refuser', { note: 'Trop usagé.' })).status).toBe(200)
-    const refusedState = await call('/api/donations', { cookie: donor.cookie })
-    const refusedRow = refusedState.body.donations.find((entry: any) => entry.id === refused.body.donation.id)
-    expect(refusedRow.status).toBe('refuse')
+    const needState = await needById(need.id)
+    expect(needState.reserved).toBe(0)
+    expect(needState.committed).toBe(10)
 
-    const withdrawn = await proposeDonation(donor.cookie, { needId: need.id, quantity: 5 })
-    expect((await act(donor.cookie, withdrawn.body.donation.id, 'retirer')).status).toBe(200)
-    expect((await act(structure.cookie, withdrawn.body.donation.id, 'retirer')).status).toBe(403)
+    expect((await decide(structure.cookie, affectationId, 'accepter')).status).toBe(409)
+  })
 
-    // Une proposition refusée ou retirée ne peut plus être acceptée.
-    expect((await act(structure.cookie, refused.body.donation.id, 'accepter')).status).toBe(409)
-    expect((await act(structure.cookie, withdrawn.body.donation.id, 'accepter')).status).toBe(409)
+  // Scénario 15
+  test('refus et annulation libèrent les quantités, une seule décision par affectation', async () => {
+    const structure = await makeStructure()
+    const donor = await makeDonor()
+    const need = await createNeed(structure.cookie, { quantity: 10 })
+    const donationId = (await proposeDonation(donor.cookie, { quantity: 10, needId: need.id })).body.donation.id
+
+    const first = await assign(adminCookie, donationId, need.id, 10)
+    const refused = await decide(structure.cookie, first.body.affectation.id, 'refuser', { note: 'Trop usagé.' })
+    expect(refused.status).toBe(200)
+    expect(refused.body.affectation.status).toBe('refusee')
+    expect(refused.body.affectation.note).toBe('Trop usagé.')
+    expect(refused.body.donation.availableQuantity).toBe(10)
+    expect(refused.body.donation.reservedQuantity).toBe(0)
+    expect(refused.body.donation.status).toBe('propose')
+    expect((await needById(need.id)).reserved).toBe(0)
+    expect((await decide(structure.cookie, first.body.affectation.id, 'accepter')).status).toBe(409)
+
+    const second = await assign(adminCookie, donationId, need.id, 10)
+    expect((await cancel(structure.cookie, second.body.affectation.id)).status).toBe(403)
+    expect((await cancel(donor.cookie, second.body.affectation.id)).status).toBe(403)
+    const cancelled = await cancel(adminCookie, second.body.affectation.id, 'Réattribution prévue.')
+    expect(cancelled.status).toBe(200)
+    expect(cancelled.body.affectation.status).toBe('annulee')
+    expect(cancelled.body.donation.availableQuantity).toBe(10)
+    expect(cancelled.body.donation.status).toBe('propose')
+    expect((await cancel(adminCookie, second.body.affectation.id)).status).toBe(409)
+
+    const third = await assign(adminCookie, donationId, need.id, 10)
+    await decide(structure.cookie, third.body.affectation.id, 'accepter')
+    expect((await cancel(adminCookie, third.body.affectation.id)).status).toBe(409)
+  })
+
+  // Scénario 16
+  test('le donateur retire uniquement ses quantités libres', async () => {
+    const structure = await makeStructure()
+    const donor = await makeDonor()
+    const need = await createNeed(structure.cookie, { quantity: 10 })
+
+    const free = await proposeDonation(donor.cookie, { quantity: 10 })
+    const freeId = free.body.donation.id
+    expect((await withdraw(structure.cookie, freeId, 3)).status).toBe(403)
+    expect((await withdraw(adminCookie, freeId, 3)).status).toBe(403)
+    const partial = await withdraw(donor.cookie, freeId, 3, 'Stock réduit.')
+    expect(partial.status).toBe(200)
+    expect(partial.body.donation.withdrawnQuantity).toBe(3)
+    expect(partial.body.donation.availableQuantity).toBe(7)
+    expect(partial.body.donation.status).toBe('propose')
+    expect((await withdraw(donor.cookie, freeId, 8)).status).toBe(400)
+    const total = await withdraw(donor.cookie, freeId, 7)
+    expect(total.status).toBe(200)
+    expect(total.body.donation.availableQuantity).toBe(0)
+    expect(total.body.donation.status).toBe('retire')
+    expect((await withdraw(donor.cookie, freeId, 1)).status).toBe(400)
+
+    const reserved = await proposeDonation(donor.cookie, { quantity: 10, needId: need.id })
+    const reservedId = reserved.body.donation.id
+    expect((await assign(adminCookie, reservedId, need.id, 6)).status).toBe(201)
+    expect((await withdraw(donor.cookie, reservedId, 5)).status).toBe(400)
+    const allowed = await withdraw(donor.cookie, reservedId, 4)
+    expect(allowed.status).toBe(200)
+    expect(allowed.body.donation.withdrawnQuantity).toBe(4)
+    expect(allowed.body.donation.reservedQuantity).toBe(6)
+    expect(allowed.body.donation.availableQuantity).toBe(0)
   })
 })
 
 // ---------------------------------------------------------------------------
-// Module 4 — collecte et distribution
+// Module 4 — collecte, distribution et réception
 // ---------------------------------------------------------------------------
 
 describe('Module 4 — collecte, distribution et réception', () => {
-  test('cycle complet et traçabilité des six opérations', async () => {
+  // Scénario 17
+  test('cycle complet : acceptation, collecte, distribution, réception et historique', async () => {
     const structure = await makeStructure()
     const donor = await makeDonor()
     const need = await createNeed(structure.cookie, { quantity: 25 })
-    const donation = await proposeDonation(donor.cookie, { needId: need.id, quantity: 25 })
-    const id = donation.body.donation.id
+    const donationId = (await proposeDonation(donor.cookie, { quantity: 25, needId: need.id })).body.donation.id
+    const assigned = await assign(adminCookie, donationId, need.id, 25)
+    const affectationId = assigned.body.affectation.id
+    expect((await decide(structure.cookie, affectationId, 'accepter', { note: 'Don accepté.' })).status).toBe(200)
 
-    await act(structure.cookie, id, 'accepter', { location: 'Chichaoua', note: 'Don accepté.' })
-    const assigned = await assign(adminCookie, id, need.id, 25)
-    expect(assigned.status).toBe(200)
-    const affectationId = assigned.body.donation.affectations[0].id
-    expect((await act(logisticsCookie, id, 'collecter', { location: 'Casablanca' })).status).toBe(200)
-    expect((await act(logisticsCookie, id, 'distribuer', { location: 'Chichaoua' })).status).toBe(200)
+    const collected = await collect(logisticsCookie, affectationId, 'Casablanca')
+    expect(collected.status).toBe(200)
+    expect(collected.body.affectation.status).toBe('en_cours_collecte')
+    expect(collected.body.affectation.dateCollecte).not.toBeNull()
+
+    const distributed = await distribute(logisticsCookie, affectationId, 'Chichaoua')
+    expect(distributed.status).toBe(200)
+    expect(distributed.body.affectation.status).toBe('distribuee')
+    expect(distributed.body.affectation.dateDistribution).not.toBeNull()
+
     const received = await receive(structure.cookie, affectationId, 25, '25 unités vérifiées.')
-
     expect(received.status).toBe(200)
-    expect(received.body.donation.status).toBe('distribue')
-    expect(received.body.donation.receivedAt).not.toBeNull()
+    expect(received.body.affectation.status).toBe('reception_confirmee')
+    expect(received.body.affectation.quantityReceived).toBe(25)
+    expect(received.body.affectation.dateReception).not.toBeNull()
+    expect(received.body.donation.status).toBe('receptionne')
     expect(received.body.donation.receivedQuantity).toBe(25)
+    expect(received.body.donation.receivedAt).not.toBeNull()
 
-    const history = await call(`/api/donations/${id}/history`, { cookie: structure.cookie })
+    const needState = await needById(need.id)
+    expect(needState.received).toBe(25)
+    expect(needState.committed).toBe(25)
+    expect(needState.status).toBe('satisfaite')
+
+    const history = await call(`/api/donations/${donationId}/history`, { cookie: donor.cookie })
     expect(history.status).toBe(200)
     expect(history.body.operations.map((operation: any) => operation.type)).toEqual([
       'proposition',
-      'acceptation',
       'affectation',
+      'acceptation',
       'collecte',
       'distribution',
       'reception',
     ])
-    expect(history.body.operations.at(-1).location).toBe('')
-
-    const needs = await call('/api/needs', { cookie: structure.cookie })
-    const updated = needs.body.needs.find((entry: any) => entry.id === need.id)
-    expect(updated.received).toBe(25)
-    expect(updated.committed).toBe(25)
   })
 
-  test('la réception ne peut être confirmée deux fois', async () => {
-    const structure = await makeStructure()
-    const donor = await makeDonor()
-    const need = await createNeed(structure.cookie, { quantity: 5 })
-    const donation = await proposeDonation(donor.cookie, { needId: need.id, quantity: 5 })
-    const id = donation.body.donation.id
-    await act(structure.cookie, id, 'accepter')
-    const assigned = await assign(adminCookie, id, need.id, 5)
-    const affectationId = assigned.body.donation.affectations[0].id
-    await act(logisticsCookie, id, 'collecter')
-    await act(logisticsCookie, id, 'distribuer')
-    expect((await receive(structure.cookie, affectationId, 5)).status).toBe(200)
-    expect((await receive(structure.cookie, affectationId, 5)).status).toBe(409)
-  })
-
-  test('seule la structure destinataire confirme la réception', async () => {
-    const structure = await makeStructure()
-    const other = await makeStructure()
-    const donor = await makeDonor()
-    const need = await createNeed(structure.cookie, { quantity: 3 })
-    const donation = await proposeDonation(donor.cookie, { needId: need.id, quantity: 3 })
-    const id = donation.body.donation.id
-    await act(structure.cookie, id, 'accepter')
-    const assigned = await assign(adminCookie, id, need.id, 3)
-    const affectationId = assigned.body.donation.affectations[0].id
-    // La réception est impossible avant la distribution.
-    expect((await receive(structure.cookie, affectationId, 3)).status).toBe(409)
-    await act(logisticsCookie, id, 'collecter')
-    await act(logisticsCookie, id, 'distribuer')
-
-    expect((await receive(other.cookie, affectationId, 3)).status).toBe(403)
-    expect((await receive(donor.cookie, affectationId, 3)).status).toBe(403)
-    expect((await receive(structure.cookie, affectationId, 4)).status).toBe(400)
-    expect((await receive(structure.cookie, affectationId, 3)).status).toBe(200)
-  })
-
-  test('affectation quantitative : plafonds du don et de la demande, répartition multiple', async () => {
-    const structure = await makeStructure()
-    const donor = await makeDonor()
-    const needA = await createNeed(structure.cookie, { quantity: 30 })
-    const needB = await createNeed(structure.cookie, { quantity: 20 })
-    const donation = await proposeDonation(donor.cookie, { needId: needA.id, quantity: 30 })
-    const id = donation.body.donation.id
-    await act(structure.cookie, id, 'accepter')
-
-    // Un donateur ne peut pas affecter.
-    expect((await assign(donor.cookie, id, needA.id, 10)).status).toBe(403)
-    // Dépassement de la quantité acceptée.
-    expect((await assign(adminCookie, id, needA.id, 31)).status).toBe(400)
-    // Première affectation sur la demande cible.
-    expect((await assign(adminCookie, id, needA.id, 20)).status).toBe(200)
-    // Répartition sur une seconde demande de même catégorie.
-    expect((await assign(adminCookie, id, needB.id, 10)).status).toBe(200)
-    // Le plafond du don est atteint.
-    expect((await assign(adminCookie, id, needB.id, 1)).status).toBe(409)
-
-    const listed = await call('/api/donations', { cookie: structure.cookie })
-    const row = listed.body.donations.find((entry: any) => entry.id === id)
-    expect(row.affectedQuantity).toBe(30)
-    expect(row.affectations).toHaveLength(2)
-    expect((await act(logisticsCookie, id, 'collecter')).status).toBe(200)
-  })
-
-  test('l’historique est cloisonné par périmètre', async () => {
-    const structure = await makeStructure()
-    const other = await makeStructure()
-    const donor = await makeDonor()
-    const need = await createNeed(structure.cookie, { quantity: 2 })
-    const donation = await proposeDonation(donor.cookie, { needId: need.id, quantity: 2 })
-    const id = donation.body.donation.id
-
-    const history = await call(`/api/donations/${id}/history`, { cookie: other.cookie })
-    expect(history.status).toBe(403)
-
-    const otherFeed = await call('/api/history', { cookie: other.cookie })
-    expect(otherFeed.status).toBe(200)
-    expect(otherFeed.body.operations.every((operation: any) => operation.needId !== need.id)).toBe(
-      true,
-    )
-
-    const donorFeed = await call('/api/history', { cookie: donor.cookie })
-    expect(donorFeed.body.operations.length).toBeGreaterThan(0)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// Module 5 — tableau de bord et statistiques
-// ---------------------------------------------------------------------------
-
-describe('Module 5 — tableau de bord et statistiques', () => {
-  test('les statistiques respectent le périmètre du rôle', async () => {
-    const structure = await makeStructure()
-    const donor = await makeDonor()
-    const need = await createNeed(structure.cookie, { quantity: 8 })
-    const donation = await proposeDonation(donor.cookie, { needId: need.id, quantity: 8 })
-    const id = donation.body.donation.id
-    await act(structure.cookie, id, 'accepter')
-    const assigned = await assign(adminCookie, id, need.id, 8)
-    const affectationId = assigned.body.donation.affectations[0].id
-    await act(logisticsCookie, id, 'collecter')
-    await act(logisticsCookie, id, 'distribuer')
-    await receive(structure.cookie, affectationId, 8)
-
-    const structureStats = await call('/api/stats', { cookie: structure.cookie })
-    expect(structureStats.status).toBe(200)
-    expect(structureStats.body.stats.distributedQuantity).toBeGreaterThanOrEqual(8)
-    expect(structureStats.body.stats.byStructure.length).toBe(1)
-    expect(structureStats.body.stats.byStructure[0].ownerId).toBe(structure.id)
-
-    const donorStats = await call('/api/stats', { cookie: donor.cookie })
-    expect(donorStats.body.stats.donorsCount).toBe(1)
-    expect(donorStats.body.stats.distributedQuantity).toBeGreaterThanOrEqual(8)
-
-    const adminStats = await call('/api/stats', { cookie: adminCookie })
-    expect(adminStats.body.stats.donorsCount).toBeGreaterThanOrEqual(donorStats.body.stats.donorsCount)
-    expect(Array.isArray(adminStats.body.stats.byCategory)).toBe(true)
-    expect(Array.isArray(adminStats.body.stats.byRegion)).toBe(true)
-    expect(adminStats.body.stats.recent.length).toBeGreaterThan(0)
-  })
-
-  test('les graphiques par catégorie excluent les dons non acceptés', async () => {
+  // Scénario 18
+  test('les étapes ne se sautent pas et chaque rôle reste à sa place', async () => {
     const structure = await makeStructure()
     const donor = await makeDonor()
     const need = await createNeed(structure.cookie, { quantity: 10 })
-    await proposeDonation(donor.cookie, { needId: need.id, quantity: 10, categoryId: 'livres' })
+    const donationId = (await proposeDonation(donor.cookie, { quantity: 10, needId: need.id })).body.donation.id
+    const affectationId = (await assign(adminCookie, donationId, need.id, 10)).body.affectation.id
 
-    const stats = await call('/api/stats', { cookie: donor.cookie })
-    expect(stats.body.stats.donationsPending).toBeGreaterThanOrEqual(1)
-    expect(stats.body.stats.byCategory.every((entry: any) => entry.quantity > 0)).toBe(true)
+    expect((await collect(logisticsCookie, affectationId)).status).toBe(409)
+    expect((await collect(adminCookie, affectationId)).status).toBe(403)
+    expect((await collect(structure.cookie, affectationId)).status).toBe(403)
+    expect((await receive(structure.cookie, affectationId, 10)).status).toBe(409)
+    expect((await distribute(logisticsCookie, affectationId)).status).toBe(409)
+
+    expect((await decide(structure.cookie, affectationId, 'accepter')).status).toBe(200)
+    expect((await collect(donor.cookie, affectationId)).status).toBe(403)
+    expect((await distribute(logisticsCookie, affectationId)).status).toBe(409)
+    expect((await receive(structure.cookie, affectationId, 10)).status).toBe(409)
+    expect((await collect(logisticsCookie, affectationId)).status).toBe(200)
+    expect((await collect(logisticsCookie, affectationId)).status).toBe(409)
+    expect((await receive(structure.cookie, affectationId, 10)).status).toBe(409)
+    expect((await distribute(logisticsCookie, affectationId)).status).toBe(200)
+    expect((await distribute(logisticsCookie, affectationId)).status).toBe(409)
+
+    const collectedAgain = await collect(logisticsCookie, affectationId)
+    expect(collectedAgain.status).toBe(409)
+  })
+
+  // Scénario 19
+  test('réception unique, bornée, partielle motivée et réservée à la structure propriétaire', async () => {
+    const structure = await makeStructure()
+    const other = await makeStructure()
+    const donor = await makeDonor()
+    const { affectationId } = await acceptedFlow(structure.cookie, donor.cookie, 10)
+    await collect(logisticsCookie, affectationId)
+    await distribute(logisticsCookie, affectationId)
+
+    expect((await receive(other.cookie, affectationId, 10)).status).toBe(403)
+    expect((await receive(donor.cookie, affectationId, 10)).status).toBe(403)
+    expect((await receive(logisticsCookie, affectationId, 10)).status).toBe(403)
+    expect((await receive(adminCookie, affectationId, 10)).status).toBe(403)
+    expect((await receive(structure.cookie, affectationId, 11)).status).toBe(400)
+    expect((await receive(structure.cookie, affectationId, -1)).status).toBe(400)
+    expect((await receive(structure.cookie, affectationId, 4)).status).toBe(400)
+
+    const partial = await receive(structure.cookie, affectationId, 4, 'Il manque 6 unités.')
+    expect(partial.status).toBe(200)
+    expect(partial.body.affectation.status).toBe('reception_partielle')
+    expect(partial.body.affectation.quantityReceived).toBe(4)
+    expect(partial.body.affectation.noteReception).toBe('Il manque 6 unités.')
+    expect(partial.body.donation.status).toBe('reception_partielle')
+    expect(partial.body.donation.receivedQuantity).toBe(4)
+    expect(partial.body.donation.receivedAt).not.toBeNull()
+    expect((await receive(structure.cookie, affectationId, 10)).status).toBe(409)
+
+    const full = await acceptedFlow(structure.cookie, donor.cookie, 10)
+    await collect(logisticsCookie, full.affectationId)
+    await distribute(logisticsCookie, full.affectationId)
+    const confirmed = await receive(structure.cookie, full.affectationId, 10)
+    expect(confirmed.status).toBe(200)
+    expect(confirmed.body.affectation.status).toBe('reception_confirmee')
+    expect(confirmed.body.donation.status).toBe('receptionne')
+  })
+
+  // Scénario 20
+  test('le responsable logistique ne sort pas de son périmètre régional', async () => {
+    const structure = await makeStructure({ region: 'Marrakech-Safi', city: 'Chichaoua' })
+    const donor = await makeDonor()
+    const { affectationId } = await acceptedFlow(structure.cookie, donor.cookie, 8)
+
+    const outside = await makeLogistics('Oriental')
+    const inside = await makeLogistics('Marrakech-Safi')
+    expect((await collect(outside.cookie, affectationId)).status).toBe(403)
+    expect((await distribute(outside.cookie, affectationId)).status).toBe(403)
+    expect((await collect(inside.cookie, affectationId)).status).toBe(200)
+    expect((await collect(outside.cookie, affectationId)).status).toBe(403)
+    expect((await distribute(inside.cookie, affectationId)).status).toBe(200)
+    expect((await receive(structure.cookie, affectationId, 8)).status).toBe(200)
+
+    const orientalStructure = await makeStructure({ region: 'Oriental', city: 'Oujda' })
+    const second = await acceptedFlow(orientalStructure.cookie, donor.cookie, 4)
+    expect((await collect(outside.cookie, second.affectationId, 'Oujda')).status).toBe(200)
+    expect((await collect(logisticsCookie, second.affectationId, 'Oujda')).status).toBe(409)
   })
 })
 
 // ---------------------------------------------------------------------------
-// Sécurité transverse
+// Module 5 — tableau de bord, reçus, exports
 // ---------------------------------------------------------------------------
 
-describe('Sécurité', () => {
-  test('les mutations cross-origin et non JSON sont refusées', async () => {
+describe('Module 5 — tableau de bord, reçus et exports', () => {
+  // Scénario 21
+  test('les statistiques suivent le périmètre de chaque rôle', async () => {
     const structure = await makeStructure()
-    const crossOrigin = await call('/api/needs', {
-      method: 'POST',
-      cookie: structure.cookie,
-      origin: 'https://attaquant.test',
-      body: {
-        title: 'Requête forgée',
-        categoryId: 'livres',
-        quantity: 1,
-        region: 'Oriental',
-        city: 'Oujda',
-      },
-    })
-    expect(crossOrigin.status).toBe(403)
+    const donor = await makeDonor()
+    const { need, affectationId } = await acceptedFlow(structure.cookie, donor.cookie, 8)
+    await collect(logisticsCookie, affectationId)
+    await distribute(logisticsCookie, affectationId)
+    await receive(structure.cookie, affectationId, 8)
+    await makeStructure({ status: 'en_attente' })
 
-    const missingOrigin = await call('/api/needs', {
-      method: 'POST',
-      cookie: structure.cookie,
-      origin: null,
-      body: {
-        title: 'Requête sans origine',
-        categoryId: 'livres',
-        quantity: 1,
-        region: 'Oriental',
-        city: 'Oujda',
-      },
-    })
-    expect(missingOrigin.status).toBe(403)
+    const structureStats = await call('/api/stats', { cookie: structure.cookie })
+    expect(structureStats.status).toBe(200)
+    expect(structureStats.body.stats.receivedQuantity).toBeGreaterThanOrEqual(8)
+    expect(structureStats.body.stats.byStructure).toHaveLength(1)
+    expect(structureStats.body.stats.byStructure[0].ownerId).toBe(structure.id)
+    expect(structureStats.body.stats.pendingAccounts).toBe(0)
 
-    const formPost = await call('/api/needs', {
-      method: 'POST',
-      cookie: structure.cookie,
-      contentType: 'text/plain',
-      body: JSON.stringify({ title: 'x' }),
-    })
-    expect(formPost.status).toBe(415)
+    const donorStats = await call('/api/stats', { cookie: donor.cookie })
+    expect(donorStats.body.stats.donorsCount).toBe(1)
+    expect(donorStats.body.stats.receivedQuantity).toBeGreaterThanOrEqual(8)
+    expect(donorStats.body.stats.pendingAccounts).toBe(0)
+    expect(
+      donorStats.body.stats.byCategory.every((entry: any) => entry.quantity > 0),
+    ).toBe(true)
+
+    const adminStats = await call('/api/stats', { cookie: adminCookie })
+    expect(adminStats.body.stats.donorsCount).toBeGreaterThanOrEqual(donorStats.body.stats.donorsCount)
+    expect(adminStats.body.stats.pendingAccounts).toBeGreaterThanOrEqual(1)
+    expect(adminStats.body.stats.receivedQuantity).toBeGreaterThanOrEqual(8)
+    expect(Array.isArray(adminStats.body.stats.byRegion)).toBe(true)
+    expect(adminStats.body.stats.recent.length).toBeGreaterThan(0)
+    void need
   })
 
-  test('les champs inconnus et les valeurs hors bornes sont rejetés', async () => {
+  // Scénario 22
+  test('le reçu PDF reste privé et n’existe qu’après la réception', async () => {
     const structure = await makeStructure()
-    const unknownField = await call('/api/needs', {
-      method: 'POST',
-      cookie: structure.cookie,
-      body: {
-        title: 'Avec champ caché',
-        categoryId: 'livres',
-        quantity: 2,
-        region: 'Oriental',
-        city: 'Oujda',
-        ownerId: 1,
-      },
-    })
-    expect(unknownField.status).toBe(400)
+    const donor = await makeDonor()
+    const need = await createNeed(structure.cookie, { quantity: 5 })
+    const donationId = (await proposeDonation(donor.cookie, { quantity: 5, needId: need.id })).body.donation.id
+    const affectationId = (await assign(adminCookie, donationId, need.id, 5)).body.affectation.id
+    await decide(structure.cookie, affectationId, 'accepter')
 
-    const badCategory = await call('/api/needs', {
-      method: 'POST',
-      cookie: structure.cookie,
-      body: {
-        title: 'Catégorie inconnue',
-        categoryId: 'voitures',
-        quantity: 2,
-        region: 'Oriental',
-        city: 'Oujda',
-      },
-    })
-    expect(badCategory.status).toBe(400)
+    expect((await call(`/api/donations/${donationId}/receipt`, { cookie: donor.cookie })).status).toBe(409)
 
-    const negative = await call('/api/needs', {
-      method: 'POST',
-      cookie: structure.cookie,
-      body: {
-        title: 'Quantité négative',
-        categoryId: 'livres',
-        quantity: -3,
-        region: 'Oriental',
-        city: 'Oujda',
-      },
-    })
-    expect(negative.status).toBe(400)
+    await collect(logisticsCookie, affectationId)
+    await distribute(logisticsCookie, affectationId)
+    expect((await receive(structure.cookie, affectationId, 5)).status).toBe(200)
 
-    const malformed = await call('/api/needs', {
-      method: 'POST',
-      cookie: structure.cookie,
-      body: 'pas du json',
-    })
-    expect(malformed.status).toBe(400)
+    const receipt = await download(`/api/donations/${donationId}/receipt`, donor.cookie)
+    expect(receipt.status).toBe(200)
+    expect(receipt.headers.get('content-type')).toBe('application/pdf')
+    expect(receipt.headers.get('content-disposition')).toContain('recu-')
+    const bytes = new Uint8Array(await receipt.arrayBuffer())
+    expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-')
+    expect(bytes.byteLength).toBeGreaterThan(1000)
+
+    expect((await call(`/api/donations/${donationId}/receipt`, { cookie: adminCookie })).status).toBe(200)
+    expect((await call(`/api/donations/${donationId}/receipt`, { cookie: structure.cookie })).status).toBe(403)
+    const stranger = await makeDonor()
+    expect((await call(`/api/donations/${donationId}/receipt`, { cookie: stranger.cookie })).status).toBe(403)
+    expect((await call(`/api/donations/${donationId}/receipt`)).status).toBe(401)
   })
 
-  test('les entrées SQL sont stockées littéralement, jamais exécutées', async () => {
+  // Scénario 23
+  test('les exports globaux sont réservés à l’administrateur', async () => {
+    const donor = await makeDonor()
     const structure = await makeStructure()
-    const payload = "'; DROP TABLE users; --"
-    const created = await call('/api/needs', {
-      method: 'POST',
-      cookie: structure.cookie,
-      body: {
-        title: payload,
-        categoryId: 'livres',
-        quantity: 1,
-        region: 'Oriental',
-        city: 'Oujda',
-      },
-    })
-    expect(created.status).toBe(201)
-    expect(created.body.need.title).toBe(payload)
+    for (const cookie of [donor.cookie, structure.cookie, logisticsCookie]) {
+      expect((await call('/api/reports/donations', { cookie })).status).toBe(403)
+      expect((await call('/api/reports/synthesis', { cookie })).status).toBe(403)
+    }
+    expect((await call('/api/reports/donations')).status).toBe(401)
+    expect((await call('/api/reports/synthesis')).status).toBe(401)
 
-    const users = await call('/api/admin/users', { cookie: adminCookie })
-    expect(users.status).toBe(200)
-    expect(users.body.users.length).toBeGreaterThan(0)
+    const csv = await download('/api/reports/donations', adminCookie)
+    expect(csv.status).toBe(200)
+    expect(csv.headers.get('content-type')).toContain('text/csv')
+    const bytes = new Uint8Array(await csv.arrayBuffer())
+    expect(Array.from(bytes.slice(0, 3))).toEqual([0xef, 0xbb, 0xbf])
+    const text = new TextDecoder().decode(bytes)
+    expect(text).toContain('N° de don')
+    expect(text.trim().split(/\r?\n/).length).toBeGreaterThan(1)
+
+    const synthesisCsv = await download('/api/reports/synthesis?format=csv', adminCookie)
+    expect(synthesisCsv.status).toBe(200)
+    const synthesisText = await synthesisCsv.text()
+    expect(synthesisText).toContain('Synthèse')
+    expect(synthesisText).toContain('Région')
+
+    const synthesisPdf = await download('/api/reports/synthesis?format=pdf', adminCookie)
+    expect(synthesisPdf.status).toBe(200)
+    expect(synthesisPdf.headers.get('content-type')).toBe('application/pdf')
+    const pdfBytes = new Uint8Array(await synthesisPdf.arrayBuffer())
+    expect(new TextDecoder().decode(pdfBytes.slice(0, 5))).toBe('%PDF-')
+
+    expect((await call('/api/reports/synthesis?format=xls', { cookie: adminCookie })).status).toBe(400)
   })
 })

@@ -8,7 +8,7 @@ skinparam classAttributeIconSize 0
 skinparam defaultFontName "DejaVu Sans"
 skinparam defaultFontSize 11
 skinparam nodesep 26
-skinparam ranksep 60
+skinparam ranksep 58
 skinparam padding 2
 hide circle
 hide empty members
@@ -19,26 +19,32 @@ abstract class Utilisateur {
   - email : String
   - motDePasseHash : String
   - region : String
+  - ville : String
+  - perimetre : String
+  - role : Role
+  - statutValidation : StatutCompte
 }
 class Donateur {
-  - typeDonateur : TypeDonateur
+  - typeStructure : TypeStructure
   + publierPropositionDon()
-  + retirerPropositionDon()
+  + retirerQuantitesLibres()
 }
 class StructureBeneficiaire {
-  - typeStructure : TypeStructure
   - statutValidation : StatutCompte
   + publierBesoin()
   + accepterToutOuPartie()
+  + confirmerReception()
 }
 class ResponsableLogistique {
-  - perimetre : String
-  + organiserCollecte()
+  - perimetre : Region[]
   + enregistrerCollecte()
+  + enregistrerDistribution()
 }
 class Administrateur {
-  + validerCompteStructure()
+  + validerCompte()
+  + attribuerRole()
   + affecterDon()
+  + optimiserAffectations()
 }
 class Session {
   - jetonHash : String
@@ -52,35 +58,53 @@ class Notification {
 }
 class EntreeJournal {
   - type : TypeOperation
+  - lieu : String
+  - note : String
   - horodatageServeur : DateTime
   + enregistrer()
 }
 class Don {
   - description : String
   - quantiteProposee : int
-  - quantiteAcceptee : int
+  - quantiteRetiree : int
   - statut : StatutDon
-  + accepter()
+  + quantiteDisponible()
+  + calculerStatut()
 }
 class Besoin {
   - intitule : String
   - categorie : CategorieMateriel
   - quantiteDemandee : int
+  - priorite : PrioriteBesoin
   - statut : StatutBesoin
+  + resteACouvrir()
   + calculerStatut()
 }
 class Affectation {
-  - quantiteAffectee : int
+  - quantiteProposee : int
+  - quantiteAcceptee : int
   - quantiteRecue : int
-  - receptionConfirmeeLe : DateTime
+  - statut : StatutAffectation
+  - dateAcceptation : DateTime
+  - dateCollecte : DateTime
+  - dateDistribution : DateTime
+  - dateReception : DateTime
   - noteReception : String
+  + accepterToutOuPartie()
+  + refuser()
+  + enregistrerCollecte()
+  + enregistrerDistribution()
   + confirmerReception()
 }
 class ServiceAuthentification <<service>> {
   + authentifier()
 }
-class ServiceNotifications <<service>> {
-  + notifierTransitionDon()
+class ServiceAffectation <<service>> {
+  + calculerScore()
+  + optimiser()
+}
+class ServiceRecommandation <<service>> {
+  + classerBesoins()
 }
 class ServiceStatistiques <<service>> {
   + construireTableauDeBord()
@@ -88,15 +112,18 @@ class ServiceStatistiques <<service>> {
 class ServiceDocuments <<service>> {
   + genererRecuPDF()
 }
-enum TypeDonateur {
-}
+
 enum TypeStructure {
 }
 enum StatutCompte {
 }
 enum StatutBesoin {
 }
+enum PrioriteBesoin {
+}
 enum StatutDon {
+}
+enum StatutAffectation {
 }
 enum CategorieMateriel {
 }
@@ -114,23 +141,30 @@ Utilisateur "1" -- "0..*" Notification
 Utilisateur "1" -- "0..*" EntreeJournal
 Donateur "1" -- "0..*" Don
 StructureBeneficiaire "1" -- "0..*" Besoin
-Administrateur "1" -- "0..*" Affectation
-StructureBeneficiaire "1" -- "0..*" Affectation
+Donateur "0..*" --> "0..1" Besoin : souhaité
+Administrateur "1" -- "0..*" Affectation : crée
+StructureBeneficiaire "1" -- "0..*" Affectation : décide / réceptionne
 Don "1" -- "0..*" Affectation
 Besoin "1" -- "0..*" Affectation
-Don ..> Besoin
+Affectation ..> EntreeJournal : trace
+Don ..> EntreeJournal : trace
+Besoin ..> EntreeJournal : trace
 ServiceAuthentification ..> Utilisateur
 ServiceAuthentification ..> Session
-ServiceNotifications ..> Notification
+ServiceAffectation ..> Affectation
+ServiceAffectation ..> Besoin
+ServiceRecommandation ..> Besoin
 ServiceStatistiques ..> Besoin
+ServiceStatistiques ..> Affectation
 ServiceDocuments ..> EntreeJournal
 
-Affectation -[hidden]down- TypeDonateur
-TypeDonateur -[hidden]right- TypeStructure
+Affectation -[hidden]down- TypeStructure
 TypeStructure -[hidden]right- StatutCompte
 StatutCompte -[hidden]right- StatutBesoin
-StatutBesoin -[hidden]right- StatutDon
-StatutDon -[hidden]right- CategorieMateriel
+StatutBesoin -[hidden]right- PrioriteBesoin
+PrioriteBesoin -[hidden]right- StatutDon
+StatutDon -[hidden]right- StatutAffectation
+StatutAffectation -[hidden]right- CategorieMateriel
 CategorieMateriel -[hidden]right- TypeNotification
 TypeNotification -[hidden]right- TypeOperation
 @enduml

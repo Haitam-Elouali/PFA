@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import {
+  Ban,
   Check,
   Gift,
   Link2,
   MapPin,
   PackageCheck,
+  ShieldCheck,
   Truck,
   Undo2,
   X,
@@ -25,10 +27,12 @@ const ICONS: Record<OperationType, typeof Check> = {
   affectation: Link2,
   acceptation: Check,
   refus: X,
+  annulation: Ban,
   retrait: Undo2,
   collecte: MapPin,
   distribution: Truck,
   reception: PackageCheck,
+  compte: ShieldCheck,
 }
 
 const FILTERS: { id: string; label: string; types: OperationType[] | null }[] = [
@@ -36,12 +40,17 @@ const FILTERS: { id: string; label: string; types: OperationType[] | null }[] = 
   {
     id: 'dons',
     label: 'Dons',
-    types: ['proposition', 'affectation', 'acceptation', 'refus', 'retrait'],
+    types: ['proposition', 'affectation', 'acceptation', 'refus', 'annulation', 'retrait'],
   },
   {
     id: 'livraisons',
     label: 'Livraisons',
     types: ['collecte', 'distribution', 'reception'],
+  },
+  {
+    id: 'comptes',
+    label: 'Comptes',
+    types: ['compte'],
   },
 ]
 

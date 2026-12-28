@@ -31,8 +31,8 @@ Chaque diapositive indique le message à retenir et, le cas échéant, l'écran 
 
 | Acteur | Ce qu'il fait |
 | --- | --- |
-| Structure bénéficiaire | publie ses demandes, accepte tout ou partie d'une proposition, refuse avant acceptation, confirme la réception par affectation |
-| Donateur | propose du matériel, retire sa proposition avant acceptation, suit et télécharge ses reçus |
+| Structure bénéficiaire | publie ses demandes priorisées, accepte tout ou partie ou refuse une affectation, confirme la réception une fois par affectation |
+| Donateur | propose du matériel, retire ses quantités libres, suit et télécharge ses reçus |
 | Responsable logistique | coordonne la collecte, enregistre et suit les étapes de collecte et de distribution |
 | Administrateur | valide les comptes, supervise, affecte les dons aux besoins, optimise les affectations, exporte |
 
@@ -53,7 +53,7 @@ Montrer les diagrammes de cas d'utilisation (`docs/03-uml/cas-utilisation/`) et 
 - Sept tables : `users`, `sessions`, `needs`, `donations`, `affectations`, `operations`,
   `notifications`.
 - `users` (rôles, structures, statut de validation) et `sessions`.
-- `needs` (demandes, quantités), `donations` (quantité proposée, quantité acceptée, six statuts)
+- `needs` (demandes, quantités, priorité), `donations` (quantité proposée, quantité retirée, statut calculé), `affectations` (quantité proposée, acceptée, reçue, statut propre, dates)
   et `affectations` (quantité affectée, quantité reçue, réception par affectation).
 - `operations` : journal append-only, source de l'historique et des reçus.
 - `notifications` par utilisateur.
@@ -69,7 +69,7 @@ Montrer les diagrammes de cas d'utilisation (`docs/03-uml/cas-utilisation/`) et 
 ## Diapositive 8 — Parcours donateur
 
 1. Consultation des besoins (filtres, carte, recommandations).
-2. Proposition de don, plafonnée par le reste à couvrir ; retrait possible avant acceptation.
+2. Proposition de don avec besoin souhaité facultatif ; retrait des quantités libres ; affectation par l'administrateur puis acceptation totale ou partielle ou refus par la structure.
 3. Suivi : acceptation par la structure, affectation par l'administrateur puis collecte et
    distribution enregistrées par le responsable logistique.
 4. Reçu PDF dès la réception confirmée par la structure.

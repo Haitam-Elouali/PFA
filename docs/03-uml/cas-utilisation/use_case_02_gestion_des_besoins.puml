@@ -26,7 +26,7 @@ rectangle "MadrassaSolidarité" {
   usecase "Consulter et filtrer les besoins (liste et carte)" as UC_consulter
   usecase "Publier une demande de matériel" as UC_publier
   usecase "Modifier une demande propriétaire" as UC_modifier
-  usecase "Mettre à jour le statut d’une demande" as UC_statut
+  usecase "Clôturer ou rouvrir une demande" as UC_statut
 }
 Visiteur -- UC_consulter
 Donateur -- UC_consulter

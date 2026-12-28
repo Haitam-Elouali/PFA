@@ -29,7 +29,7 @@ function tone(entry: MapRegion): { className: string; color: string; label: stri
   return { className: 'legend--low', color: '#b0442f', label: 'Couverture faible' }
 }
 
-export function MapView({ tick, notify }: ViewProps) {
+export function MapView({ tick, notify }: Pick<ViewProps, 'tick' | 'notify'>) {
   const [regions, setRegions] = useState<MapRegion[]>([])
   const [category, setCategory] = useState('')
   const [selected, setSelected] = useState<string | null>(null)

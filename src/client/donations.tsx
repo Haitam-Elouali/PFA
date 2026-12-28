@@ -12,16 +12,19 @@ import {
 import { api, canDonate, errorMessage } from './api'
 import { AffectationList, DonationActions } from './donation-actions'
 import { DonationDialog } from './needs'
-import { Button, Card, Empty } from './ui'
+import { Button, Empty } from './ui'
 import type { ViewProps } from './shell'
 
 const COLUMNS: { key: DonationStatus; hint: string }[] = [
-  { key: 'propose', hint: 'En attente d’acceptation ou de refus par la structure' },
-  { key: 'accepte', hint: 'Quantité acceptée ; affectation par l’administrateur puis collecte par le responsable logistique' },
-  { key: 'en_collecte', hint: 'Collecte enregistrée par le responsable logistique' },
-  { key: 'distribue', hint: 'Distribution enregistrée ; réception par affectation' },
-  { key: 'refuse', hint: 'Proposition refusée par la structure' },
-  { key: 'retire', hint: 'Proposition retirée par le donateur' },
+  { key: 'propose', hint: 'Proposition publiée, pas encore d’affectation' },
+  { key: 'en_attente_acceptation', hint: 'Affectation proposée, en attente de la structure' },
+  { key: 'accepte', hint: 'Affectation acceptée, en attente de collecte' },
+  { key: 'en_cours_collecte', hint: 'Collecte enregistrée par le responsable logistique' },
+  { key: 'distribue', hint: 'Distribution enregistrée, réception en attente' },
+  { key: 'reception_partielle', hint: 'Réception partielle ou réceptions en cours' },
+  { key: 'receptionne', hint: 'Toutes les affectations sont réceptionnées' },
+  { key: 'refuse', hint: 'Toutes les affectations ont été refusées' },
+  { key: 'retire', hint: 'Quantités toutes retirées par le donateur' },
 ]
 
 export function DonationsView({ user, tick, refresh, notify }: ViewProps) {
@@ -46,6 +49,11 @@ export function DonationsView({ user, tick, refresh, notify }: ViewProps) {
     }
   }, [tick, notify])
 
+  const visibleColumns = COLUMNS.filter((column) => {
+    if (user.role === 'donateur') return true
+    return true
+  })
+
   return (
     <div className="stack-lg">
       {canDonate(user) && (
@@ -66,7 +74,7 @@ export function DonationsView({ user, tick, refresh, notify }: ViewProps) {
         />
       ) : (
         <div className="board">
-          {COLUMNS.map((column) => {
+          {visibleColumns.map((column) => {
             const rows = donations.filter((donation) => donation.status === column.key)
             return (
               <section className="board-col" key={column.key}>
@@ -91,15 +99,13 @@ export function DonationsView({ user, tick, refresh, notify }: ViewProps) {
                           {CATEGORY_LABELS[donation.categoryId] ?? donation.categoryId} ·{' '}
                           {donation.donorName}
                         </p>
-                        {donation.acceptedQuantity > 0 && (
-                          <p className="muted small">
-                            Quantité acceptée : {donation.acceptedQuantity} unité(s) · reçue :{' '}
-                            {donation.receivedQuantity}
-                          </p>
-                        )}
+                        <p className="muted small">
+                          Réservée : {donation.reservedQuantity} · engagée : {donation.acceptedQuantity} ·
+                          disponible : {donation.availableQuantity} · reçue : {donation.receivedQuantity}
+                        </p>
                         {donation.needTitle ? (
                           <p className="donation-need">
-                            <span className="muted small">Demande</span>
+                            <span className="muted small">Demande souhaitée</span>
                             <strong>{donation.needTitle}</strong>
                             {donation.needOwnerName && (
                               <span className="muted small">{donation.needOwnerName}</span>
@@ -107,7 +113,7 @@ export function DonationsView({ user, tick, refresh, notify }: ViewProps) {
                           </p>
                         ) : (
                           <p className="donation-need">
-                            <span className="muted small">Non affecté à une demande</span>
+                            <span className="muted small">Aucune demande souhaitée</span>
                           </p>
                         )}
                         {donation.note && <p className="donation-note">{donation.note}</p>}
@@ -117,17 +123,18 @@ export function DonationsView({ user, tick, refresh, notify }: ViewProps) {
                           ) : (
                             <span className="muted small">{formatDate(donation.createdAt)}</span>
                           )}
-                          {donation.receivedAt !== null && (
-                            <a
-                              className="btn btn--ghost btn--sm"
-                              href={`/api/donations/${donation.id}/receipt`}
-                            >
-                              <Download size={14} /> Reçu
-                            </a>
-                          )}
+                          {donation.receivedAt !== null &&
+                            (user.role === 'admin' || donation.donorId === user.id) && (
+                              <a
+                                className="btn btn--ghost btn--sm"
+                                href={`/api/donations/${donation.id}/receipt`}
+                              >
+                                <Download size={14} /> Reçu
+                              </a>
+                            )}
                         </div>
                         <AffectationList
-                          donation={donation}
+                          affectations={donation.affectations}
                           user={user}
                           notify={notify}
                           onDone={refresh}

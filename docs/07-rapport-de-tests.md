@@ -10,7 +10,7 @@
 | Règles et statut global | `tests/rules.test.ts` | 7 | 7 | 7 | 0 |
 | **Total** | | **65** | **65** | **65** | **0** |
 
-Exécution du 28 décembre 2026 sur Node.js 22.24.0 avec PostgreSQL 16.10 local
+Exécution du 30 décembre 2026 sur Node.js 22.24.0 avec PostgreSQL 16.10 local
 (`postgres://postgres:postgres@127.0.0.1:5432/postgres`), commande `npm test`. Le fichier
 `tests/setup.ts` recrée la base jetable `madrassa_test` avant chaque exécution ; aucune base de
 développement n'est touchée. Les nombres ci-dessus sont les compteurs réels de `node:test`.

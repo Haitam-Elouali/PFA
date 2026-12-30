@@ -64,7 +64,7 @@ couvre les cinq modules obligatoires et les cinq fonctionnalités complémentair
 
 ## 5. Résultats
 
-- **Tests exécutés le 28 décembre 2026** : 65 / 65 réussis avec PostgreSQL 16.10
+- **Tests exécutés le 30 décembre 2026** : 65 / 65 réussis avec PostgreSQL 16.10
   (30 tests d'API, 7 tests de fonctionnalités, 21 tests d'algorithmes, 7 tests de règles).
 - **TypeScript strict : 0 erreur.**
 - **Bundle client** : compilé par Vite 6 (`npm run build`).

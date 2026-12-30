@@ -6,8 +6,9 @@ premier contact jusqu'à la confirmation de réception. Projet de fin d'année (
 
 ## Ce que fait la plateforme
 
-- **Visiteur** : consultation des besoins, de la carte et des détails en lecture seule ;
-  création d'un compte donateur ou structure ; connexion.
+- **Visiteur** : consultation des besoins (liste, détails, filtres) et de la carte publique
+  en lecture seule ; création d'un compte donateur ou structure ; connexion. Aucune opération
+  métier.
 - **Structures bénéficiaires** (écoles, associations) : publication et mise à jour de demandes
   priorisées, acceptation tout ou partie ou refus d'une affectation créée par l'administrateur,
   confirmation unique de réception par affectation, suivi de leurs statistiques. Un compte

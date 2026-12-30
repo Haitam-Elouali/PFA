@@ -1,147 +1,195 @@
 @startuml Diagramme_de_Classes
-top to bottom direction
+left to right direction
 skinparam monochrome true
 skinparam backgroundColor white
 skinparam shadowing false
-skinparam linetype ortho
 skinparam classAttributeIconSize 0
 skinparam defaultFontName "DejaVu Sans"
 skinparam defaultFontSize 12
-skinparam nodesep 20
-skinparam ranksep 38
+skinparam nodesep 45
+skinparam ranksep 80
 skinparam padding 2
 hide circle
 hide empty members
 
-abstract class Utilisateur {
-  - id : bigint
-  - role : Role
-  - orgType : TypeStructure
-  - displayName : String
-  - organisation : String
-  - email : String
-  - passwordHash : String
-  - phone : String
-  - region : String
-  - city : String
-  - perimetre : String
-  - status : StatutCompte
-  - createdAt : DateTime
+together {
+  class Session {
+    - token : String
+    - createdAt : Date
+    - expiresAt : Date
+    + valider()
+    + revoquer()
+  }
+
+  abstract class Utilisateur {
+    - id : Integer
+    - displayName : String
+    - organisation : String
+    - email : String
+    - passwordHash : String
+    - phone : String
+    - region : String
+    - city : String
+    - perimetre : String
+    - role : String
+    - status : String
+    - createdAt : Date
+    + modifierProfil()
+    + verifierIdentifiants()
+    + consulterBesoins()
+    + consulterTableauDeBord()
+  }
+
+  class Notification {
+    - id : Integer
+    - kind : String
+    - title : String
+    - body : String
+    - link : String
+    - readAt : Date
+    - createdAt : Date
+    + marquerCommeLue()
+  }
 }
 
-class Donateur {
-  + publierPropositionDon()
-  + retirerQuantitesLibres()
+together {
+  class Donateur {
+    + publierPropositionDon()
+    + associerBesoinSouhaite()
+    + retirerQuantitesLibres()
+    + consulterStatutDon()
+    + demanderRecu()
+  }
+
+  class EntreeJournal {
+    - id : Integer
+    - donationId : Integer
+    - needId : Integer
+    - affectationId : Integer
+    - actorId : Integer
+    - type : String
+    - location : String
+    - note : String
+    - createdAt : Date
+    + enregistrer()
+  }
+
+  class StructureBeneficiaire {
+    - typeOrganisation : String
+    + publierBesoin()
+    + modifierBesoin()
+    + cloturerBesoin()
+    + reouvrirBesoin()
+    + accepterAffectation()
+    + refuserAffectation()
+    + confirmerReception()
+  }
+
+  class ResponsableLogistique {
+    - perimetre : String
+    + enregistrerCollecte()
+    + enregistrerDistribution()
+  }
+
+  class Administrateur {
+    + validerCompte()
+    + refuserCompte()
+    + attribuerRole()
+    + attribuerPerimetre()
+    + creerAffectation()
+    + annulerAffectation()
+    + optimiserAffectations()
+    + consulterJournal()
+    + exporterRapports()
+  }
+
 }
 
-class StructureBeneficiaire {
-  + publierBesoin()
-  + accepterToutOuPartie()
-  + refuserAffectation()
-  + confirmerReception()
-}
+together {
+  class Don {
+    - id : Integer
+    - item : String
+    - category : String
+    - quantity : Integer
+    - withdrawnQuantity : Integer
+    - note : String
+    - createdAt : Date
+    - updatedAt : Date
+    - reservedQuantity : Integer
+    - acceptedQuantity : Integer
+    - distributedQuantity : Integer
+    - receivedQuantity : Integer
+    - availableQuantity : Integer
+    - statutGlobal : String
+    + calculerQuantiteDisponible()
+    + calculerStatutGlobal()
+  }
 
-class ResponsableLogistique {
-  + enregistrerCollecte()
-  + enregistrerDistribution()
-}
-
-class Administrateur {
-  + validerCompte()
-  + attribuerRole()
-  + affecterDon()
-  + annulerAffectation()
-  + optimiserAffectations()
-}
-
-class Session {
-  - token : String
-  - expiresAt : DateTime
-}
-
-class Notification {
-  - kind : TypeNotification
-  - title : String
-  - body : String
-  - link : String
-  - readAt : DateTime
-}
-
-class EntreeJournal {
-  - type : TypeOperation
-  - location : String
-  - note : String
-  - createdAt : DateTime
-  - donationId : bigint
-  - needId : bigint
-  - affectationId : bigint
-}
-
-class Don {
-  - item : String
-  - categoryId : CategorieMateriel
-  - quantity : int
-  - withdrawnQuantity : int
-  - note : String
-  - statutGlobal : StatutDon
-}
-
-class Besoin {
-  - title : String
-  - categoryId : CategorieMateriel
-  - quantity : int
-  - region : String
-  - city : String
-  - priority : PrioriteBesoin
-  - status : StatutBesoin
+  class Besoin {
+    - id : Integer
+    - title : String
+    - description : String
+    - category : String
+    - quantity : Integer
+    - region : String
+    - city : String
+    - priority : String
+    - status : String
+    - createdAt : Date
+    - updatedAt : Date
+    - committed : Integer
+    - reserved : Integer
+    - received : Integer
+    - remaining : Integer
+    + calculerResteACouvrir()
+    + calculerQuantiteDisponible()
+    + calculerStatut()
+  }
 }
 
 class Affectation {
-  - quantityProposed : int
-  - quantityAccepted : int
-  - quantityReceived : int
-  - status : StatutAffectation
+  - id : Integer
+  - quantityProposed : Integer
+  - quantityAccepted : Integer
+  - quantityReceived : Integer
+  - status : String
   - note : String
-  - dateAcceptation : DateTime
-  - dateCollecte : DateTime
-  - dateDistribution : DateTime
-  - dateReception : DateTime
+  - dateAcceptation : Date
+  - dateCollecte : Date
+  - dateDistribution : Date
+  - dateReception : Date
   - noteReception : String
+  - createdAt : Date
+  + accepter()
+  + accepterPartiellement()
+  + refuser()
+  + annuler()
+  + enregistrerCollecte()
+  + enregistrerDistribution()
+  + confirmerReception()
 }
 
-class "Énumérations métier" as Enums <<enumeration>> {
-  StatutCompte : actif, en_attente, refuse
-  StatutBesoin : ouverte, satisfaite, cloturee
-  PrioriteBesoin : basse, normale, haute, urgente
-  StatutDon : propose, en_attente_acceptation, accepte,
-    en_cours_collecte, distribue, reception_partielle,
-    receptionne, refuse, retire
-  StatutAffectation : en_attente_acceptation, acceptee, refusee,
-    en_cours_collecte, distribuee, reception_confirmee,
-    reception_partielle, annulee
-  TypeOperation : proposition, affectation, acceptation, refus,
-    annulation, retrait, collecte, distribution, reception, compte
-  TypeNotification : compte, besoin, don, collecte, reception
-  TypeStructure : etablissement, association
-  CategorieMateriel : fournitures, livres, cartables, informatique,
-    papeterie, autre
-}
 
 Utilisateur <|-- Donateur
 Utilisateur <|-- StructureBeneficiaire
 Utilisateur <|-- ResponsableLogistique
 Utilisateur <|-- Administrateur
-Utilisateur "1" -- "0..*" Session
-Utilisateur "1" -- "0..*" Notification
+
+Utilisateur "1" -[norank]- "0..*" Session
+Utilisateur "1" -[norank]- "0..*" Notification
 Utilisateur "1" -- "0..*" EntreeJournal : acteur
+
 Donateur "1" -- "0..*" Don
 StructureBeneficiaire "1" -- "0..*" Besoin
+Don "0..*" -[norank]- "0..1" Besoin : souhaité
+
 Administrateur "1" -- "0..*" Affectation : crée
-StructureBeneficiaire "1" -- "0..*" Affectation : décide / réceptionne
+StructureBeneficiaire "1" -- "0..*" Affectation : décide et réceptionne
 Don "1" -- "0..*" Affectation
 Besoin "1" -- "0..*" Affectation
-Don "0..*" --> "0..1" Besoin : souhaité
+
 EntreeJournal "0..*" ..> "0..1" Don : référence
 EntreeJournal "0..*" ..> "0..1" Besoin : référence
 EntreeJournal "0..*" ..> "0..1" Affectation : référence
+
 @enduml

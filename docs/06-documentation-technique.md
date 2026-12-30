@@ -199,7 +199,8 @@ Les messages d'erreur sont en français et destinés à l'utilisateur final.
 - Le jeu de démonstration est inséré **une seule fois**, dans une base vide.
 - Réinitialiser : `DROP DATABASE madrassa; CREATE DATABASE madrassa;` puis relancer.
 - Sauvegarder : `pg_dump --format=custom madrassa`, archivage WAL pour un point de restauration.
-- Une mutation sensible (acceptation d'un don, application du plan d'affectation) s'exécute dans
+- Une mutation sensible (décision sur une affectation, application du plan d'affectation)
+  s'exécute dans
   une transaction (`withTransaction`), qui sélectionne automatiquement la même connexion pour
   les helpers appelés à l'intérieur.
 

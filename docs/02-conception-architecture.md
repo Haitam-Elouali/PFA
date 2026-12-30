@@ -276,5 +276,6 @@ le schéma puis exécute 65 tests avec `--test-concurrency=1`. Une configuration
 ## 9. Interfaces
 
 Le détail écran par écran figure dans [`04-maquettes.md`](./04-maquettes.md). Les cas
-d'utilisation, le diagramme de classes, la séquence et le cycle de vie figurent dans
-[`03-uml/`](./03-uml/README.md).
+d'utilisation, le diagramme de classes métier (onze classes, sans énumérations ni services
+techniques), le scénario général de séquence et le cycle de vie de l'affectation figurent
+dans [`03-uml/`](./03-uml/README.md).

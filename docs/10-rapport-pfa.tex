@@ -328,8 +328,9 @@ raisonnable à exploiter ?} Elle se décompose en trois questions :
 \begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
   \item Comment représenter un besoin de matériel de façon suffisamment précise pour qu'un
         donateur puisse y répondre sans ambiguïté ?
-  \item Comment contrôler le cycle de vie d'un don --- proposition, acceptation, collecte,
-        distribution, réception --- sans alourdir le parcours des utilisateurs ?
+  \item Comment contrôler le cycle de vie d'un don --- proposition, affectation,
+        acceptation, collecte, distribution, réception --- sans alourdir le parcours des
+        utilisateurs ?
   \item Comment produire une preuve vérifiable de la distribution et des indicateurs fiables
         pour les responsables et les partenaires ?
 \end{enumerate}
@@ -346,8 +347,9 @@ plateforme. Concrètement, elle permet :
         avec catégorie, quantité, région, ville et statut ;
   \item à un donateur de proposer un don de matériel, de le rattacher facultativement à un
         besoin existant et de suivre l'évolution et la destination de sa contribution ;
-  \item à la structure bénéficiaire d'accepter tout ou partie d'une proposition, dans la
-        limite du reste à couvrir du besoin, et de confirmer la réception du matériel ;
+  \item à la structure bénéficiaire d'accepter tout ou partie d'une affectation
+        proposée par l'administrateur, dans la limite du reste à couvrir du besoin, ou de la
+        refuser, puis de confirmer la réception du matériel ;
   \item au responsable logistique de coordonner la collecte et d'enregistrer les étapes de
         collecte et de distribution dans la plateforme ;
   \item à l'administrateur de valider les comptes, de réaliser les affectations
@@ -412,42 +414,62 @@ les fonctionnalités attendues, module par module, et les critères de qualité 
 
 \section{Les acteurs}
 
-La plateforme accueille cinq profils. Un \textbf{visiteur} non authentifié peut consulter
-les besoins en lecture seule, créer un compte ou se connecter ; une fois connecté, il agit
-sous l'un des quatre rôles métier : donateur, structure bénéficiaire, responsable logistique
-ou administrateur. Chaque rôle dispose d'un espace adapté à ses responsabilités.
+La plateforme accueille cinq profils : un visiteur non authentifié et quatre rôles
+authentifiés --- donateur, structure bénéficiaire, responsable logistique et administrateur.
+Le visiteur consulte l'espace public ; chaque rôle authentifié dispose d'un espace adapté à
+ses responsabilités. Les autorisations sont définies par la plateforme et contrôlées côté
+serveur.
 
 \begin{itemize}[leftmargin=1.2em,itemsep=3pt]
-  \item \textbf{Visiteur} : personne non authentifiée. Il peut consulter la liste des
-        besoins en lecture seule. Il peut aussi créer un compte donateur, un compte
-        établissement ou association et se connecter. Il ne peut ni proposer de don, ni
-        publier de besoin, ni modifier une donnée.
-  \item \textbf{Donateur} : particulier ou entreprise qui propose du matériel. Il crée et
-        gère son profil, publie une proposition de don en précisant le matériel, la
-        catégorie, la quantité et les caractéristiques, l'associe facultativement à un
-        besoin existant, retire les quantités encore libres de sa proposition (hors
-        réservations et engagements), consulte le statut de ses propositions, suit l'évolution
-        et la destination de ses contributions et consulte son historique et ses reçus. Il ne
-        coordonne pas la collecte, ne déclenche pas la distribution et ne décide pas des
-        affectations.
-  \item \textbf{Structure bénéficiaire} : établissement scolaire ou association. Son compte
-        est créé en attente : il ne peut publier aucune demande avant validation par un
-        administrateur. Elle crée et gère son profil, publie ses besoins, modifie ses
-        demandes dans la limite des engagements déjà pris, consulte et filtre les besoins,
-        accepte tout ou partie ou refuse chaque affectation proposée par l'administrateur,
-        consulte les dons qui lui sont affectés, confirme la réception une seule fois par
-        affectation et consulte son historique et ses statistiques.
-  \item \textbf{Responsable logistique} : chargé de la coordination numérique des opérations
-        logistiques. Il organise la collecte (lieu et commentaire), enregistre et suit les
-        étapes de collecte et de distribution dans la plateforme et s'assure que chaque
-        distribution est prête à être réceptionnée. Sa responsabilité reste une coordination
-        numérique : le transport physique du matériel n'est pas modélisé.
-  \item \textbf{Administrateur} : responsable de la plateforme. Il valide ou refuse les
-        comptes structures, gère les rôles et les autorisations, supervise les utilisateurs,
-        les demandes et les dons, réalise les affectations quantitatives entre dons et
-        besoins, supervise les opérations, consulte et contrôle le journal des opérations,
-        produit les rapports et les statistiques globales et gère l'optimisation des
-        affectations.
+  \item \textbf{Visiteur} : personne non authentifiée. Il peut consulter les besoins publiés
+        en lecture seule : liste, détails et filtres, ainsi que la carte publique des besoins.
+        Il peut créer un compte donateur ou un compte établissement ou association et se
+        connecter. Il ne peut ni proposer un don, ni publier un besoin, ni modifier une
+        donnée, ni accepter ou refuser une affectation, ni consulter un historique ou des
+        informations privées ; aucune opération métier ne lui est ouverte.
+  \item \textbf{Donateur} : particulier ou entreprise qui souhaite proposer du matériel
+        scolaire. Il crée et gère son profil (l'organisation reste facultative), publie une
+        proposition de don en précisant le matériel, la catégorie, la quantité et ses
+        caractéristiques, et peut l'associer facultativement à un besoin souhaité. Ce besoin
+        souhaité reste une préférence du donateur et jamais une affectation. Il consulte le
+        statut de ses propositions, suit les affectations et la destination de ses
+        contributions, retire les quantités encore libres, consulte son historique et
+        télécharge les reçus correspondant aux dons réceptionnés. Il ne crée pas d'affectation,
+        n'accepte ni ne refuse une affectation, n'organise pas la collecte, n'enregistre pas la
+        distribution et ne confirme pas la réception.
+  \item \textbf{Structure bénéficiaire} : établissement scolaire ou association. Son compte est
+        créé avec le statut en attente de validation. Avant validation, elle peut compléter
+        son profil mais ne peut ni publier de besoins ni effectuer les opérations métier
+        réservées aux structures validées. Après validation, elle crée et gère son profil,
+        publie des besoins, définit leur priorité, modifie ses propres demandes dans la limite
+        des engagements et réservations déjà pris, clôture et rouvre ses demandes, consulte et
+        filtre les besoins, consulte les affectations qui lui sont destinées et les dons qui lui
+        sont affectés, accepte tout ou partie d'une affectation ou la refuse, confirme une seule
+        fois la réception de chaque affectation et consulte son historique et ses statistiques.
+        Elle ne modifie pas les besoins d'une autre structure et ne prend aucune décision sur
+        leurs affectations.
+  \item \textbf{Responsable logistique} : chargé de la coordination numérique de la collecte et
+        de la distribution. Il consulte les affectations acceptées qui nécessitent une
+        opération logistique, enregistre la collecte avec un lieu et un commentaire, enregistre
+        la distribution, suit les étapes des opérations, consulte son historique logistique et
+        les indicateurs opérationnels de son périmètre. Toutes ses opérations sont limitées au
+        périmètre régional attribué par l'administrateur : un périmètre vide ne donne accès à
+        aucune région et un accès national exige une attribution explicite. Il ne publie ni don
+        ni besoin, ne crée, n'accepte ni ne refuse d'affectation, ne confirme pas la réception
+        à la place de la structure et ne modifie pas les données d'une autre structure. Sa
+        responsabilité reste une coordination numérique : le transport physique du matériel
+        n'est pas modélisé.
+  \item \textbf{Administrateur} : responsable de la gestion et de la supervision globale de la
+        plateforme. Il consulte et supervise les utilisateurs, valide ou refuse les comptes
+        structures, attribue les rôles métier et les périmètres des responsables logistiques ;
+        les permissions applicatives restent définies par la plateforme et contrôlées côté
+        serveur. Il supervise les besoins et les propositions de dons, crée les affectations
+        quantitatives entre dons et besoins, annule une affectation encore en attente de
+        décision, prévisualise et applique le plan d'optimisation, consulte et contrôle le
+        journal global des opérations, produit les rapports CSV ou PDF, consulte les
+        statistiques globales et supervise les opérations. Il n'accepte ni ne refuse une
+        affectation à la place de la structure bénéficiaire et ne réalise ni la collecte ni la
+        distribution à la place du responsable logistique.
 \end{itemize}
 
 \begin{table}[H]
@@ -459,19 +481,27 @@ ou administrateur. Chaque rôle dispose d'un espace adapté à ses responsabilit
 \toprule
 \textbf{Acteur} & \textbf{Responsabilités principales dans la plateforme} \\
 \midrule
+Visiteur & Consulter les besoins publiés en lecture seule (liste, détails, filtres) et la
+carte publique ; créer un compte donateur ou structure ; se connecter. Aucune opération
+métier ni consultation de données privées. \\
 Donateur & Créer et gérer son profil ; publier une proposition de don ; l'associer
-facultativement à un besoin ; retirer les quantités libres ; consulter le statut,
-l'historique et les reçus ; suivre la destination de ses contributions. \\
-Structure bénéficiaire & Créer et gérer son profil ; publier, prioriser et modifier ses
-besoins ; clôturer ou rouvrir une demande ; accepter tout ou partie ou refuser une
-affectation ; consulter les dons affectés ; confirmer la réception une seule fois par
-affectation ; consulter son historique et ses statistiques. \\
+facultativement à un besoin souhaité, préférence qui ne crée aucune affectation ; suivre le
+statut et la destination de ses contributions ; retirer les quantités libres ; consulter son
+historique ; télécharger les reçus des dons réceptionnés. \\
+Structure bénéficiaire & Créer et gérer son profil ; après validation, publier des besoins
+priorisés, définir leur priorité, les modifier dans la limite des engagements et réservations,
+les clôturer et les rouvrir ; accepter tout ou partie ou refuser une affectation ; consulter
+les dons affectés ; confirmer la réception une seule fois par affectation ; consulter son
+historique et ses statistiques. \\
 Responsable logistique & Enregistrer la collecte et la distribution des affectations
-acceptées dans son périmètre régional ; consulter les dons et l'historique logistique. \\
+acceptées dans son périmètre régional ; suivre les étapes ; consulter les affectations et
+l'historique logistique de son périmètre ; consulter les indicateurs opérationnels de son
+périmètre. Coordination numérique uniquement, transport physique exclu. \\
 Administrateur & Valider ou refuser les comptes structures ; attribuer les rôles métier et
-le périmètre logistique ; superviser les comptes, les demandes et les dons ; créer et
-annuler les affectations ; optimiser les affectations ; contrôler le journal ; produire
-rapports et statistiques globales. \\
+les périmètres logistiques ; superviser les comptes, les besoins et les dons ; créer les
+affectations et annuler celles encore en attente ; prévisualiser et appliquer le plan
+d'optimisation ; contrôler le journal global ; produire les rapports CSV ou PDF et les
+statistiques globales. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -486,10 +516,13 @@ Les fonctionnalités attendues sont qualifiées selon la méthode MoSCoW : \text
 L'inscription est ouverte aux donateurs, aux établissements et aux associations, avec
 contrôle des champs et unicité de l'adresse e-mail. L'authentification repose sur une
 adresse e-mail et un mot de passe, avec une session persistante de sept jours. Chaque
-utilisateur gère son profil : nom, organisation, téléphone, région et ville. Les rôles et
-autorisations sont fixés à l'inscription et contrôlés côté serveur ; l'administrateur
-consulte les comptes, leur rôle et leur statut, et peut valider ou refuser un compte
-structure. La décision déclenche une notification interne.
+utilisateur gère son profil : nom, organisation, téléphone, région et ville. L'inscription
+publique crée seulement un compte donateur ou un compte structure, ce dernier restant en
+attente de validation ; le responsable logistique est attribué par l'administrateur et le
+rôle administrateur n'est jamais accessible par inscription publique. Toutes les
+autorisations sont contrôlées côté serveur ; l'administrateur consulte les comptes, leur
+rôle et leur statut, et peut valider ou refuser un compte structure. La décision déclenche
+une notification interne.
 
 \subsection*{Gestion des besoins}
 
@@ -624,9 +657,7 @@ d'utilisation, classes, séquence et cycle de vie.
 
 Ce chapitre représente le fonctionnement de l'application sous forme de diagrammes UML :
 qui peut faire quoi, comment les informations sont organisées, et dans quel ordre se
-déroulent les opérations principales. Les diagrammes sont rédigés en PlantUML, à partir des
-sources conservées dans \texttt{docs/03-uml/}.
-
+déroulent les opérations principales. 
 \section{Architecture globale}
 
 L'application suit une architecture client-serveur à trois couches, exécutée par un seul
@@ -661,11 +692,6 @@ conserve l'état et la traçabilité. Le détail des tables et des choix techniq
 \texttt{docs/02-conception-architecture.md}.
 
 \section{Diagrammes de cas d'utilisation}
-
-Les diagrammes sont rédigés en \textbf{UML} 2.5 avec \textbf{PlantUML}, à partir des sources
-versionnées dans \texttt{docs/03-uml/}. PlantUML produit les images depuis une description
-textuelle, ce qui facilite la revue et la régénération lorsque les règles métier évoluent.
-Chaque source \texttt{.puml} a son image \texttt{.png} dans \texttt{docs/03-uml/png/}.
 
 Les cas d'utilisation sont regroupés en six diagrammes correspondant aux domaines
 fonctionnels. Chaque acteur est relié directement aux cas d'utilisation qu'il déclenche : le
@@ -743,19 +769,19 @@ périmètre de l'utilisateur.
 
 \section{Diagramme de classes}
 
-Le diagramme de classes décrit l'organisation de l'information : les entités, leurs
-attributs, leurs opérations et leurs relations. La classe abstraite \texttt{Utilisateur}
-regroupe les comptes authentifiés ; le visiteur n'est pas une classe métier : il consulte
-les besoins en lecture seule, sans compte ni action d'écriture. Le diagramme complet est
-présenté en une seule figure, sur une page A4. Pour rester lisible, la figure montre les
-membres principaux de chaque classe ; le texte ci-dessous complète le modèle.
+Le diagramme de classes présente le modèle métier de la plateforme : les comptes et leurs
+spécialisations, les besoins, les dons, les affectations, ainsi que les sessions, les
+notifications et le journal des opérations. Le visiteur n'est pas une classe métier
+persistante : il consulte l'espace public sans compte. Le modèle complet tient dans une seule
+figure, présentée sur une page dédiée ; il comporte onze classes et leurs associations avec
+leurs multiplicités.
 
 \clearpage
-\newgeometry{left=1.1cm,right=1.1cm,top=1.2cm,bottom=1.2cm,headheight=22pt}
+\newgeometry{left=0.9cm,right=0.9cm,top=1.0cm,bottom=1.0cm,headheight=22pt}
 \thispagestyle{empty}
 \vspace*{\fill}
 \begin{center}
-\includegraphics[width=\textwidth,height=0.88\textheight,keepaspectratio]{03-uml/png/diagramme_de_classes.png}\\[8pt]
+\includegraphics[width=\textwidth,height=0.92\textheight,keepaspectratio]{03-uml/png/diagramme_de_classes.png}\\[8pt]
 \begin{minipage}{0.92\textwidth}
 \captionof{figure}{Diagramme de classes de MadrassaSolidarité}\label{fig:classes}
 \end{minipage}
@@ -765,136 +791,91 @@ membres principaux de chaque classe ; le texte ci-dessous complète le modèle.
 \restoregeometry
 \pagestyle{fancy}
 
-\subsection{Comptes, accès et traçabilité}
+La classe abstraite \texttt{Utilisateur} regroupe les données communes aux quatre comptes
+authentifiés : identifiant, nom affiché, organisation, adresse e-mail, empreinte du mot de
+passe, téléphone, région, ville, périmètre logistique, rôle, statut et date de création. Elle
+porte les opérations communes : modification du profil, vérification des identifiants,
+consultation des besoins et consultation du tableau de bord. Quatre classes spécialisées en
+héritent et ne dupliquent pas ces attributs. \texttt{Donateur} publie une proposition de don,
+l'associe facultativement à un besoin souhaité, retire ses quantités libres, consulte le
+statut de ses dons et demande un reçu. \texttt{StructureBeneficiaire} porte le type
+d'organisation et les opérations de publication, de modification, de clôture et de
+réouverture de ses besoins, d'acceptation, de refus et de confirmation de réception des
+affectations. \texttt{ResponsableLogistique} porte son périmètre et les opérations
+d'enregistrement de la collecte et de la distribution. \texttt{Administrateur} valide ou
+refuse les comptes, attribue les rôles et les périmètres, crée et annule les affectations,
+optimise le plan d'affectation, consulte le journal et exporte les rapports.
 
-La figure~\ref{fig:classes} regroupe l'ensemble du modèle. La classe abstraite
-\texttt{Utilisateur} porte l'identité et les coordonnées communes : identifiant, nom,
-adresse e-mail, empreinte du mot de passe, région, ville, périmètre logistique, rôle et
-statut de validation ; elle expose les opérations communes de modification du profil, de
-vérification du mot de passe, de consultation des besoins et de consultation du tableau de
-bord. Quatre classes en héritent :
+La classe \texttt{Don} décrit la proposition du donateur : matériel, catégorie, quantité
+offerte, quantité retirée, note et dates de création et de mise à jour. Elle présente les
+quantités calculées --- réservée, acceptée, distribuée, réceptionnée et disponible --- ainsi
+que le statut global, et expose les opérations de calcul de la quantité disponible et du
+statut global. \texttt{Besoin} décrit la demande d'une structure : intitulé, description,
+catégorie, quantité demandée, localisation, priorité, statut et dates. Elle présente les
+quantités calculées --- engagée, réservée, réceptionnée et reste à couvrir --- et les
+opérations de calcul du reste à couvrir, de la quantité disponible et du statut.
+\texttt{Affectation} matérialise le lien quantitatif entre un don et un besoin : quantité
+proposée, quantité acceptée, quantité reçue, statut propre, note, dates d'acceptation, de
+collecte, de distribution et de réception, note de réception et date de création. Elle porte
+les opérations d'acceptation totale ou partielle, de refus, d'annulation, de collecte, de
+distribution et de confirmation de réception. Le statut global du don est calculé à partir
+de ses affectations et de sa quantité disponible ; il reste distinct du statut propre de
+chaque affectation.
 
-\begin{itemize}[leftmargin=1.2em,itemsep=2pt]
-  \item \texttt{Donateur} publie une proposition, l'associe facultativement à un besoin,
-        retire ses quantités libres et demande son reçu PDF ;
-  \item \texttt{StructureBeneficiaire} (statut de validation) publie un besoin priorisé,
-        accepte tout ou partie ou refuse une affectation et confirme la réception ;
-  \item \texttt{ResponsableLogistique} (périmètre régional) enregistre la collecte et la
-        distribution des affectations acceptées ;
-  \item \texttt{Administrateur} valide les comptes, attribue les rôles, crée et annule les
-        affectations, optimise le plan d'affectation et exporte les rapports.
-\end{itemize}
+La classe \texttt{Session} conserve le jeton de session, sa date de création et sa date
+d'expiration, avec les opérations de validation et de révocation. \texttt{Notification}
+conserve son type, son titre, son message, son lien, sa date de lecture et sa date de
+création, avec l'opération de marquage comme lue. \texttt{EntreeJournal} représente une ligne
+du journal des opérations en ajout seul : identifiant, références explicites au don, au
+besoin et à l'affectation, acteur auteur, type d'opération, lieu, note et date de création ;
+elle expose l'opération d'enregistrement. Aucune modification ni suppression d'une entrée
+n'est prévue.
 
-La classe \texttt{Session} conserve le jeton et la date d'expiration ; la déconnexion
-supprime la ligne. \texttt{Notification} porte son type, son titre, son message, son lien et
-sa date de lecture. \texttt{EntreeJournal} représente une ligne du journal en ajout seul :
-type d'opération, lieu, note, horodatage serveur et références explicites au don, au besoin
-et à l'affectation ; l'acteur est l'utilisateur auteur. Aucune modification ni suppression
-du journal n'est exposée par l'application.
-
-\subsection{Besoins, dons et affectations}
-
-\texttt{Besoin} porte l'intitulé, la catégorie, la quantité demandée, la priorité, le statut
-et la localisation ; elle calcule le reste à couvrir et le statut à partir des quantités
-réservée, engagée et réceptionnée. \texttt{Don} porte la description, la quantité proposée,
-la quantité retirée, le besoin souhaité et le statut global calculé depuis ses affectations ;
-elle expose la quantité disponible et le calcul du statut. \texttt{Affectation} matérialise
-le lien quantitatif entre un don et un besoin : quantité proposée, quantité acceptée, quantité
-reçue, statut propre, dates d'acceptation, de collecte, de distribution et de réception, note
-réception ; elle porte l'acceptation totale ou partielle, le refus, la collecte, la
-distribution et la confirmation de réception.
-
-Les relations sont les suivantes : un donateur propose 0 à n dons ; une structure publie 0 à
-n besoins ; un don est réparti en 0 à n affectations ; un besoin reçoit 0 à n affectations ;
-un administrateur crée 0 à n affectations ; une structure décide et réceptionne 0 à n
-affectations ; un don peut viser 0 à 1 besoin souhaité, lien facultatif qui ne remplace pas
-l'affectation réalisée par l'administrateur ; un utilisateur possède 0 à n sessions, reçoit
-0 à n notifications et écrit 0 à n entrées de journal. Les traces d'un don, d'un besoin et
-d'une affectation alimentent le journal.
-
-\subsection{Services et énumérations}
-
-Les services applicatifs (authentification, affectation, recommandation, statistiques,
-documents) sont des modules du serveur, pas des tables ni des classes persistées : ils ne
-figurent donc pas dans le diagramme de classes. Le serveur les exécute :
-\texttt{ServiceAuthentification} inscrit les comptes et authentifie les sessions ;
-\texttt{ServiceAffectation} calcule le score 35 / 20 / 45 et optimise le plan ;
-\texttt{ServiceRecommandation} classe les besoins avec le score 50 / 30 / 20 ;
-\texttt{ServiceStatistiques} construit le tableau de bord, les volumes par catégorie et la
-carte ; \texttt{ServiceDocuments} génère les reçus PDF et les exports CSV ou PDF.
-
-Les neuf énumérations sont regroupées dans un compartiment unique de la figure et fixent les
-valeurs autorisées : \texttt{TypeStructure} (établissement scolaire, association), \texttt{StatutCompte}
-(en attente, validé, refusé), \texttt{StatutBesoin} (ouverte, satisfaite, clôturée),
-\texttt{PrioriteBesoin} (basse 10, normale 20, haute 30, urgente 45), \texttt{StatutDon}
-(proposé, en attente d'acceptation, accepté, en collecte, distribué, réception partielle,
-réceptionné, refusé, retiré), \texttt{StatutAffectation} (en attente d'acceptation, acceptée,
-refusée, en cours de collecte, distribuée, réception confirmée, réception partielle, annulée),
-\texttt{CategorieMateriel} (fournitures, livres, cartables, informatique, papeterie, autre),
-\texttt{TypeNotification} (compte, besoin, don, collecte, réception) et \texttt{TypeOperation}
-(proposition, affectation, acceptation, refus, annulation, retrait, collecte, distribution,
-réception, compte). Les transitions contrôlées passent par des méthodes métier ; les
-identifiants et les dates serveur n'ont pas de setter.
+Les associations traduisent les règles de gestion. Un donateur possède zéro à plusieurs dons
+et une structure bénéficiaire publie zéro à plusieurs besoins. Un don peut viser zéro ou un
+besoin souhaité : c'est une préférence facultative, distincte de l'affectation créée par
+l'administrateur. Un don possède zéro à plusieurs affectations et un besoin reçoit zéro à
+plusieurs affectations ; chaque affectation lie donc exactement un don et un besoin. Un
+administrateur crée zéro à plusieurs affectations et une structure bénéficiaire décide et
+réceptionne zéro à plusieurs affectations liées à ses propres besoins. Un utilisateur possède
+zéro à plusieurs sessions, reçoit zéro à plusieurs notifications et peut être l'auteur de
+zéro à plusieurs entrées de journal. Une entrée de journal référence zéro ou un don, zéro ou
+un besoin et zéro ou une affectation, selon l'événement tracé.
 
 \section{Diagrammes de séquence}
 
-\subsection*{Scénario : de la proposition à la réception}
-
-La figure~\ref{fig:sequence} présente le scénario de bout en bout. Six participants y
-interviennent : le donateur, la structure bénéficiaire, l'administrateur, le responsable
-logistique, la plateforme MadrassaSolidarité et sa base de données.
+La figure~\ref{fig:sequence} présente le parcours général de la plateforme, de la proposition
+d'un don jusqu'à sa réception, avec les cinq participants qui interviennent : le donateur,
+l'administrateur, la structure bénéficiaire, le responsable logistique et la plateforme
+MadrassaSolidarité.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.95\textwidth]{03-uml/png/Sequence-don.png}
-\caption{Scénario de séquence : de la proposition à la réception d'un don}\label{fig:sequence}
+\includegraphics[width=0.9\textwidth]{03-uml/png/Sequence-don.png}
+\caption{Scénario de séquence : de la proposition à la réception}\label{fig:sequence}
 \end{figure}
 
-Le déroulement est le suivant :
-
-\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
-  \item le donateur propose un don, éventuellement pour un besoin souhaité ; la plateforme
-        enregistre le don au statut \emph{proposé} et notifie la structure si un besoin est
-        souhaité ;
-  \item l'administrateur affecte une quantité à un besoin ; la plateforme vérifie les plafonds
-        et crée une affectation \emph{en attente d'acceptation}, puis notifie la structure et
-        le donateur ;
-  \item la structure accepte tout ou partie ou refuse l'affectation ; en cas d'acceptation,
-        la quantité acceptée est enregistrée, le reliquat libéré et le besoin recalculé
-        (\emph{satisfaite} s'il est couvert) ; en cas de refus, la quantité est libérée ;
-  \item le responsable logistique enregistre la collecte dans son périmètre ; la plateforme
-        passe l'affectation en \emph{en cours de collecte} avec la date et le lieu ;
-  \item le responsable logistique enregistre la distribution ; l'affectation passe à
-        \emph{distribuée} et la structure est invitée à confirmer la réception ;
-  \item la structure confirme la réception une seule fois : \emph{réception confirmée} ou
-        \emph{réception partielle} avec un commentaire obligatoire ; la plateforme recalcule
-        les quantités, journalise l'opération et notifie le donateur, dont le reçu PDF devient
-        disponible.
-\end{enumerate}
-
-\subsection*{Variantes}
-
-Les fragments \texttt{alt} de la figure couvrent l'acceptation, le refus et les deux formes de
-réception. Le \textbf{dépassement de quantité} est refusé à la création de l'affectation : le
-serveur verrouille le don et le besoin, recalcule la quantité disponible et le reste à
-couvrir, puis renvoie une erreur explicite. Le donateur peut \textbf{retirer} ses quantités
-libres tant qu'elles ne sont ni réservées ni engagées. La \textbf{confirmation de réception}
-est unique par affectation : lorsqu'un don est réparti entre plusieurs structures, chaque
-structure confirme la part qui la concerne, ce qui permet de calculer exactement le volume
-réceptionné.
+Le donateur propose un don, que la plateforme enregistre. L'administrateur affecte ensuite
+ce don à un besoin et la plateforme transmet l'affectation à la structure bénéficiaire
+propriétaire du besoin. La structure accepte l'affectation ; le responsable logistique
+enregistre alors la collecte, puis la distribution, dans son périmètre. La structure confirme
+la réception, et la plateforme actualise le suivi avant d'informer le donateur. Ce scénario
+nominal résume le cycle métier ; les règles détaillées, notamment l'acceptation partielle, le
+refus et la réception partielle, sont précisées dans le cahier des charges et les cas
+d'utilisation.
 
 \section{Cycle de vie d'une affectation}
 
 Le statut global d'un don est calculé à partir de ses affectations ; le cycle de vie qui porte
 les décisions est celui de l'\textbf{affectation}, lien quantitatif entre un don et un besoin.
-La figure~\ref{fig:cycle} en représente les états et l'acteur autorisé pour chaque transition.
-Le retrait des quantités libres par le donateur et la clôture d'une demande par la structure
-restent des actions du don et du besoin, hors de ce cycle.
+La figure~\ref{fig:cycle} en présente les huit états et les transitions autorisées, avec des
+libellés métier. Le retrait des quantités libres par le donateur et la clôture d'une demande
+par la structure restent des actions du don et du besoin, hors de ce cycle.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.9\textwidth]{03-uml/png/etats_affectation.png}
-\caption{Cycle de vie d'une affectation et acteurs autorisés}\label{fig:cycle}
+\includegraphics[width=0.72\textwidth]{03-uml/png/etats_affectation.png}
+\caption{Cycle de vie d'une affectation}\label{fig:cycle}
 \end{figure}
 
 \begin{table}[H]
@@ -1169,7 +1150,7 @@ GitHub pour le versionnement et Visual Studio Code pour le développement. Les t
 les cinq modules obligatoires, les fonctionnalités complémentaires, les algorithmes (distance,
 scores 50 / 30 / 20 et 35 / 20 / 45, plan d'affectation), les règles d'affichage et de statut
 global, la sécurité, la concurrence et l'intégrité du journal. La suite complète a été
-exécutée le 28 décembre 2026 sur Node.js 22.24.0 avec PostgreSQL 16.10 local, sur la base
+exécutée le 30 décembre 2026 sur Node.js 22.24.0 avec PostgreSQL 16.10 local, sur la base
 jetable \texttt{madrassa\_test} : les 65 tests réussissent (30 tests d'API,\newline
 7 tests de fonctionnalités, 21 tests d'algorithmes, 7 tests de règles). Le typecheck et le
 build du client passent. Le détail figure dans \texttt{docs/07-rapport-de-tests.md}.
